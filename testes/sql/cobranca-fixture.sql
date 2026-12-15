@@ -19,12 +19,13 @@ create table a1_tenants (
   id uuid primary key default gen_random_uuid(),
   name text, slug text unique, cnpj text, email text, phone text, plan_key text,
   max_users int default 0, status text not null default 'active', trial_ends_at timestamptz,
+  tipo_cliente text, notes text,
   created_at timestamptz default now(), updated_at timestamptz default now());
 
 create table a1_users (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid references a1_tenants(id),
-  name text, cpf text, password_hash text, role text, is_active boolean default true,
+  name text, email text, cpf text, password_hash text, role text, is_active boolean default true,
   last_seen timestamptz, unique (tenant_id, cpf));
 
 create table a1_partners (id uuid primary key default gen_random_uuid(), tenant_id uuid, cpf text);
@@ -67,3 +68,15 @@ insert into a1_sessions (token, tenant_id, user_id, role, origem) values
   ('sess-alfa-corretor', 'aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-2222-0000-0000-000000000001', 'partner', null),
   ('sess-alfa-suporte', 'aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-1111-0000-0000-000000000001', 'owner', 'suporte'),
   ('sess-beta-dono', 'bbbbbbbb-0000-0000-0000-000000000002', 'bbbbbbbb-1111-0000-0000-000000000002', 'owner', null);
+
+-- Para os planos do site (2026-12-16_planos_site.sql): módulos, licenças e config.
+create table a1_modules (key text primary key, name text);
+insert into a1_modules (key, name) values
+  ('crm', 'Leads'), ('ATENDIMENTO', 'Central'), ('PRE_ANALISE', 'Pré-análise'), ('COMERCIAL', 'Venda'),
+  ('DISPOSICAO', 'Disposição'), ('LOCACAO', 'Locação'), ('repasse', 'Repasse'), ('registro', 'Registro');
+create table a1_tenant_modules (
+  tenant_id uuid not null references a1_tenants(id) on delete cascade,
+  module_key text not null references a1_modules(key) on delete cascade,
+  unlocked_at timestamptz, expires_at timestamptz, unlocked_by text not null,
+  primary key (tenant_id, module_key));
+create table a1_config (tenant_id uuid not null, key text not null, value text, primary key (tenant_id, key));
