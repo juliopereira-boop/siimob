@@ -95,6 +95,7 @@ export function criarAsaas(cfg) {
     assinaturaAtualizar: (sub, dados) => pedir('PUT', `/subscriptions/${id(sub)}`, dados),
     assinaturaRemover: sub => pedir('DELETE', `/subscriptions/${id(sub)}`),
     cobrancaCriar: dados => pedir('POST', '/payments', dados),
+    cobrancaLer: pag => pedir('GET', `/payments/${id(pag)}`),
     cobrancasDoCliente: cliente => listar(`/payments?customer=${id(cliente)}`),
     webhooks: () => listar('/webhooks'),
     webhookCriar: dados => pedir('POST', '/webhooks', dados)
