@@ -51,6 +51,8 @@ Deno.serve(
     webhookUrl: base ? `${base}/functions/v1/asaas-webhook` : '',
     webhookToken: Deno.env.get('ASAAS_WEBHOOK_TOKEN') || '',
     webhookEmail: Deno.env.get('ASAAS_WEBHOOK_EMAIL') || '',
+    // Mesma lista de origens do painel que a sa-proxy usa (opcional).
+    origens: Deno.env.get('SA_ORIGENS') || undefined,
     log: (m: string) => console.error(m)
   })
 );
