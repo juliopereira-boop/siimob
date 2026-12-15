@@ -312,7 +312,8 @@ export function createHandler(d) {
     } catch (e) {
       if (e instanceof Recusa) return json(req, { erro: e.codigo }, e.status);
       if (e instanceof ErroAsaas) {
-        log(`cobranca: Asaas ${e.status} ${e.codigo}`);
+        // A descrição do Asaas não traz segredo: explica o campo recusado.
+        log(`cobranca: Asaas ${e.status} ${e.codigo}: ${String(e.message).slice(0, 300)}`);
         return json(req, { erro: 'asaas', codigo: e.codigo, mensagem: e.message }, 502);
       }
       log(`cobranca: ${String((e && e.message) || e)}`);
