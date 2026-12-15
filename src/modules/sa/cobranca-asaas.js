@@ -153,8 +153,10 @@ async function ler(caminho) {
   const r = await fetch(D.saRest(caminho), { headers: D.saHeaders() });
   return r.ok ? r.json() : [];
 }
-async function funcao(corpo) {
-  const r = await D.chamar('cobranca', corpo);
+// O nome da ação vai em `acao` no corpo do pedido à função cobranca (não é
+// uma data-acao desta tela).
+async function funcao(nome, extra) {
+  const r = await D.chamar('cobranca', { ...(extra || {}), acao: nome });
   if (r.status >= 200 && r.status < 300 && r.corpo && !r.corpo.erro) return r.corpo;
   throw Object.assign(new Error(msgErro(r.corpo)), { corpo: r.corpo });
 }
@@ -307,7 +309,7 @@ async function salvarRegua() {
 
 async function conferir(tenant) {
   try {
-    const r = await funcao(tenant ? { acao: 'sincronizar', tenant } : { acao: 'sincronizar' });
+    const r = await funcao('sincronizar', tenant ? { tenant } : {});
     D.toast(
       tenant
         ? `Conferido: ${r.cobrancas ?? 0} cobrança(s) no Asaas.`
@@ -325,7 +327,7 @@ async function conferir(tenant) {
 
 async function webhook() {
   try {
-    const r = await funcao({ acao: 'webhook' });
+    const r = await funcao('webhook');
     D.toast(
       r.ja_existe
         ? `O aviso já estava cadastrado no Asaas${r.interrompido ? ' (FILA PARADA: reative no painel do Asaas)' : ''}.`
@@ -529,7 +531,7 @@ async function salvarDados() {
         D.toast('Dados salvos aqui; o Asaas não foi alterado.', 'success');
         return recarregar();
       }
-      await funcao({ acao: 'atualizar', tenant: FICHA.tenant_id });
+      await funcao('atualizar', { tenant: FICHA.tenant_id });
       D.toast('Dados salvos e atualizados no Asaas.', 'success');
     } else D.toast('Dados de cobrança salvos.', 'success');
   } catch (e) {
@@ -555,7 +557,7 @@ async function ligar() {
     return;
   try {
     await salvarLocal();
-    const r = await funcao({ acao: 'ligar', tenant: FICHA.tenant_id });
+    const r = await funcao('ligar', { tenant: FICHA.tenant_id });
     D.toast(
       `Cobrança ligada${r.ambiente === 'sandbox' ? ' (ASAAS SANDBOX, ambiente de teste)' : ''}.`,
       'success'
@@ -574,7 +576,7 @@ async function desligar() {
   )
     return;
   try {
-    await funcao({ acao: 'desligar', tenant: FICHA.tenant_id });
+    await funcao('desligar', { tenant: FICHA.tenant_id });
     D.toast('Cobrança desligada.', 'success');
   } catch (e) {
     falhou(e);
@@ -620,7 +622,7 @@ async function avulsa() {
   if (!descricao) return D.toast(ERROS_TXT.descricao_obrigatoria, 'error');
   if (!confirm(`Gerar cobrança avulsa de ${brl(valor)} para ${dataBr(vencimento)}?`)) return;
   try {
-    await funcao({ acao: 'avulsa', tenant: FICHA.tenant_id, valor, vencimento, descricao });
+    await funcao('avulsa', { tenant: FICHA.tenant_id, valor, vencimento, descricao });
     D.toast('Cobrança avulsa gerada.', 'success');
   } catch (e) {
     falhou(e);
