@@ -408,9 +408,15 @@ Assinatura mensal de cada cliente no Asaas (Pix, boleto ou cartão, escolhido pe
   - `a1-cob-diario` às 7h17 de Brasília: chama a função cobranca, que confere todos os clientes ligados e só marca a conferência quando nenhum falhou.
   - `a1-cob-reavaliar` às 7h47 de Brasília: reavalia a régua pelo banco.
 - **Telas:**
-  - Superadmin › **Assinaturas** (`src/modules/sa/cobranca-asaas.js`): régua; última conferência; lista com filtro de inadimplentes; ficha com valor sugerido (plano + módulos licenciados), valor negociado, ligar, desligar, prazo, isenção, avulsa, faturas e histórico.
+  - Superadmin › **Financeiro** (`src/modules/sa/cobranca-asaas.js`; as contas ficam em `src/modules/sa/cobranca-metricas.js`), com quatro visões:
+    - Visão geral: MRR e ARR; recebido no mês e no ano (bruto, líquido e taxas do Asaas); a receber; em atraso; inadimplência dos últimos 12 meses; ticket médio; gráfico de receita mensal de 12 meses (faturado pelo vencimento x recebido pela data do pagamento); assinaturas por situação; quem precisa de atenção; próximos 30 dias.
+    - Clientes: busca e filtros.
+    - Faturas: extrato com filtro por mês, situação e cliente, totais e CSV (`;`, decimal com vírgula, fórmula vira texto).
+    - Régua e Asaas: a régua, a conferência, o cadastro do aviso no Asaas e os eventos com erro.
+    - Ficha do cliente: valor sugerido (plano + módulos licenciados), valor negociado, ligar, desligar, prazo, isenção, avulsa, faturas e histórico.
+    - Os números são calculados no navegador sobre `a1_cob_faturas` e `a1_cob_sa_lista`, sem SQL novo.
   - Cliente: `src/shared/ui/cobranca-aviso.js` mostra a faixa, o alerta e as faturas, só para gestor. A cobrança manual antiga (`a1_config` billing) continua valendo para quem não foi ligado no Asaas.
   - Login de conta bloqueada pela cobrança: `src/shared/auth/cobranca-bloqueio.js` usa `a1_cob_pagar_bloqueado`, que confere a senha (até 10 erros em 15 min). O gestor vê as faturas vencidas com o link de pagamento; corretor e parceiro veem só o aviso.
 - **Excluir cliente com cobrança ligada:** desligue a cobrança antes. A exclusão apaga as linhas do banco, mas não remove a assinatura no Asaas.
 
-Provas: `testes/sql/prova-cobranca.sql` (banco próprio com `testes/sql/cobranca-fixture.sql`), `testes/conectores/cobranca.test.mjs` e `testes/t-cobranca-asaas.js`.
+Provas: `testes/sql/prova-cobranca.sql` (banco próprio com `testes/sql/cobranca-fixture.sql`), `testes/conectores/cobranca.test.mjs`, `testes/conectores/cobranca-metricas.test.mjs` e `testes/t-cobranca-asaas.js`.

@@ -830,7 +830,10 @@ const vistasDoCasco = p =>
       const u = r.request().url(),
         m = r.request().method();
       const j = x => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
-      if (m !== 'GET') gravado.push({ u, m, body: r.request().postData() });
+      // a1_sa_totp_status é leitura (vai por POST por ser rpc) e pode chegar a
+      // qualquer momento depois de entrar: não é gravação.
+      if (m !== 'GET' && !/rpc\/a1_sa_totp_status/.test(u))
+        gravado.push({ u, m, body: r.request().postData() });
       if (u.includes('a1_tenants')) return j(D.tenants);
       if (u.includes('a1_pa_situacoes')) {
         if (m === 'POST') {

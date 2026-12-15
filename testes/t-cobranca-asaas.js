@@ -147,6 +147,7 @@ async function abrirSuper(opc = {}) {
     if (/a1_cob_faturas/.test(url))
       return json([
         {
+          tenant_id: 't1',
           asaas_id: 'pay_1',
           vencimento: antes(12),
           valor: 1350,
@@ -156,6 +157,7 @@ async function abrirSuper(opc = {}) {
           avulsa: false
         },
         {
+          tenant_id: 't1',
           asaas_id: 'pay_0',
           vencimento: '2026-11-10',
           valor: 1350,
@@ -166,6 +168,7 @@ async function abrirSuper(opc = {}) {
           avulsa: false
         },
         {
+          tenant_id: 't1',
           asaas_id: 'pay_x',
           vencimento: '2026-11-20',
           valor: 99,
@@ -217,6 +220,10 @@ async function abrirFicha(p, t) {
     const d = document.getElementById('cb-ficha');
     if (d && d.open) d.close();
   });
+  if (!(await p.$(`[data-acao="cbAbrir"][data-tenant="${t}"]`))) {
+    await p.click('.cb-vista[data-vista="clientes"]');
+    await p.waitForTimeout(200);
+  }
   await p.click(`[data-acao="cbAbrir"][data-tenant="${t}"]`);
   await p.waitForTimeout(500);
 }
@@ -227,19 +234,81 @@ async function abrirFicha(p, t) {
   console.log('\nSuperadmin › Assinaturas');
   {
     const { b, p, erros, rpcs, funcoes } = await abrirSuper();
-    const aba = await texto(p, '#cb-aba');
-    checa('a aba lista os clientes', /THE CRED/.test(aba) && /Vella/.test(aba) && /Terras/.test(aba));
-    checa('mostra bloqueado e desligado', /Bloqueado/.test(aba) && /Desligada/.test(aba));
+    // Visão geral: os números saem das assinaturas e das faturas
+    const geral = await texto(p, '#cb-aba');
     checa(
-      'sem conferência recente, diz que ninguém é bloqueado',
-      /ninguém é bloqueado/.test(aba) && /nunca/.test(aba)
+      'abre na visão geral, com o título do financeiro',
+      /Financeiro SIIMOB/.test(geral) && /Visão geral/.test(geral)
     );
-    checa('mostra os avisos do Asaas que chegaram com erro', /1 aviso\(s\) do Asaas com erro/.test(aba));
+    checa(
+      'MRR soma só quem tem cobrança ligada e não isenta (1.350 + 800)',
+      /R\$\s?2\.150,00/.test(geral),
+      geral.slice(0, 400)
+    );
+    checa('em atraso mostra a fatura vencida', /Em atraso[\s\S]*R\$\s?1\.350,00/.test(geral));
+    checa('quem precisa de atenção lista o bloqueado', /Precisam de atenção[\s\S]*THE CRED/.test(geral));
+    checa('o gráfico tem os 12 meses', (await p.$$('#cb-graf .cb-grupo')).length === 12);
+    const ultimo = await p.$('#cb-graf .cb-grupo[data-i="10"]');
+    const caixa = ultimo && (await ultimo.boundingBox());
+    if (caixa) await p.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+    await p.waitForTimeout(200);
+    const dica = await texto(p, '#cb-tip');
+    checa(
+      'passar o mouse num mês mostra faturado e recebido',
+      /Faturado/.test(dica) && /Recebido/.test(dica),
+      dica
+    );
+    checa('a tabela do gráfico tem os 12 meses', (await p.$$('.cb-tabela-graf tbody tr')).length === 12);
+
+    // Clientes
+    await p.click('.cb-vista[data-vista="clientes"]');
+    await p.waitForTimeout(200);
+    const aba = await texto(p, '#cb-aba');
+    checa('a visão de clientes lista todos', /THE CRED/.test(aba) && /Vella/.test(aba) && /Terras/.test(aba));
+    checa('mostra bloqueado e sem cobrança', /Bloqueado/.test(aba) && /Sem cobrança/.test(aba));
     await p.click('.cb-chip[data-filtro="inadimplentes"]');
     await p.waitForTimeout(200);
     const inad = await p.$$eval('#cb-aba tbody tr', l => l.length);
     checa('filtro de inadimplentes mostra só o bloqueado', inad === 1, String(inad));
     await p.click('.cb-chip[data-filtro="todos"]');
+    await p.waitForTimeout(150);
+    await p.fill('#cb-busca', 'vel');
+    await p.waitForTimeout(200);
+    checa('a busca filtra pelo nome', (await p.$$eval('#cb-aba tbody tr', l => l.length)) === 1);
+    await p.fill('#cb-busca', '');
+    await p.waitForTimeout(200);
+
+    // Faturas
+    await p.click('.cb-vista[data-vista="faturas"]');
+    await p.waitForTimeout(200);
+    checa(
+      'o extrato soma pagas e vencidas',
+      /Pagas R\$\s?1\.350,00/.test(await texto(p, '.cb-totais')) &&
+        /Vencidas R\$\s?1\.350,00/.test(await texto(p, '.cb-totais'))
+    );
+    await p.selectOption('#cb-f-sit', 'vencida');
+    await p.waitForTimeout(200);
+    checa(
+      'filtro de situação mostra só a vencida',
+      (await p.$$eval('#cb-aba tbody tr', l => l.length)) === 1
+    );
+    const [baixado] = await Promise.all([p.waitForEvent('download'), p.click('[data-acao="cbCsv"]')]);
+    checa(
+      'baixa o CSV do filtro',
+      /^siimob-faturas-\d{4}-\d{2}-\d{2}\.csv$/.test(baixado.suggestedFilename())
+    );
+
+    // Régua e Asaas
+    await p.click('.cb-vista[data-vista="regua"]');
+    await p.waitForTimeout(200);
+    const regua = await texto(p, '#cb-aba');
+    checa(
+      'sem conferência recente, diz que ninguém é bloqueado',
+      /ninguém é bloqueado/.test(regua) && /nunca/.test(regua)
+    );
+    checa('mostra os avisos do Asaas que chegaram com erro', /1 aviso\(s\) do Asaas com erro/.test(regua));
+    await p.click('.cb-vista[data-vista="clientes"]');
+    await p.waitForTimeout(200);
 
     // Ficha de quem ainda não tem cobrança: valor sugerido e ligar
     await abrirFicha(p, 't2');
@@ -247,7 +316,7 @@ async function abrirFicha(p, t) {
     const ficha = await texto(p, '#cb-ficha');
     checa(
       'sugere plano + módulo licenciado disponível (sem o "em breve" e sem licença vencida)',
-      /Sugerido pela tabela: R\$\s?2\.190,00/.test(ficha) && !/Financeiro/.test(ficha),
+      /Pela tabela de preços\s*R\$\s?2\.190,00/.test(ficha) && !/Financeiro/.test(ficha),
       ficha.slice(0, 300)
     );
     checa('preenche com o CNPJ e o e-mail do cadastro', (await p.inputValue('#cb-doc')) === '98765432000110');
@@ -325,6 +394,8 @@ async function abrirFicha(p, t) {
     });
 
     // Régua
+    await p.click('.cb-vista[data-vista="regua"]');
+    await p.waitForTimeout(200);
     await p.fill('#cb-d-aviso', '9');
     await p.fill('#cb-d-alerta', '2');
     await p.click('[data-acao="cbSalvarRegua"]');

@@ -1,42 +1,85 @@
-// ─── Superadmin › Assinaturas: cobrança automática pelo Asaas ────────────────
+// ─── Superadmin › Financeiro: assinaturas e recebimentos dos clientes ────────
 //
 // O PEDIDO DO DONO
 //   "vincular o siimob a uma plataforma financeira, para quem quiser pagar por
 //   cartao, pix, que ele faça o controle automatico de quem nao pagar,
-//   bloquear". Escolhas: Asaas; bloqueio gradual com os dias configuráveis;
-//   valor = plano + módulos com valor negociado por cliente; clientes ligados
-//   um a um, cada um com a data da 1ª fatura.
+//   bloquear". Depois: "transforme essa tela na minha gestao financeira
+//   tambem, receitas, totais, receitas mensais, quantidade de assinaturas, um
+//   controle completo financeiro e de assinatura".
 //
-// O QUE ESTA ABA FAZ
-//   - Régua: dias de aviso, alerta e bloqueio; última conferência com o Asaas
-//     (sem conferência nas últimas 36 h ninguém é bloqueado); conferir agora;
-//     cadastrar o aviso (webhook) no Asaas; eventos que chegaram com erro.
-//   - Lista de clientes com a situação de cada um, filtro de inadimplentes.
-//   - Ficha do cliente: dados de cobrança, valor sugerido (plano + módulos
-//     licenciados) e valor cobrado, 1ª fatura, ligar/atualizar/desligar no
-//     Asaas, prazo extra, isenção, cobrança avulsa, faturas e histórico.
+// O QUE ESTA ABA FAZ (quatro visões)
+//   - Visão geral: receita recorrente (MRR), recebido no mês e no ano (bruto,
+//     líquido e taxas do Asaas), a receber, em atraso e inadimplência; receita
+//     mensal de 12 meses (faturado x recebido); assinaturas por situação;
+//     quem precisa de atenção e os próximos vencimentos.
+//   - Clientes: a situação de cada um, com busca e filtros.
+//   - Faturas: o extrato de todas as cobranças, com filtro por mês, situação e
+//     cliente, totais e exportação CSV.
+//   - Régua e Asaas: dias de aviso/alerta/bloqueio, conferência com o Asaas,
+//     cadastro do aviso (webhook) e eventos que chegaram com erro.
+//   - Ficha do cliente: dados de cobrança, valor sugerido (plano + módulos) e
+//     negociado, 1ª fatura, ligar/atualizar/desligar no Asaas, prazo extra,
+//     isenção, cobrança avulsa, faturas e histórico.
 //
 // DE ONDE VEM
 //   Banco: a1_cob_* (database/migrations/2026-12-15_cobranca_asaas.sql), pela
 //   sa-proxy. Asaas: função cobranca (supabase/functions/cobranca), chamada com
-//   a sessão do autenticador. Nada aqui cobra ninguém sem o botão "Ligar".
+//   a sessão do autenticador. As contas: ./cobranca-metricas.js. Nada aqui
+//   cobra ninguém sem o botão "Ligar".
 import { esc } from '../../shared/utils/texto.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import {
+  csvFaturas,
+  filtrarFaturas,
+  hojeBr,
+  resumo,
+  situacaoDe,
+  situacaoFatura
+} from './cobranca-metricas.js';
 
 /** @type {{saRest:(t:string)=>string, saHeaders:(e?:any)=>any, toast:(m:string,t?:string)=>void,
  *          chamar:(nome:string, corpo:any)=>Promise<{status:number, corpo:any}>}|null} */
 let D = null;
 let LISTA = /** @type {any} */ (null);
-let FILTRO = 'todos';
+let FATURAS = /** @type {any[]} */ ([]);
 let ERROS = /** @type {any[]} */ ([]);
+let VISTA = 'geral';
+let FILTRO = 'todos';
+let BUSCA = '';
+let FFAT = { mes: '', situacao: '', tenant: '' };
 let FICHA = /** @type {any} */ (null);
 
 const $ = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
 const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const brlCurto = v => {
+  const n = Number(v || 0);
+  if (Math.abs(n) >= 1e6)
+    return 'R$ ' + (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi';
+  if (Math.abs(n) >= 1e3)
+    return 'R$ ' + (n / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
+  return 'R$ ' + n.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+};
 const dataBr = iso => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 };
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES_LONGOS = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro'
+];
+const mesCurto = am => `${MESES[Number(am.slice(5, 7)) - 1]}/${am.slice(2, 4)}`;
+const mesLongo = am => `${MESES_LONGOS[Number(am.slice(5, 7)) - 1]} de ${am.slice(0, 4)}`;
 const quando = iso => (iso ? new Date(iso).toLocaleString('pt-BR') : 'nunca');
 // "1.500,50" (com vírgula: ponto é milhar) ou "1500.5" (sem vírgula: ponto é decimal)
 const num = s => {
@@ -45,7 +88,7 @@ const num = s => {
   const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
   return Number.isFinite(n) ? n : NaN;
 };
-const hojeIso = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+const hojeIso = () => hojeBr();
 const linkSeguro = u => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
 
 const ERROS_TXT = {
@@ -78,35 +121,63 @@ const msgErro = c => {
   return (c && (c.mensagem || c.message || c.erro)) || 'Não foi possível concluir.';
 };
 
+// Situação: rótulo, cor do texto, fundo. Sempre com o texto (nunca só a cor).
 const SITUACAO = {
   em_dia: ['Em dia', '#15803d', '#dcfce7'],
-  aviso: ['Aviso', '#9A6008', '#FFFBEB'],
+  aviso: ['Aviso', '#92400e', '#fef3c7'],
   alerta: ['Alerta', '#c2410c', '#ffedd5'],
-  bloqueado: ['Bloqueado', '#ffffff', '#B8433A']
+  bloqueado: ['Bloqueado', '#ffffff', '#b8433a'],
+  isento: ['Isento', '#1d4ed8', '#dbeafe'],
+  desligada: ['Sem cobrança', '#475569', '#f1f5f9']
 };
-const FATURA = {
-  RECEIVED: ['Paga', '#15803d', '#dcfce7'],
-  CONFIRMED: ['Paga', '#15803d', '#dcfce7'],
-  RECEIVED_IN_CASH: ['Paga (dinheiro)', '#15803d', '#dcfce7'],
-  DUNNING_RECEIVED: ['Paga (negativação)', '#15803d', '#dcfce7'],
-  PENDING: ['Em aberto', '#475569', '#f1f5f9'],
-  OVERDUE: ['Vencida', '#b91c1c', '#fee2e2'],
-  REFUNDED: ['Estornada', '#9A6008', '#FFFBEB'],
-  REFUND_REQUESTED: ['Estorno pedido', '#9A6008', '#FFFBEB'],
-  REFUND_IN_PROGRESS: ['Estornando', '#9A6008', '#FFFBEB'],
-  CHARGEBACK_REQUESTED: ['Chargeback', '#b91c1c', '#fee2e2'],
-  CHARGEBACK_DISPUTE: ['Chargeback em disputa', '#b91c1c', '#fee2e2'],
-  AWAITING_CHARGEBACK_REVERSAL: ['Chargeback: aguardando', '#b91c1c', '#fee2e2'],
-  AWAITING_RISK_ANALYSIS: ['Em análise', '#475569', '#f1f5f9']
+const FATURA_SIT = {
+  paga: ['Paga', '#15803d', '#dcfce7'],
+  aberta: ['Em aberto', '#475569', '#f1f5f9'],
+  vencida: ['Vencida', '#b91c1c', '#fee2e2'],
+  estornada: ['Estornada', '#92400e', '#fef3c7'],
+  removida: ['Removida', '#64748b', '#f1f5f9'],
+  outra: ['Em análise', '#475569', '#f1f5f9']
+};
+const FORMA = { PIX: 'Pix', BOLETO: 'Boleto', CREDIT_CARD: 'Cartão', DEBIT_CARD: 'Débito', UNDEFINED: '' };
+const HISTORICO = {
+  dados_salvos: 'Dados de cobrança salvos',
+  cliente_asaas: 'Cliente criado no Asaas',
+  ligou: 'Cobrança ligada',
+  desligou: 'Cobrança desligada',
+  bloqueou: 'Acesso bloqueado pela cobrança',
+  desbloqueou: 'Acesso liberado',
+  asaas_subscription_created: 'Asaas: assinatura criada',
+  asaas_subscription_updated: 'Asaas: assinatura alterada',
+  asaas_subscription_inactivated: 'Asaas: assinatura inativada',
+  asaas_subscription_deleted: 'Asaas: assinatura removida'
 };
 const selo = ([rot, cor, fundo]) =>
   `<span class="cb-selo" style="color:${cor};background:${fundo}">${esc(rot)}</span>`;
+const nomeDe = t => {
+  const c = ((LISTA && LISTA.clientes) || []).find(x => x.tenant_id === t);
+  return c ? c.nome : '';
+};
 
 acoes({
-  cbFiltro: el => {
-    FILTRO = el.dataset.filtro || 'todos';
+  cbVista: el => {
+    VISTA = el.dataset.vista || 'geral';
     desenhar();
   },
+  cbFiltro: el => {
+    FILTRO = el.dataset.filtro || 'todos';
+    VISTA = 'clientes';
+    desenhar();
+  },
+  cbVerFaturas: el => {
+    FFAT = {
+      mes: el.dataset.mes || '',
+      situacao: el.dataset.situacao || '',
+      tenant: el.dataset.tenant || ''
+    };
+    VISTA = 'faturas';
+    desenhar();
+  },
+  cbCsv: () => baixarCsv(),
   cbAbrir: el => abrirFicha(el.dataset.tenant || ''),
   cbFechar: () => fecharFicha(),
   cbSalvarRegua: () => salvarRegua(),
@@ -171,10 +242,16 @@ export async function cobrancaCarregar() {
   const alvo = document.getElementById('cb-aba');
   if (!alvo || !D) return;
   try {
-    LISTA = await rpc('a1_cob_sa_lista');
-    ERROS = await ler(
-      'a1_cob_eventos?erro=not.is.null&order=recebido_em.desc&limit=10&select=id,evento,erro,recebido_em'
-    );
+    const [lista, faturas, erros] = await Promise.all([
+      rpc('a1_cob_sa_lista'),
+      ler(
+        'a1_cob_faturas?select=tenant_id,asaas_id,avulsa,descricao,valor,valor_liquido,vencimento,status,forma,pago_em,link_fatura,removida&order=vencimento.desc&limit=5000'
+      ),
+      ler('a1_cob_eventos?erro=not.is.null&order=recebido_em.desc&limit=10&select=id,evento,erro,recebido_em')
+    ]);
+    LISTA = lista;
+    FATURAS = Array.isArray(faturas) ? faturas : [];
+    ERROS = Array.isArray(erros) ? erros : [];
   } catch (e) {
     alvo.innerHTML = `<div class="panel cb-vazio">${
       e && e.status === 404
@@ -186,44 +263,498 @@ export async function cobrancaCarregar() {
   desenhar();
 }
 
-function situacaoDe(c) {
-  const a = c.assinatura;
-  if (!a || !a.ativa) return 'desligada';
-  if (a.isento) return 'isento';
-  return a.situacao || 'em_dia';
-}
-
+// ─── Moldura: título, conferência e as quatro visões ─────────────────────────
 function desenhar() {
   const alvo = document.getElementById('cb-aba');
   if (!alvo || !LISTA) return;
   const cfg = LISTA.config || {};
   const clientes = Array.isArray(LISTA.clientes) ? LISTA.clientes : [];
+  const conf = cfg.ultima_sincronizacao ? new Date(cfg.ultima_sincronizacao).getTime() : 0;
+  const confVelha = !conf || Date.now() - conf > 36 * 3600 * 1000;
+  const r = resumo(clientes, FATURAS, hojeIso());
+  const vistas = [
+    ['geral', 'Visão geral', ''],
+    ['clientes', 'Clientes', String(clientes.length)],
+    ['faturas', 'Faturas', String(FATURAS.filter(f => !f.removida).length)],
+    ['regua', 'Régua e Asaas', ERROS.length ? '!' : '']
+  ];
+  const corpo =
+    VISTA === 'clientes'
+      ? vistaClientes(clientes)
+      : VISTA === 'faturas'
+        ? vistaFaturas()
+        : VISTA === 'regua'
+          ? vistaRegua(cfg, confVelha)
+          : vistaGeral(r);
+
+  alvo.innerHTML = `
+  <div class="cb-topo">
+    <div>
+      <h2 class="cb-h">Financeiro SIIMOB</h2>
+      <p class="cb-sub">Assinaturas e recebimentos dos clientes, cobrados pelo Asaas (Pix, boleto ou cartão).</p>
+    </div>
+    <div class="cb-topo-acoes">
+      <span class="cb-conf-pill ${confVelha ? 'cb-conf-velha' : ''}" title="${
+        confVelha ? 'Sem conferência nas últimas 36 h ninguém é bloqueado (aviso e alerta continuam).' : ''
+      }"><i aria-hidden="true"></i>Conferido com o Asaas: <b>${esc(quando(cfg.ultima_sincronizacao))}</b></span>
+      <button type="button" class="btn btn-ghost btn-sm" data-acao="cbConferirTodos">Conferir agora</button>
+    </div>
+  </div>
+  <nav class="cb-vistas" aria-label="Visões do financeiro">${vistas
+    .map(
+      ([k, rot, n]) =>
+        `<button type="button" class="cb-vista${VISTA === k ? ' on' : ''}" data-acao="cbVista" data-vista="${k}"${
+          VISTA === k ? ' aria-current="page"' : ''
+        }>${esc(rot)}${n ? ` <span class="cb-vista-n${n === '!' ? ' cb-alerta-n' : ''}">${esc(n)}</span>` : ''}</button>`
+    )
+    .join('')}</nav>
+  <div class="cb-corpo">${corpo}</div>`;
+  if (VISTA === 'geral') ligarGrafico(r);
+  ULTIMO = r;
+}
+
+// Tela mudou de largura: redesenha só as barras, na largura nova.
+let ULTIMO = /** @type {any} */ (null);
+let espera = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(espera);
+  espera = window.setTimeout(() => {
+    const caixa = document.getElementById('cb-graf');
+    const svg = document.getElementById('cb-graf-svg');
+    if (ULTIMO && caixa && svg && caixa.clientWidth)
+      svg.innerHTML = graficoSvg(ULTIMO.meses, caixa.clientWidth);
+  }, 150);
+});
+
+// ─── Visão geral ─────────────────────────────────────────────────────────────
+function tile(rotulo, valor, detalhe, tom = '') {
+  return `<div class="cb-tile${tom ? ' cb-tile-' + tom : ''}">
+    <div class="cb-tile-rot">${rotulo}</div>
+    <div class="cb-tile-val">${valor}</div>
+    <div class="cb-tile-det">${detalhe}</div>
+  </div>`;
+}
+
+function vistaGeral(r) {
+  const nomeMes = mesLongo(r.mes);
+  const atencao = (LISTA.clientes || [])
+    .filter(c => ['aviso', 'alerta', 'bloqueado'].includes(situacaoDe(c)))
+    .sort((a, b) => (b.assinatura.dias_atraso || 0) - (a.assinatura.dias_atraso || 0));
+  const limite = new Date(Date.parse(r.hoje) + 30 * 864e5).toISOString().slice(0, 10);
+  const proximos = FATURAS.filter(
+    f => situacaoFatura(f, r.hoje) === 'aberta' && String(f.vencimento) <= limite
+  ).sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
+  const c = r.contagem;
+  // A bolinha usa a cor do selo; o nome vem sempre ao lado (nunca só a cor).
+  const linhaSit = (k, n) =>
+    `<li><span class="cb-dot" style="background:${k === 'bloqueado' ? SITUACAO[k][2] : SITUACAO[k][1]}"></span>${esc(
+      SITUACAO[k][0]
+    )}<b>${n}</b></li>`;
+
+  return `
+  <div class="cb-tiles">
+    ${tile(
+      'Receita recorrente (MRR)',
+      esc(brl(r.mrr)),
+      `${r.ativas} assinatura${r.ativas === 1 ? '' : 's'} ativa${r.ativas === 1 ? '' : 's'} · ${esc(brl(r.arr))} por ano`,
+      'destaque'
+    )}
+    ${tile(
+      `Recebido em ${esc(nomeMes.replace(/ de \d{4}$/, ''))}`,
+      esc(brl(r.recebidoMes)),
+      `${r.pagasMes} pagamento${r.pagasMes === 1 ? '' : 's'} · líquido ${esc(brl(r.liquidoMes))}${
+        r.taxasMes ? ` · taxas ${esc(brl(r.taxasMes))}` : ''
+      }`
+    )}
+    ${tile(
+      'A receber no mês',
+      esc(brl(r.aReceberMes)),
+      `${r.qtdAReceberMes} fatura${r.qtdAReceberMes === 1 ? '' : 's'} ainda no prazo · faturado no mês ${esc(brl(r.faturadoMes))}`
+    )}
+    ${tile(
+      'Em atraso',
+      esc(brl(r.emAtraso)),
+      `${r.qtdEmAtraso} fatura${r.qtdEmAtraso === 1 ? '' : 's'} de ${r.clientesEmAtraso} cliente${
+        r.clientesEmAtraso === 1 ? '' : 's'
+      } · inadimplência ${esc(String(r.inadimplencia).replace('.', ','))}%`,
+      r.emAtraso ? 'perigo' : ''
+    )}
+    ${tile(
+      `Recebido em ${esc(r.hoje.slice(0, 4))}`,
+      esc(brl(r.recebidoAno)),
+      `líquido ${esc(brl(r.liquidoAno))}`
+    )}
+    ${tile('Ticket médio', esc(brl(r.ticket)), 'valor mensal por assinatura ativa')}
+  </div>
+
+  <div class="panel cb-bloco">
+    <div class="cb-graf-cab">
+      <div><div class="section-title">Receita mensal</div>
+        <p class="cb-sub">Últimos 12 meses. Faturado: cobranças com vencimento no mês. Recebido: pagamentos confirmados no mês.</p></div>
+      <div class="cb-legenda" aria-hidden="true">
+        <span><i style="background:#257de0"></i>Faturado</span>
+        <span><i style="background:#00a888"></i>Recebido</span>
+      </div>
+    </div>
+    <div class="cb-graf" id="cb-graf"><div id="cb-graf-svg">${graficoSvg(r.meses)}</div><div class="cb-tip" id="cb-tip" hidden></div></div>
+    <details class="cb-tabela-graf"><summary>Ver em tabela</summary>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Mês</th><th>Faturado</th><th>Recebido</th><th>Líquido</th><th>Pagamentos</th><th></th></tr></thead>
+        <tbody>${r.meses
+          .slice()
+          .reverse()
+          .map(
+            m => `<tr><td>${esc(mesLongo(m.mes))}</td><td>${esc(brl(m.faturado))}</td><td>${esc(
+              brl(m.recebido)
+            )}</td><td>${esc(brl(m.liquido))}</td><td>${m.pagas}</td>
+              <td><button type="button" class="cb-link" data-acao="cbVerFaturas" data-mes="${esc(m.mes)}">ver faturas</button></td></tr>`
+          )
+          .join('')}</tbody></table></div>
+    </details>
+  </div>
+
+  <div class="cb-duas">
+    <div class="panel cb-bloco">
+      <div class="section-title">Assinaturas</div>
+      <ul class="cb-sits">
+        ${linhaSit('em_dia', c.em_dia)}${linhaSit('aviso', c.aviso)}${linhaSit('alerta', c.alerta)}${linhaSit(
+          'bloqueado',
+          c.bloqueado
+        )}${linhaSit('isento', c.isento)}${linhaSit('desligada', c.desligada)}
+      </ul>
+      <div class="cb-sits-total">${c.ativas} de ${c.total} clientes com cobrança ativa</div>
+    </div>
+    <div class="panel cb-bloco">
+      <div class="section-title">Precisam de atenção</div>
+      ${
+        atencao.length
+          ? `<ul class="cb-lista">${atencao
+              .map(
+                x => `<li><div><b>${esc(x.nome)}</b><small>${selo(SITUACAO[situacaoDe(x)])} ${esc(
+                  String(x.assinatura.dias_atraso || 0)
+                )} dia(s) de atraso · ${esc(brl(x.valor_aberto))} em aberto</small></div>
+                <button type="button" class="btn btn-ghost btn-xs" data-acao="cbAbrir" data-tenant="${esc(x.tenant_id)}">Abrir</button></li>`
+              )
+              .join('')}</ul>`
+          : '<p class="cb-vazio-p">Ninguém em atraso.</p>'
+      }
+    </div>
+    <div class="panel cb-bloco">
+      <div class="section-title">Próximos 30 dias</div>
+      ${
+        proximos.length
+          ? `<ul class="cb-lista">${proximos
+              .slice(0, 8)
+              .map(
+                f =>
+                  `<li><div><b>${esc(nomeDe(f.tenant_id))}</b><small>${esc(dataBr(f.vencimento))} · ${esc(
+                    f.avulsa ? f.descricao || 'Avulsa' : 'Mensalidade'
+                  )}</small></div><span class="cb-valor">${esc(brl(f.valor))}</span></li>`
+              )
+              .join('')}</ul>`
+          : '<p class="cb-vazio-p">Nenhuma fatura a vencer.</p>'
+      }
+    </div>
+  </div>`;
+}
+
+// Barras agrupadas (Faturado | Recebido), um eixo em reais, topo arredondado.
+const G = { w: 760, h: 260, esq: 68, dir: 8, topo: 14, base: 30 };
+function topoRedondo(x, y, w, h, r) {
+  if (h <= 0) return '';
+  const rr = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
+}
+function graficoSvg(meses, largura0 = G.w) {
+  G.w = Math.max(320, Math.round(largura0));
+  const max = Math.max(1, ...meses.map(m => Math.max(m.faturado, m.recebido)));
+  // Escala "redonda" para as linhas de grade.
+  const passo = (() => {
+    const bruto = max / 4;
+    const p = Math.pow(10, Math.floor(Math.log10(bruto)));
+    return [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= bruto) || bruto;
+  })();
+  const topoEscala = passo * 4;
+  const altura = G.h - G.topo - G.base;
+  const largura = G.w - G.esq - G.dir;
+  const y = v => G.topo + altura - (v / topoEscala) * altura;
+  const grupo = largura / meses.length;
+  const bw = Math.max(4, Math.min(22, (grupo - 16) / 2));
+  const grade = [0, 1, 2, 3, 4]
+    .map(i => {
+      const v = passo * i;
+      return `<line x1="${G.esq}" x2="${G.w - G.dir}" y1="${y(v)}" y2="${y(v)}" class="cb-grade-l${i === 0 ? ' cb-base-l' : ''}"/>
+      <text x="${G.esq - 8}" y="${y(v) + 4}" text-anchor="end" class="cb-eixo">${esc(brlCurto(v))}</text>`;
+    })
+    .join('');
+  const barras = meses
+    .map((m, i) => {
+      const cx = G.esq + grupo * i + grupo / 2;
+      const x1 = cx - bw - 1;
+      const x2 = cx + 1;
+      const h1 = G.topo + altura - y(m.faturado);
+      const h2 = G.topo + altura - y(m.recebido);
+      return `<g class="cb-grupo" data-i="${i}">
+        <rect x="${G.esq + grupo * i}" y="${G.topo}" width="${grupo}" height="${altura}" class="cb-alvo"/>
+        <path d="${topoRedondo(x1, y(m.faturado), bw, h1, 4)}" fill="#257de0"/>
+        <path d="${topoRedondo(x2, y(m.recebido), bw, h2, 4)}" fill="#00a888"/>
+        <text x="${cx}" y="${G.h - 8}" text-anchor="middle" class="cb-eixo">${esc(mesCurto(m.mes))}</text>
+      </g>`;
+    })
+    .join('');
+  return `<svg viewBox="0 0 ${G.w} ${G.h}" width="${G.w}" height="${G.h}" role="img" aria-label="Receita mensal dos últimos 12 meses: faturado e recebido">${grade}${barras}</svg>`;
+}
+function ligarGrafico(r) {
+  const caixa = document.getElementById('cb-graf');
+  const tip = document.getElementById('cb-tip');
+  const svg = document.getElementById('cb-graf-svg');
+  if (!caixa || !tip || !svg) return;
+  // Desenha na largura real: o texto do eixo não cresce junto com a tela.
+  if (caixa.clientWidth) svg.innerHTML = graficoSvg(r.meses, caixa.clientWidth);
+  const sair = () => {
+    tip.hidden = true;
+    caixa.classList.remove('cb-foco');
+    caixa.querySelectorAll('.cb-grupo.on').forEach(g => g.classList.remove('on'));
+  };
+  caixa.addEventListener('mouseleave', sair);
+  caixa.addEventListener('mousemove', ev => {
+    const g =
+      /** @type {HTMLElement} */ (ev.target).closest &&
+      /** @type {HTMLElement} */ (ev.target).closest('.cb-grupo');
+    if (!g) return sair();
+    const m = r.meses[Number(g.getAttribute('data-i'))];
+    if (!m) return sair();
+    caixa.querySelectorAll('.cb-grupo.on').forEach(x => x !== g && x.classList.remove('on'));
+    g.classList.add('on');
+    caixa.classList.add('cb-foco');
+    tip.innerHTML = `<b>${esc(mesLongo(m.mes))}</b>
+      <span><i style="background:#257de0"></i>Faturado <em>${esc(brl(m.faturado))}</em></span>
+      <span><i style="background:#00a888"></i>Recebido <em>${esc(brl(m.recebido))}</em></span>
+      <span class="cb-tip-sub">Líquido ${esc(brl(m.liquido))} · ${m.pagas} pagamento(s)</span>`;
+    tip.hidden = false;
+    const caixaR = caixa.getBoundingClientRect();
+    const gR = g.getBoundingClientRect();
+    let x = gR.left - caixaR.left + gR.width / 2 + 12;
+    if (x + 200 > caixaR.width) x = gR.left - caixaR.left + gR.width / 2 - 212;
+    tip.style.left = Math.max(0, x) + 'px';
+    tip.style.top = '8px';
+  });
+}
+
+// ─── Clientes ────────────────────────────────────────────────────────────────
+function vistaClientes(clientes) {
   const conta = k => clientes.filter(c => k(situacaoDe(c))).length;
   const filtros = {
     todos: () => true,
-    ligados: s => !['desligada'].includes(s),
+    ligados: s => s !== 'desligada',
     inadimplentes: s => ['aviso', 'alerta', 'bloqueado'].includes(s),
     bloqueados: s => s === 'bloqueado',
     desligados: s => s === 'desligada'
   };
-  const visiveis = clientes.filter(c => filtros[FILTRO](situacaoDe(c)));
-  const conf = cfg.ultima_sincronizacao ? new Date(cfg.ultima_sincronizacao).getTime() : 0;
-  const confVelha = !conf || Date.now() - conf > 36 * 3600 * 1000;
-
-  alvo.innerHTML = `
-  <div class="panel cb-bloco">
-    <div class="cb-cab"><div><div class="section-title">Régua de cobrança</div>
-      <p class="cb-sub">Dias de atraso da fatura mais antiga em aberto. Faixa amarela no aviso; faixa vermelha e
-      aviso no meio da tela no alerta; no bloqueio a conta é suspensa e volta sozinha quando o pagamento é
-      confirmado. Só o gestor do cliente vê valores e links.</p></div></div>
-    <div class="cb-regua">
-      <label>Aviso a partir de <input id="cb-d-aviso" type="number" min="1" max="60" value="${esc(String(cfg.dias_aviso ?? 3))}"> dias</label>
-      <label>Alerta a partir de <input id="cb-d-alerta" type="number" min="1" max="90" value="${esc(String(cfg.dias_alerta ?? 7))}"> dias</label>
-      <label>Bloqueio a partir de <input id="cb-d-bloqueio" type="number" min="1" max="120" value="${esc(String(cfg.dias_bloqueio ?? 10))}"> dias</label>
-      <button type="button" class="btn btn-sm" data-acao="cbSalvarRegua">Salvar régua</button>
+  const busca = BUSCA.trim().toLowerCase();
+  const visiveis = clientes.filter(
+    c =>
+      filtros[FILTRO](situacaoDe(c)) &&
+      (!busca ||
+        String(c.nome || '')
+          .toLowerCase()
+          .includes(busca) ||
+        String(c.slug || '').includes(busca))
+  );
+  setTimeout(ligarBusca, 0);
+  return `<div class="panel cb-bloco">
+    <div class="cb-barra">
+      <div class="cb-filtros">${[
+        ['todos', 'Todos', clientes.length],
+        ['ligados', 'Cobrança ligada', conta(filtros.ligados)],
+        ['inadimplentes', 'Inadimplentes', conta(filtros.inadimplentes)],
+        ['bloqueados', 'Bloqueados', conta(filtros.bloqueados)],
+        ['desligados', 'Sem cobrança automática', conta(filtros.desligados)]
+      ]
+        .map(
+          ([k, rot, n]) =>
+            `<button type="button" class="cb-chip${FILTRO === k ? ' on' : ''}" data-acao="cbFiltro" data-filtro="${esc(String(k))}">${esc(String(rot))} <b>${esc(String(n))}</b></button>`
+        )
+        .join('')}</div>
+      <input id="cb-busca" class="cb-in cb-busca" type="search" placeholder="Buscar cliente" value="${esc(BUSCA)}" aria-label="Buscar cliente">
     </div>
+    <div class="tbl-wrap"><table class="cb-tab">
+      <thead><tr><th>Cliente</th><th>Cobrança</th><th>Conta</th><th class="cb-num">Valor / mês</th><th class="cb-num">Em aberto</th><th>Próx. vencimento</th><th>Último pagamento</th><th></th></tr></thead>
+      <tbody>${
+        visiveis.length
+          ? visiveis
+              .map(c => {
+                const a = c.assinatura || {};
+                const s = situacaoDe(c);
+                return `<tr>
+                  <td><b>${esc(c.nome || '')}</b><div class="cb-slug mono">${esc(c.slug || '')}</div></td>
+                  <td>${selo(SITUACAO[s] || SITUACAO.em_dia)}${
+                    a.dias_atraso ? ` <small class="cb-dias">${esc(String(a.dias_atraso))} d</small>` : ''
+                  }</td>
+                  <td>${c.status === 'active' ? 'Ativa' : c.status === 'suspended' ? 'Suspensa' : c.status === 'trial' ? 'Em teste' : esc(c.status || '')}${
+                    a.bloqueado_pela_cobranca ? ' <small class="cb-dias">pela cobrança</small>' : ''
+                  }</td>
+                  <td class="cb-num">${a.valor != null ? esc(brl(a.valor)) : '-'}</td>
+                  <td class="cb-num">${c.abertas ? `${esc(brl(c.valor_aberto))} <small class="cb-dias">(${esc(String(c.abertas))})</small>` : '-'}</td>
+                  <td>${esc(dataBr(c.proximo_vencimento)) || '-'}</td>
+                  <td>${esc(dataBr(c.ultimo_pagamento)) || '-'}</td>
+                  <td class="cb-num"><button type="button" class="btn btn-ghost btn-sm" data-acao="cbAbrir" data-tenant="${esc(c.tenant_id)}">Abrir</button></td>
+                </tr>`;
+              })
+              .join('')
+          : '<tr><td colspan="8" class="cb-vazio">Nenhum cliente neste filtro.</td></tr>'
+      }</tbody></table></div>
+  </div>`;
+}
+function ligarBusca() {
+  const el = $('cb-busca');
+  if (!el || el.dataset.ligado) return;
+  el.dataset.ligado = '1';
+  el.addEventListener('input', () => {
+    BUSCA = el.value;
+    const pos = el.selectionStart;
+    desenhar();
+    const novo = $('cb-busca');
+    if (novo) {
+      novo.focus();
+      if (pos != null) novo.setSelectionRange(pos, pos);
+    }
+  });
+}
+
+// ─── Faturas (extrato) ───────────────────────────────────────────────────────
+function faturasFiltradas() {
+  return filtrarFaturas(FATURAS, FFAT, hojeIso());
+}
+function vistaFaturas() {
+  const hoje = hojeIso();
+  const lista = faturasFiltradas();
+  const meses = [...new Set(FATURAS.map(f => String(f.vencimento || '').slice(0, 7)).filter(Boolean))]
+    .sort()
+    .reverse();
+  const tot = k =>
+    lista.filter(f => situacaoFatura(f, hoje) === k).reduce((s, f) => s + Number(f.valor || 0), 0);
+  const liquido = lista
+    .filter(f => situacaoFatura(f, hoje) === 'paga')
+    .reduce((s, f) => s + Number(f.valor_liquido || 0), 0);
+  const clientes = (LISTA.clientes || []).filter(c => FATURAS.some(f => f.tenant_id === c.tenant_id));
+  setTimeout(ligarFiltrosFaturas, 0);
+  return `<div class="panel cb-bloco">
+    <div class="cb-barra">
+      <div class="cb-filtros-f">
+        <label>Mês<select id="cb-f-mes" class="cb-in"><option value="">Todos</option>${meses
+          .map(
+            m => `<option value="${esc(m)}"${FFAT.mes === m ? ' selected' : ''}>${esc(mesLongo(m))}</option>`
+          )
+          .join('')}</select></label>
+        <label>Situação<select id="cb-f-sit" class="cb-in"><option value="">Todas</option>${Object.keys(
+          FATURA_SIT
+        )
+          .filter(k => k !== 'outra')
+          .map(
+            k =>
+              `<option value="${k}"${FFAT.situacao === k ? ' selected' : ''}>${esc(FATURA_SIT[k][0])}</option>`
+          )
+          .join('')}</select></label>
+        <label>Cliente<select id="cb-f-cli" class="cb-in"><option value="">Todos</option>${clientes
+          .map(
+            c =>
+              `<option value="${esc(c.tenant_id)}"${FFAT.tenant === c.tenant_id ? ' selected' : ''}>${esc(c.nome)}</option>`
+          )
+          .join('')}</select></label>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-acao="cbCsv"${lista.length ? '' : ' disabled'}>Baixar CSV</button>
+    </div>
+    <div class="cb-totais">
+      <span>${lista.length} fatura(s)</span>
+      <span>Pagas <b>${esc(brl(tot('paga')))}</b> <small>líquido ${esc(brl(liquido))}</small></span>
+      <span>Em aberto <b>${esc(brl(tot('aberta')))}</b></span>
+      <span class="${tot('vencida') ? 'cb-perigo-t' : ''}">Vencidas <b>${esc(brl(tot('vencida')))}</b></span>
+    </div>
+    <div class="tbl-wrap"><table class="cb-tab">
+      <thead><tr><th>Vencimento</th><th>Cliente</th><th>Referente</th><th class="cb-num">Valor</th><th class="cb-num">Líquido</th><th>Situação</th><th>Forma</th><th>Pago em</th><th></th></tr></thead>
+      <tbody>${
+        lista.length
+          ? lista
+              .slice(0, 500)
+              .map(f => {
+                const link = linkSeguro(f.link_fatura);
+                return `<tr${f.removida ? ' class="cb-removida"' : ''}>
+                <td>${esc(dataBr(f.vencimento))}</td>
+                <td>${esc(nomeDe(f.tenant_id))}</td>
+                <td>${esc(f.avulsa ? f.descricao || 'Avulsa' : 'Mensalidade')}</td>
+                <td class="cb-num">${esc(brl(f.valor))}</td>
+                <td class="cb-num">${f.valor_liquido != null ? esc(brl(f.valor_liquido)) : '-'}</td>
+                <td>${selo(FATURA_SIT[situacaoFatura(f, hoje)])}</td>
+                <td>${esc(FORMA[f.forma] ?? f.forma ?? '') || '-'}</td>
+                <td>${esc(dataBr(f.pago_em)) || '-'}</td>
+                <td class="cb-num">${link ? `<a class="cb-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">abrir</a>` : ''}</td></tr>`;
+              })
+              .join('')
+          : '<tr><td colspan="9" class="cb-vazio">Nenhuma fatura neste filtro.</td></tr>'
+      }</tbody></table></div>
+    ${lista.length > 500 ? '<p class="cb-sub">Mostrando as 500 mais recentes; o CSV leva todas.</p>' : ''}
+  </div>`;
+}
+function ligarFiltrosFaturas() {
+  [
+    ['cb-f-mes', 'mes'],
+    ['cb-f-sit', 'situacao'],
+    ['cb-f-cli', 'tenant']
+  ].forEach(([id, k]) => {
+    const el = $(id);
+    if (!el || el.dataset.ligado) return;
+    el.dataset.ligado = '1';
+    el.addEventListener('change', () => {
+      FFAT = { ...FFAT, [k]: el.value };
+      desenhar();
+    });
+  });
+}
+function baixarCsv() {
+  const nomes = {};
+  (LISTA.clientes || []).forEach(c => (nomes[c.tenant_id] = c.nome));
+  const blob = new Blob([csvFaturas(faturasFiltradas(), nomes, hojeIso())], {
+    type: 'text/csv;charset=utf-8'
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `siimob-faturas-${hojeIso()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 1000);
+}
+
+// ─── Régua e Asaas ───────────────────────────────────────────────────────────
+function vistaRegua(cfg, confVelha) {
+  return `<div class="panel cb-bloco">
+    <div class="section-title">Régua de cobrança</div>
+    <p class="cb-sub">Dias de atraso da fatura mais antiga em aberto. No aviso, o gestor do cliente vê uma faixa amarela;
+      no alerta, faixa vermelha e um aviso no meio da tela; no bloqueio, a conta é suspensa e volta sozinha quando o
+      pagamento é confirmado. Só o gestor do cliente vê valores e links.</p>
+    <div class="cb-regua">
+      ${[
+        ['cb-d-aviso', 'Aviso', cfg.dias_aviso ?? 3, '#92400e', '#fef3c7', 60],
+        ['cb-d-alerta', 'Alerta', cfg.dias_alerta ?? 7, '#c2410c', '#ffedd5', 90],
+        ['cb-d-bloqueio', 'Bloqueio', cfg.dias_bloqueio ?? 10, '#ffffff', '#b8433a', 120]
+      ]
+        .map(
+          ([id, rot, val, cor, fundo, max]) => `<label class="cb-degrau">
+          <span class="cb-selo" style="color:${cor};background:${fundo}">${rot}</span>
+          <span class="cb-degrau-in">a partir de <input id="${id}" class="cb-in cb-in-dias" type="number" min="1" max="${max}" value="${esc(String(val))}"> dias</span>
+        </label>`
+        )
+        .join('<span class="cb-seta" aria-hidden="true">→</span>')}
+      <button type="button" class="btn btn-primary btn-sm" data-acao="cbSalvarRegua">Salvar régua</button>
+    </div>
+  </div>
+  <div class="panel cb-bloco">
+    <div class="section-title">Asaas</div>
     <div class="cb-conf ${confVelha ? 'cb-conf-velha' : ''}">
-      <span>Última conferência com o Asaas: <b>${esc(quando(cfg.ultima_sincronizacao))}</b>${
+      <span>Última conferência: <b>${esc(quando(cfg.ultima_sincronizacao))}</b>${
         confVelha ? ' · sem conferência nas últimas 36 h, ninguém é bloqueado (aviso e alerta continuam)' : ''
       }</span>
       <span class="cb-conf-acoes">
@@ -231,60 +762,15 @@ function desenhar() {
         <button type="button" class="btn btn-ghost btn-sm" data-acao="cbWebhook">Cadastrar aviso no Asaas</button>
       </span>
     </div>
+    <p class="cb-sub">A conferência roda sozinha todo dia às 7h17. O aviso (webhook) faz o pagamento aparecer aqui em minutos.</p>
     ${
       ERROS.length
-        ? `<details class="cb-erros"><summary>${ERROS.length} aviso(s) do Asaas com erro</summary><ul>${ERROS.map(
+        ? `<details class="cb-erros" open><summary>${ERROS.length} aviso(s) do Asaas com erro</summary><ul>${ERROS.map(
             e =>
               `<li><span class="mono">${esc(e.evento)}</span> · ${esc(e.erro)} · ${esc(quando(e.recebido_em))}</li>`
           ).join('')}</ul></details>`
-        : ''
+        : '<p class="cb-vazio-p">Nenhum aviso do Asaas com erro.</p>'
     }
-  </div>
-
-  <div class="panel cb-bloco">
-    <div class="cb-filtros">${[
-      ['todos', 'Todos', clientes.length],
-      ['ligados', 'Cobrança ligada', conta(filtros.ligados)],
-      ['inadimplentes', 'Inadimplentes', conta(filtros.inadimplentes)],
-      ['bloqueados', 'Bloqueados', conta(filtros.bloqueados)],
-      ['desligados', 'Sem cobrança automática', conta(filtros.desligados)]
-    ]
-      .map(
-        ([k, rot, n]) =>
-          `<button type="button" class="cb-chip${FILTRO === k ? ' on' : ''}" data-acao="cbFiltro" data-filtro="${esc(String(k))}">${esc(String(rot))} <b>${esc(String(n))}</b></button>`
-      )
-      .join('')}</div>
-    <div class="tbl-wrap"><table>
-      <thead><tr><th>Cliente</th><th>Conta</th><th>Cobrança</th><th>Valor</th><th>Em aberto</th><th>Próx. vencimento</th><th>Último pagamento</th><th></th></tr></thead>
-      <tbody>${
-        visiveis.length
-          ? visiveis
-              .map(c => {
-                const a = c.assinatura || {};
-                const s = situacaoDe(c);
-                const rot =
-                  s === 'desligada'
-                    ? selo(['Desligada', '#64748b', '#f1f5f9'])
-                    : s === 'isento'
-                      ? selo(['Isento', '#1d4ed8', '#dbeafe'])
-                      : selo(SITUACAO[s] || SITUACAO.em_dia) +
-                        (a.dias_atraso
-                          ? ` <small class="cb-dias">${esc(String(a.dias_atraso))} d</small>`
-                          : '');
-                return `<tr>
-                  <td><b>${esc(c.nome || '')}</b><div class="cb-slug mono">${esc(c.slug || '')}</div></td>
-                  <td>${esc(c.status || '')}${a.bloqueado_pela_cobranca ? ' <small class="cb-dias">pela cobrança</small>' : ''}</td>
-                  <td>${rot}</td>
-                  <td>${a.valor != null ? esc(brl(a.valor)) : '-'}</td>
-                  <td>${c.abertas ? `${esc(String(c.abertas))} · ${esc(brl(c.valor_aberto))}` : '-'}</td>
-                  <td>${esc(dataBr(c.proximo_vencimento)) || '-'}</td>
-                  <td>${esc(dataBr(c.ultimo_pagamento)) || '-'}</td>
-                  <td><button type="button" class="btn btn-ghost btn-sm" data-acao="cbAbrir" data-tenant="${esc(c.tenant_id)}">Abrir</button></td>
-                </tr>`;
-              })
-              .join('')
-          : '<tr><td colspan="8" class="cb-vazio">Nenhum cliente neste filtro.</td></tr>'
-      }</tbody></table></div>
   </div>`;
 }
 
@@ -380,8 +866,12 @@ function fecharFicha() {
   FICHA = null;
 }
 
+const campo = (rot, html, larga = false) =>
+  `<label class="cb-campo${larga ? ' cb-larga' : ''}"><span>${rot}</span>${html}</label>`;
+
 function desenharFicha() {
   const { cliente: c, a, sugerido: sug, faturas, historico } = FICHA;
+  const hoje = hojeIso();
   let d = /** @type {HTMLDialogElement|null} */ (document.getElementById('cb-ficha'));
   if (!d) {
     d = document.createElement('dialog');
@@ -390,99 +880,135 @@ function desenharFicha() {
     document.body.appendChild(d);
   }
   const ligada = !!(a.ativa && a.asaas_subscription_id);
-  const primeiraPadrao = a.primeira_fatura || '';
+  const s = situacaoDe(c);
+  const pagas = (faturas || []).filter(f => situacaoFatura(f, hoje) === 'paga');
+  const recebidoTotal = pagas.reduce((t, f) => t + Number(f.valor || 0), 0);
+
   d.innerHTML = `
-  <div class="cb-f-cab">
-    <div><div class="cb-f-titulo">${esc(c.nome || '')}</div>
-      <div class="cb-f-sub">${
-        ligada
-          ? `Cobrança ligada${a.isento ? ' · isento' : ''} · ${selo(SITUACAO[a.situacao] || SITUACAO.em_dia)}${
-              a.dias_atraso ? ` ${esc(String(a.dias_atraso))} dia(s) de atraso` : ''
-            }`
-          : 'Cobrança automática desligada'
-      } · conta ${esc(c.status || '')}${a.bloqueado_pela_cobranca ? ' (bloqueada pela cobrança)' : ''}</div></div>
+  <header class="cb-f-cab">
+    <div class="cb-f-id">
+      <div class="cb-f-titulo">${esc(c.nome || '')}</div>
+      <div class="cb-f-selos">${selo(SITUACAO[s])}${
+        a.dias_atraso ? `<span class="cb-f-info">${esc(String(a.dias_atraso))} dia(s) de atraso</span>` : ''
+      }<span class="cb-f-info">Conta ${
+        c.status === 'active'
+          ? 'ativa'
+          : c.status === 'suspended'
+            ? 'suspensa'
+            : c.status === 'trial'
+              ? 'em teste'
+              : esc(c.status || '')
+      }${a.bloqueado_pela_cobranca ? ' pela cobrança' : ''}</span><span class="cb-f-info mono">${esc(c.slug || '')}</span></div>
+    </div>
     <button type="button" class="modal-close" data-acao="cbFechar" aria-label="Fechar">&#x2715;</button>
+  </header>
+
+  <div class="cb-f-resumo">
+    <div><span>Valor mensal</span><b>${a.valor != null ? esc(brl(a.valor)) : '-'}</b></div>
+    <div><span>Em aberto</span><b class="${c.abertas ? 'cb-perigo-t' : ''}">${esc(brl(c.valor_aberto || 0))}</b></div>
+    <div><span>Próximo vencimento</span><b>${esc(dataBr(c.proximo_vencimento)) || '-'}</b></div>
+    <div><span>Recebido (últimas 36)</span><b>${esc(brl(recebidoTotal))}</b></div>
   </div>
+
   <div class="cb-f-corpo">
-    <section><h4>Dados da cobrança</h4>
+    <section class="cb-card">
+      <h4>Dados de cobrança</h4>
       <div class="cb-grade">
-        <label class="cb-larga">Nome / razão social<input id="cb-nome" maxlength="120" value="${esc(a.nome || c.nome || '')}"></label>
-        <label>CPF ou CNPJ<input id="cb-doc" inputmode="numeric" maxlength="18" value="${esc(a.cpf_cnpj || c.cnpj || '')}"></label>
-        <label>E-mail do financeiro<input id="cb-email" type="email" maxlength="120" value="${esc(a.email || c.email || '')}"></label>
-        <label>Celular<input id="cb-fone" inputmode="tel" maxlength="20" value="${esc(a.telefone || c.telefone || '')}"></label>
-        <label>1ª fatura (vencimento)<input id="cb-primeira" type="date" min="${esc(hojeIso())}" value="${esc(primeiraPadrao)}"${ligada ? ' disabled' : ''}></label>
+        ${campo('Nome ou razão social', `<input id="cb-nome" class="cb-in" maxlength="120" value="${esc(a.nome || c.nome || '')}">`, true)}
+        ${campo('CPF ou CNPJ', `<input id="cb-doc" class="cb-in" inputmode="numeric" maxlength="18" value="${esc(a.cpf_cnpj || c.cnpj || '')}">`)}
+        ${campo('Celular', `<input id="cb-fone" class="cb-in" inputmode="tel" maxlength="20" value="${esc(a.telefone || c.telefone || '')}">`)}
+        ${campo('E-mail do financeiro', `<input id="cb-email" class="cb-in" type="email" maxlength="120" value="${esc(a.email || c.email || '')}">`, true)}
       </div>
-      <div class="cb-valores">
-        <div class="cb-sug">${
-          sug
-            ? `<b>Sugerido pela tabela: ${esc(brl(sug.total))}</b><small>${esc(sug.plano)} ${esc(brl(sug.base))}${
+    </section>
+
+    <section class="cb-card">
+      <h4>Plano e valor</h4>
+      ${
+        sug
+          ? `<div class="cb-sug"><div><span>Pela tabela de preços</span><b>${esc(brl(sug.total))}</b>
+              <small>${esc(sug.plano)} ${esc(brl(sug.base))}${
                 sug.modulos.length
                   ? ' + ' + sug.modulos.map(m => `${esc(m.nome)} ${esc(brl(m.preco))}`).join(' + ')
                   : ''
-              }</small><button type="button" class="btn btn-ghost btn-xs" data-acao="cbUsarSugerido">Usar este valor</button>`
-            : '<small>Não foi possível calcular o valor da tabela.</small>'
-        }</div>
-        <label>Valor cobrado / mês (R$)<input id="cb-valor" inputmode="decimal" value="${a.valor != null ? esc(String(a.valor).replace('.', ',')) : ''}"></label>
-        <label class="cb-larga">Negociação / desconto (anotação interna)<input id="cb-obs" maxlength="300" value="${esc(a.observacao || '')}"></label>
-      </div>
-      <div class="cb-botoes">
-        <button type="button" class="btn btn-ghost" data-acao="cbSalvar">${ligada ? 'Salvar e atualizar no Asaas' : 'Salvar dados'}</button>
-        ${
-          ligada
-            ? '<button type="button" class="btn btn-ghost cb-perigo" data-acao="cbDesligar">Desligar cobrança</button>'
-            : '<button type="button" class="btn btn-primary" data-acao="cbLigar">Ligar cobrança no Asaas</button>'
-        }
-      </div>
-    </section>
-
-    <section><h4>Exceções</h4>
+              }</small></div>
+              <button type="button" class="btn btn-ghost btn-xs" data-acao="cbUsarSugerido">Usar este valor</button></div>`
+          : '<p class="cb-sub">Não foi possível calcular o valor da tabela.</p>'
+      }
       <div class="cb-grade">
-        <label>Prazo extra até (não passa do aviso)<input id="cb-carencia" type="date" value="${esc(a.carencia_ate || '')}"></label>
-        <div class="cb-linha"><button type="button" class="btn btn-ghost btn-sm" data-acao="cbPrazo">Salvar prazo</button></div>
-        <div class="cb-linha cb-larga"><label class="cb-check"><input id="cb-isento" type="checkbox"${a.isento ? ' checked' : ''}> Isento (não entra na régua; não liga cobrança)</label>
-          <button type="button" class="btn btn-ghost btn-sm" data-acao="cbIsento">Salvar isenção</button></div>
+        ${campo('Valor cobrado por mês (R$)', `<input id="cb-valor" class="cb-in cb-in-forte" inputmode="decimal" placeholder="0,00" value="${a.valor != null ? esc(String(a.valor).replace('.', ',')) : ''}">`)}
+        ${campo(
+          ligada ? '1ª fatura (já emitida)' : 'Vencimento da 1ª fatura',
+          `<input id="cb-primeira" class="cb-in" type="date" min="${esc(hoje)}" value="${esc(a.primeira_fatura || '')}"${ligada ? ' disabled' : ''}>`
+        )}
+        ${campo('Negociação ou desconto (anotação interna)', `<input id="cb-obs" class="cb-in" maxlength="300" placeholder="Ex.: 10% nos 3 primeiros meses" value="${esc(a.observacao || '')}">`, true)}
       </div>
+      ${ligada ? '' : '<p class="cb-dica">Depois da 1ª, as faturas vencem todo mês no mesmo dia (entre 1 e 28).</p>'}
     </section>
 
-    <section><h4>Cobrança avulsa</h4>
+    <section class="cb-card">
+      <h4>Exceções</h4>
       <div class="cb-grade">
-        <label>Valor (R$)<input id="cb-av-valor" inputmode="decimal"></label>
-        <label>Vencimento<input id="cb-av-venc" type="date" min="${esc(hojeIso())}"></label>
-        <label class="cb-larga">Descrição<input id="cb-av-desc" maxlength="200" placeholder="Ex.: Implantação e treinamento"></label>
+        ${campo('Prazo extra até', `<div class="cb-junto"><input id="cb-carencia" class="cb-in" type="date" value="${esc(a.carencia_ate || '')}"><button type="button" class="btn btn-ghost btn-sm" data-acao="cbPrazo">Salvar</button></div>`)}
+        <div class="cb-campo"><span>Isenção</span><div class="cb-junto">
+          <label class="cb-check"><input id="cb-isento" type="checkbox"${a.isento ? ' checked' : ''}> Cliente isento</label>
+          <button type="button" class="btn btn-ghost btn-sm" data-acao="cbIsento">Salvar</button></div></div>
       </div>
-      <div class="cb-botoes"><button type="button" class="btn btn-ghost" data-acao="cbAvulsa"${a.asaas_customer_id ? '' : ' disabled'}>Gerar cobrança avulsa</button></div>
+      <p class="cb-dica">Com prazo extra, o cliente vê o aviso, mas não chega ao alerta nem ao bloqueio até a data. Isento fica fora da régua.</p>
     </section>
 
-    <section><h4>Faturas <button type="button" class="btn btn-ghost btn-xs" data-acao="cbConferirUm"${a.asaas_customer_id ? '' : ' disabled'}>Conferir com o Asaas</button></h4>
+    <section class="cb-card">
+      <h4>Cobrança avulsa</h4>
+      <div class="cb-grade">
+        ${campo('Valor (R$)', `<input id="cb-av-valor" class="cb-in" inputmode="decimal" placeholder="0,00">`)}
+        ${campo('Vencimento', `<input id="cb-av-venc" class="cb-in" type="date" min="${esc(hoje)}">`)}
+        ${campo('Descrição', `<input id="cb-av-desc" class="cb-in" maxlength="200" placeholder="Ex.: Implantação e treinamento">`, true)}
+      </div>
+      <div class="cb-botoes"><button type="button" class="btn btn-ghost btn-sm" data-acao="cbAvulsa"${a.asaas_customer_id ? '' : ' disabled'}>Gerar cobrança avulsa</button>
+        ${a.asaas_customer_id ? '' : '<span class="cb-dica">Disponível depois de ligar a cobrança.</span>'}</div>
+    </section>
+
+    <section class="cb-card cb-larga">
+      <h4>Faturas <button type="button" class="btn btn-ghost btn-xs" data-acao="cbConferirUm"${a.asaas_customer_id ? '' : ' disabled'}>Conferir com o Asaas</button></h4>
       ${
         faturas && faturas.length
-          ? `<div class="tbl-wrap"><table><thead><tr><th>Vencimento</th><th>Referente</th><th>Valor</th><th>Situação</th><th>Forma</th><th>Pago em</th><th></th></tr></thead><tbody>${faturas
+          ? `<div class="tbl-wrap"><table class="cb-tab"><thead><tr><th>Vencimento</th><th>Referente</th><th class="cb-num">Valor</th><th>Situação</th><th>Forma</th><th>Pago em</th><th></th></tr></thead><tbody>${faturas
               .map(f => {
                 const link = linkSeguro(f.link_fatura);
                 return `<tr${f.removida ? ' class="cb-removida"' : ''}>
                 <td>${esc(dataBr(f.vencimento))}</td>
                 <td>${esc(f.avulsa ? f.descricao || 'Avulsa' : 'Mensalidade')}</td>
-                <td>${esc(brl(f.valor))}</td>
-                <td>${f.removida ? selo(['Removida', '#64748b', '#f1f5f9']) : selo(FATURA[f.status] || [f.status, '#475569', '#f1f5f9'])}</td>
-                <td>${esc(f.forma === 'UNDEFINED' ? '-' : f.forma || '-')}</td>
+                <td class="cb-num">${esc(brl(f.valor))}</td>
+                <td>${selo(FATURA_SIT[situacaoFatura(f, hoje)])}</td>
+                <td>${esc(FORMA[f.forma] ?? f.forma ?? '') || '-'}</td>
                 <td>${esc(dataBr(f.pago_em)) || '-'}</td>
-                <td>${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">abrir</a>` : ''}</td></tr>`;
+                <td class="cb-num">${link ? `<a class="cb-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">abrir</a>` : ''}</td></tr>`;
               })
               .join('')}</tbody></table></div>`
-          : '<p class="cb-vazio">Nenhuma fatura ainda.</p>'
+          : '<p class="cb-vazio-p">Nenhuma fatura ainda.</p>'
       }
     </section>
 
-    <section><h4>Histórico</h4>
+    <section class="cb-card cb-larga">
+      <h4>Histórico</h4>
       ${
         historico && historico.length
-          ? `<ul class="cb-hist">${historico
-              .map(h => `<li><b>${esc(h.acao)}</b> · ${esc(quando(h.em))}</li>`)
-              .join('')}</ul>`
-          : '<p class="cb-vazio">Sem histórico.</p>'
+          ? `<ol class="cb-hist">${historico
+              .map(
+                h => `<li><b>${esc(HISTORICO[h.acao] || h.acao)}</b><span>${esc(quando(h.em))}</span></li>`
+              )
+              .join('')}</ol>`
+          : '<p class="cb-vazio-p">Sem histórico.</p>'
       }
     </section>
-  </div>`;
+  </div>
+
+  <footer class="cb-f-rodape">
+    ${ligada ? '<button type="button" class="btn btn-ghost cb-perigo" data-acao="cbDesligar">Desligar cobrança</button>' : '<span></span>'}
+    <div class="cb-botoes">
+      <button type="button" class="btn btn-ghost" data-acao="cbSalvar">${ligada ? 'Salvar e atualizar no Asaas' : 'Salvar dados'}</button>
+      ${ligada ? '' : '<button type="button" class="btn btn-primary" data-acao="cbLigar">Ligar cobrança no Asaas</button>'}
+    </div>
+  </footer>`;
   if (!d.open) d.showModal();
 }
 
