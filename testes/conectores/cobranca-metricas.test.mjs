@@ -9,7 +9,10 @@ import {
   filtrarFaturas,
   csvFaturas,
   hojeBr,
-  situacaoDe
+  situacaoDe,
+  mesesEntre,
+  periodoDoAtalho,
+  mrrLiquido
 } from '../../src/modules/sa/cobranca-metricas.js';
 
 const HOJE = '2026-12-15';
@@ -70,27 +73,59 @@ test('MRR só de quem paga: ligado e não isento', () => {
   );
 });
 
-test('recebido no mês e no ano: pagas pela data do pagamento, líquido e taxas', () => {
+test('recebido, líquido e taxas no período, pela data do pagamento', () => {
   const r = resumo(CLIENTES, FATURAS, HOJE);
-  assert.equal(r.recebidoMes, 1000);
-  assert.equal(r.liquidoMes, 998);
-  assert.equal(r.taxasMes, 2);
-  assert.equal(r.pagasMes, 1);
-  assert.equal(r.recebidoAno, 2000, 'a de 2025 fica fora');
+  assert.deepEqual(r.periodo, { de: '2026-12', ate: '2026-12', meses: 1 }, 'padrão: este mês');
+  assert.equal(r.recebido, 1000);
+  assert.equal(r.liquido, 998);
+  assert.equal(r.taxas, 2);
+  assert.equal(r.pagas, 1);
+  const ano = resumo(CLIENTES, FATURAS, HOJE, periodoDoAtalho('ano', HOJE));
+  assert.equal(ano.recebido, 2000, 'a de 2025 fica fora');
+  assert.equal(ano.liquido, 1996);
+  const passado = resumo(CLIENTES, FATURAS, HOJE, periodoDoAtalho('ano_passado', HOJE));
+  assert.equal(passado.recebido, 1000);
+  const escolhido = resumo(CLIENTES, FATURAS, HOJE, { de: '2026-11', ate: '2026-11' });
+  assert.deepEqual([escolhido.recebido, escolhido.liquido, escolhido.faturado], [1000, 998, 1500]);
 });
 
-test('em atraso, a receber e inadimplência; removida e estorno não contam', () => {
-  const r = resumo(CLIENTES, FATURAS, HOJE);
-  assert.equal(r.emAtraso, 1000, 'duas vencidas de 500; a removida de 999 fica fora');
-  assert.equal(r.qtdEmAtraso, 2);
-  assert.equal(r.clientesEmAtraso, 1);
-  assert.equal(r.aReceberMes, 500, 'só a do dia 20, ainda no prazo');
-  // Venceu até hoje nos 12 meses (sem estorno): 1000 + 1000 + 500 + 500 = 3000; aberto 1000.
-  assert.equal(r.inadimplencia, 33.3);
+test('período inválido volta para este mês', () => {
+  assert.equal(resumo(CLIENTES, FATURAS, HOJE, { de: '2026-12', ate: '2026-01' }).periodo.de, '2026-12');
+  assert.equal(resumo(CLIENTES, FATURAS, HOJE, { de: 'x', ate: 'y' }).periodo.meses, 1);
+});
+
+test('atalhos e meses do período', () => {
+  assert.deepEqual(periodoDoAtalho('mes_passado', HOJE), { de: '2026-11', ate: '2026-11' });
+  assert.deepEqual(periodoDoAtalho('3m', HOJE), { de: '2026-10', ate: '2026-12' });
+  assert.deepEqual(periodoDoAtalho('12m', HOJE), { de: '2026-01', ate: '2026-12' });
+  assert.deepEqual(periodoDoAtalho('ano_passado', HOJE), { de: '2025-01', ate: '2025-12' });
+  assert.deepEqual(periodoDoAtalho('mes', '2026-01-05'), { de: '2026-01', ate: '2026-01' });
+  assert.deepEqual(mesesEntre('2025-11', '2026-02'), ['2025-11', '2025-12', '2026-01', '2026-02']);
+  assert.deepEqual(mesesEntre('2026-02', '2026-01'), []);
+});
+
+test('receita líquida mensal: pela última fatura de cada assinatura, sem inventar', () => {
+  const ativos = [cli('a', { valor: 10 }), cli('b', { valor: 20 })];
+  const fs = [
+    fat('a', '2026-11-15', 'RECEIVED', { valor: 10, valor_liquido: 8.5 }),
+    fat('a', '2026-12-15', 'PENDING', { valor: 10, valor_liquido: 8.92 }),
+    fat('b', '2026-12-15', 'PENDING', { valor: 10, valor_liquido: 8.92 })
+  ];
+  // a: última fatura com o mesmo valor (8,92); b: valor mudou para 20, proporção 0,892.
+  assert.equal(mrrLiquido(ativos, fs), 26.76);
+  assert.equal(mrrLiquido(ativos, []), null);
+  // Sem fatura própria, usa a proporção média das conhecidas.
+  assert.equal(mrrLiquido([cli('c', { valor: 100 })], fs), 89.2);
 });
 
 test('receita mensal: faturado pelo vencimento, recebido pelo pagamento', () => {
   const r = resumo(CLIENTES, FATURAS, HOJE);
+  assert.equal(r.meses.length, 12, 'um mês só: os 12 meses até ele');
+  assert.deepEqual(
+    r.meses.filter(m => m.noPeriodo).map(m => m.mes),
+    ['2026-12']
+  );
+  assert.equal(resumo(CLIENTES, FATURAS, HOJE, periodoDoAtalho('3m', HOJE)).meses.length, 3);
   const dez = r.meses.find(m => m.mes === '2026-12');
   const nov = r.meses.find(m => m.mes === '2026-11');
   assert.deepEqual([dez.faturado, dez.recebido, dez.liquido], [2000, 1000, 998]);

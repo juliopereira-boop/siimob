@@ -29,9 +29,12 @@
 import { esc } from '../../shared/utils/texto.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import {
+  PERIODOS,
   csvFaturas,
   filtrarFaturas,
   hojeBr,
+  mesesEntre,
+  periodoDoAtalho,
   resumo,
   situacaoDe,
   situacaoFatura
@@ -48,6 +51,31 @@ let FILTRO = 'todos';
 let BUSCA = '';
 let FFAT = { mes: '', situacao: '', tenant: '' };
 let FICHA = /** @type {any} */ (null);
+// Período da visão geral: atalho + meses. Lembrado só neste navegador.
+const GUARDA_PERIODO = 'a1_sa_fin_periodo';
+let PERIODO = (() => {
+  try {
+    const p = JSON.parse(localStorage.getItem(GUARDA_PERIODO) || 'null');
+    if (p && typeof p.atalho === 'string') return p;
+  } catch {
+    /* sem armazenamento: começa no mês atual */
+  }
+  return { atalho: 'mes', de: '', ate: '' };
+})();
+function periodoAtual() {
+  const hoje = hojeBr();
+  if (PERIODO.atalho !== 'personalizado') return periodoDoAtalho(PERIODO.atalho, hoje);
+  return mesesEntre(PERIODO.de, PERIODO.ate).length
+    ? { de: PERIODO.de, ate: PERIODO.ate }
+    : periodoDoAtalho('mes', hoje);
+}
+function guardarPeriodo() {
+  try {
+    localStorage.setItem(GUARDA_PERIODO, JSON.stringify(PERIODO));
+  } catch {
+    /* segue sem lembrar */
+  }
+}
 
 const $ = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
 const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -178,6 +206,14 @@ acoes({
     desenhar();
   },
   cbCsv: () => baixarCsv(),
+  cbPeriodo: el => {
+    const atalho = el.dataset.atalho || 'mes';
+    const atual = periodoAtual();
+    PERIODO =
+      atalho === 'personalizado' ? { atalho, de: atual.de, ate: atual.ate } : { atalho, de: '', ate: '' };
+    guardarPeriodo();
+    desenhar();
+  },
   cbAbrir: el => abrirFicha(el.dataset.tenant || ''),
   cbFechar: () => fecharFicha(),
   cbSalvarRegua: () => salvarRegua(),
@@ -271,7 +307,7 @@ function desenhar() {
   const clientes = Array.isArray(LISTA.clientes) ? LISTA.clientes : [];
   const conf = cfg.ultima_sincronizacao ? new Date(cfg.ultima_sincronizacao).getTime() : 0;
   const confVelha = !conf || Date.now() - conf > 36 * 3600 * 1000;
-  const r = resumo(clientes, FATURAS, hojeIso());
+  const r = resumo(clientes, FATURAS, hojeIso(), periodoAtual());
   const vistas = [
     ['geral', 'Visão geral', ''],
     ['clientes', 'Clientes', String(clientes.length)],
@@ -335,8 +371,55 @@ function tile(rotulo, valor, detalhe, tom = '') {
   </div>`;
 }
 
+// Filtro de período: atalhos e, em "Escolher meses", de/até. Vale para a
+// receita líquida, recebido, faturado, inadimplência e o gráfico.
+function barraPeriodo(r) {
+  const hoje = hojeIso();
+  const primeiro = FATURAS.reduce(
+    (m, f) => {
+      const k = String(f.pago_em || f.vencimento || '').slice(0, 7);
+      return k && k < m ? k : m;
+    },
+    hoje.slice(0, 7)
+  );
+  const desde = [primeiro, periodoDoAtalho('ano_passado', hoje).de].sort()[0];
+  const opcoes = mesesEntre(desde, hoje.slice(0, 7)).reverse();
+  const sel = (id, val) =>
+    `<select id="${id}" class="cb-in" aria-label="${id === 'cb-p-de' ? 'Mês inicial' : 'Mês final'}">${opcoes
+      .map(m => `<option value="${m}"${m === val ? ' selected' : ''}>${esc(mesLongo(m))}</option>`)
+      .join('')}</select>`;
+  setTimeout(ligarPeriodo, 0);
+  return `<div class="cb-periodo">
+    <span class="cb-periodo-rot">Período</span>
+    <div class="cb-periodo-atalhos" role="group" aria-label="Período">${PERIODOS.map(
+      ([k, rot]) =>
+        `<button type="button" class="cb-chip${PERIODO.atalho === k ? ' on' : ''}" data-acao="cbPeriodo" data-atalho="${k}"${
+          PERIODO.atalho === k ? ' aria-pressed="true"' : ' aria-pressed="false"'
+        }>${esc(rot)}</button>`
+    ).join('')}</div>
+    <div class="cb-periodo-meses${PERIODO.atalho === 'personalizado' ? '' : ' cb-periodo-fixo'}">
+      <label>De ${sel('cb-p-de', r.periodo.de)}</label>
+      <label>até ${sel('cb-p-ate', r.periodo.ate)}</label>
+    </div>
+  </div>`;
+}
+function ligarPeriodo() {
+  ['cb-p-de', 'cb-p-ate'].forEach(id => {
+    const el = $(id);
+    if (!el || el.dataset.ligado) return;
+    el.dataset.ligado = '1';
+    el.addEventListener('change', () => {
+      let de = $('cb-p-de').value;
+      let ate = $('cb-p-ate').value;
+      if (de > ate) [de, ate] = id === 'cb-p-de' ? [de, de] : [ate, ate];
+      PERIODO = { atalho: 'personalizado', de, ate };
+      guardarPeriodo();
+      desenhar();
+    });
+  });
+}
+
 function vistaGeral(r) {
-  const nomeMes = mesLongo(r.mes);
   const atencao = (LISTA.clientes || [])
     .filter(c => ['aviso', 'alerta', 'bloqueado'].includes(situacaoDe(c)))
     .sort((a, b) => (b.assinatura.dias_atraso || 0) - (a.assinatura.dias_atraso || 0));
@@ -351,38 +434,43 @@ function vistaGeral(r) {
       SITUACAO[k][0]
     )}<b>${n}</b></li>`;
 
+  const per = r.periodo;
+  const nomePer = per.de === per.ate ? mesLongo(per.de) : `${mesCurto(per.de)} a ${mesCurto(per.ate)}`;
+  const pct = n => esc(String(n).replace('.', ',')) + '%';
   return `
+  ${barraPeriodo(r)}
   <div class="cb-tiles">
     ${tile(
       'Receita recorrente (MRR)',
       esc(brl(r.mrr)),
-      `${r.ativas} assinatura${r.ativas === 1 ? '' : 's'} ativa${r.ativas === 1 ? '' : 's'} · ${esc(brl(r.arr))} por ano`,
+      `${r.ativas} assinatura${r.ativas === 1 ? '' : 's'} ativa${r.ativas === 1 ? '' : 's'} · ${esc(brl(r.arr))} por ano${
+        r.mrrLiquido != null ? ` · ≈ ${esc(brl(r.mrrLiquido))} líquidos/mês` : ''
+      }`,
       'destaque'
     )}
     ${tile(
-      `Recebido em ${esc(nomeMes.replace(/ de \d{4}$/, ''))}`,
-      esc(brl(r.recebidoMes)),
-      `${r.pagasMes} pagamento${r.pagasMes === 1 ? '' : 's'} · líquido ${esc(brl(r.liquidoMes))}${
-        r.taxasMes ? ` · taxas ${esc(brl(r.taxasMes))}` : ''
-      }`
+      `Receita líquida · ${esc(nomePer)}`,
+      esc(brl(r.liquido)),
+      `o que caiu na conta Asaas · ${r.pagas} pagamento${r.pagas === 1 ? '' : 's'}`,
+      'liquida'
     )}
     ${tile(
-      'A receber no mês',
-      esc(brl(r.aReceberMes)),
-      `${r.qtdAReceberMes} fatura${r.qtdAReceberMes === 1 ? '' : 's'} ainda no prazo · faturado no mês ${esc(brl(r.faturadoMes))}`
+      `Recebido bruto · ${esc(nomePer)}`,
+      esc(brl(r.recebido)),
+      `taxas do Asaas ${esc(brl(r.taxas))}${r.recebido ? ` (${pct(Math.round((r.taxas / r.recebido) * 1000) / 10)})` : ''}`
     )}
     ${tile(
-      'Em atraso',
+      `Faturado · ${esc(nomePer)}`,
+      esc(brl(r.faturado)),
+      `${r.qtdFaturado} fatura${r.qtdFaturado === 1 ? '' : 's'} · a receber no prazo ${esc(brl(r.aReceber))}`
+    )}
+    ${tile(
+      'Em atraso hoje',
       esc(brl(r.emAtraso)),
       `${r.qtdEmAtraso} fatura${r.qtdEmAtraso === 1 ? '' : 's'} de ${r.clientesEmAtraso} cliente${
         r.clientesEmAtraso === 1 ? '' : 's'
-      } · inadimplência ${esc(String(r.inadimplencia).replace('.', ','))}%`,
+      } · inadimplência no período ${pct(r.inadimplencia)}`,
       r.emAtraso ? 'perigo' : ''
-    )}
-    ${tile(
-      `Recebido em ${esc(r.hoje.slice(0, 4))}`,
-      esc(brl(r.recebidoAno)),
-      `líquido ${esc(brl(r.liquidoAno))}`
     )}
     ${tile('Ticket médio', esc(brl(r.ticket)), 'valor mensal por assinatura ativa')}
   </div>
@@ -390,23 +478,26 @@ function vistaGeral(r) {
   <div class="panel cb-bloco">
     <div class="cb-graf-cab">
       <div><div class="section-title">Receita mensal</div>
-        <p class="cb-sub">Últimos 12 meses. Faturado: cobranças com vencimento no mês. Recebido: pagamentos confirmados no mês.</p></div>
+        <p class="cb-sub">${
+          per.meses >= 2 ? esc(nomePer) : `12 meses até ${esc(mesLongo(per.ate))} (em destaque)`
+        }. Faturado: cobranças com vencimento no mês. Recebido: pagamentos confirmados no mês. Líquido: o que caiu na conta.</p></div>
       <div class="cb-legenda" aria-hidden="true">
         <span><i style="background:#257de0"></i>Faturado</span>
         <span><i style="background:#00a888"></i>Recebido</span>
+        <span><i style="background:#6a4ce2"></i>Líquido</span>
       </div>
     </div>
     <div class="cb-graf" id="cb-graf"><div id="cb-graf-svg">${graficoSvg(r.meses)}</div><div class="cb-tip" id="cb-tip" hidden></div></div>
     <details class="cb-tabela-graf"><summary>Ver em tabela</summary>
       <div class="tbl-wrap"><table>
-        <thead><tr><th>Mês</th><th>Faturado</th><th>Recebido</th><th>Líquido</th><th>Pagamentos</th><th></th></tr></thead>
+        <thead><tr><th>Mês</th><th class="cb-num">Faturado</th><th class="cb-num">Recebido</th><th class="cb-num">Taxas</th><th class="cb-num">Líquido</th><th class="cb-num">Pagamentos</th><th></th></tr></thead>
         <tbody>${r.meses
           .slice()
           .reverse()
           .map(
-            m => `<tr><td>${esc(mesLongo(m.mes))}</td><td>${esc(brl(m.faturado))}</td><td>${esc(
+            m => `<tr${m.noPeriodo ? ' class="cb-no-periodo"' : ''}><td>${esc(mesLongo(m.mes))}</td><td class="cb-num">${esc(brl(m.faturado))}</td><td class="cb-num">${esc(
               brl(m.recebido)
-            )}</td><td>${esc(brl(m.liquido))}</td><td>${m.pagas}</td>
+            )}</td><td class="cb-num">${esc(brl(Math.round((m.recebido - m.liquido) * 100) / 100))}</td><td class="cb-num">${esc(brl(m.liquido))}</td><td class="cb-num">${m.pagas}</td>
               <td><button type="button" class="cb-link" data-acao="cbVerFaturas" data-mes="${esc(m.mes)}">ver faturas</button></td></tr>`
           )
           .join('')}</tbody></table></div>
@@ -467,7 +558,7 @@ function topoRedondo(x, y, w, h, r) {
 }
 function graficoSvg(meses, largura0 = G.w) {
   G.w = Math.max(320, Math.round(largura0));
-  const max = Math.max(1, ...meses.map(m => Math.max(m.faturado, m.recebido)));
+  const max = Math.max(1, ...meses.map(m => Math.max(m.faturado, m.recebido, m.liquido)));
   // Escala "redonda" para as linhas de grade.
   const passo = (() => {
     const bruto = max / 4;
@@ -479,7 +570,8 @@ function graficoSvg(meses, largura0 = G.w) {
   const largura = G.w - G.esq - G.dir;
   const y = v => G.topo + altura - (v / topoEscala) * altura;
   const grupo = largura / meses.length;
-  const bw = Math.max(4, Math.min(22, (grupo - 16) / 2));
+  const bw = Math.max(3, Math.min(18, (grupo - 18) / 3));
+  const foco = meses.some(m => !m.noPeriodo);
   const grade = [0, 1, 2, 3, 4]
     .map(i => {
       const v = passo * i;
@@ -490,19 +582,19 @@ function graficoSvg(meses, largura0 = G.w) {
   const barras = meses
     .map((m, i) => {
       const cx = G.esq + grupo * i + grupo / 2;
-      const x1 = cx - bw - 1;
-      const x2 = cx + 1;
-      const h1 = G.topo + altura - y(m.faturado);
-      const h2 = G.topo + altura - y(m.recebido);
-      return `<g class="cb-grupo" data-i="${i}">
+      // Três barras com 2px de folga entre elas.
+      const x0 = cx - bw * 1.5 - 2;
+      const alt = val => G.topo + altura - y(val);
+      return `<g class="cb-grupo${foco && !m.noPeriodo ? ' cb-fora' : ''}" data-i="${i}">
         <rect x="${G.esq + grupo * i}" y="${G.topo}" width="${grupo}" height="${altura}" class="cb-alvo"/>
-        <path d="${topoRedondo(x1, y(m.faturado), bw, h1, 4)}" fill="#257de0"/>
-        <path d="${topoRedondo(x2, y(m.recebido), bw, h2, 4)}" fill="#00a888"/>
+        <path d="${topoRedondo(x0, y(m.faturado), bw, alt(m.faturado), 4)}" fill="#257de0"/>
+        <path d="${topoRedondo(x0 + bw + 2, y(m.recebido), bw, alt(m.recebido), 4)}" fill="#00a888"/>
+        <path d="${topoRedondo(x0 + 2 * (bw + 2), y(m.liquido), bw, alt(m.liquido), 4)}" fill="#6a4ce2"/>
         <text x="${cx}" y="${G.h - 8}" text-anchor="middle" class="cb-eixo">${esc(mesCurto(m.mes))}</text>
       </g>`;
     })
     .join('');
-  return `<svg viewBox="0 0 ${G.w} ${G.h}" width="${G.w}" height="${G.h}" role="img" aria-label="Receita mensal dos últimos 12 meses: faturado e recebido">${grade}${barras}</svg>`;
+  return `<svg viewBox="0 0 ${G.w} ${G.h}" width="${G.w}" height="${G.h}" role="img" aria-label="Receita mensal: faturado, recebido e líquido por mês">${grade}${barras}</svg>`;
 }
 function ligarGrafico(r) {
   const caixa = document.getElementById('cb-graf');
@@ -530,7 +622,8 @@ function ligarGrafico(r) {
     tip.innerHTML = `<b>${esc(mesLongo(m.mes))}</b>
       <span><i style="background:#257de0"></i>Faturado <em>${esc(brl(m.faturado))}</em></span>
       <span><i style="background:#00a888"></i>Recebido <em>${esc(brl(m.recebido))}</em></span>
-      <span class="cb-tip-sub">Líquido ${esc(brl(m.liquido))} · ${m.pagas} pagamento(s)</span>`;
+      <span><i style="background:#6a4ce2"></i>Líquido <em>${esc(brl(m.liquido))}</em></span>
+      <span class="cb-tip-sub">Taxas ${esc(brl(Math.round((m.recebido - m.liquido) * 100) / 100))} · ${m.pagas} pagamento(s)</span>`;
     tip.hidden = false;
     const caixaR = caixa.getBoundingClientRect();
     const gR = g.getBoundingClientRect();

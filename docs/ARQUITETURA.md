@@ -409,7 +409,7 @@ Assinatura mensal de cada cliente no Asaas (Pix, boleto ou cartão, escolhido pe
   - `a1-cob-reavaliar` às 7h47 de Brasília: reavalia a régua pelo banco.
 - **Telas:**
   - Superadmin › **Financeiro** (`src/modules/sa/cobranca-asaas.js`; as contas ficam em `src/modules/sa/cobranca-metricas.js`), com quatro visões:
-    - Visão geral: MRR e ARR; recebido no mês e no ano (bruto, líquido e taxas do Asaas); a receber; em atraso; inadimplência dos últimos 12 meses; ticket médio; gráfico de receita mensal de 12 meses (faturado pelo vencimento x recebido pela data do pagamento); assinaturas por situação; quem precisa de atenção; próximos 30 dias.
+    - Visão geral: filtro de período (este mês, mês passado, 3/6/12 meses, este ano, ano passado ou meses escolhidos; lembrado no navegador). No período: receita líquida (o que caiu na conta Asaas, `valor_liquido` dos pagamentos), recebido bruto e taxas, faturado, a receber e inadimplência. Agora: MRR e ARR (com a receita líquida mensal estimada pela última fatura de cada assinatura), em atraso, ticket médio, assinaturas por situação, quem precisa de atenção, próximos 30 dias. Gráfico faturado x recebido x líquido: os meses do período, ou os 12 meses até o mês escolhido quando o período é de um mês só.
     - Clientes: busca e filtros.
     - Faturas: extrato com filtro por mês, situação e cliente, totais e CSV (`;`, decimal com vírgula, fórmula vira texto).
     - Régua e Asaas: a régua, a conferência, o cadastro do aviso no Asaas e os eventos com erro.

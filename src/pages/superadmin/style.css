@@ -1653,3 +1653,61 @@ select.cb-in {
     border-right: 0;
   }
 }
+/* Financeiro: filtro de período, receita líquida e mês fora do período */
+.cb-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 0.9rem;
+}
+.cb-periodo-rot {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--t3);
+}
+.cb-periodo-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.cb-periodo-meses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.cb-periodo-meses label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--t2);
+}
+.cb-periodo-meses select {
+  width: auto;
+  min-width: 170px;
+}
+.cb-periodo-fixo select {
+  background: #f6f9f8;
+  color: var(--t2);
+}
+.cb-tile-liquida {
+  border-color: #c9c0f5;
+  background: linear-gradient(180deg, #f5f3ff, #fff);
+}
+.cb-tile-liquida .cb-tile-val {
+  color: #4c35b5;
+}
+.cb-fora path {
+  opacity: 0.35;
+}
+.cb-no-periodo td {
+  background: #f5f3ff;
+}

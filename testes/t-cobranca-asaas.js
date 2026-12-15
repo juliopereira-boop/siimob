@@ -159,11 +159,12 @@ async function abrirSuper(opc = {}) {
         {
           tenant_id: 't1',
           asaas_id: 'pay_0',
-          vencimento: '2026-11-10',
+          vencimento: antes(35),
           valor: 1350,
+          valor_liquido: 1348.01,
           status: 'RECEIVED',
           forma: 'PIX',
-          pago_em: '2026-11-10',
+          pago_em: antes(35),
           link_fatura: 'javascript:alert(1)',
           avulsa: false
         },
@@ -246,6 +247,36 @@ async function abrirFicha(p, t) {
       geral.slice(0, 400)
     );
     checa('em atraso mostra a fatura vencida', /Em atraso[\s\S]*R\$\s?1\.350,00/.test(geral));
+    checa(
+      'a receita líquida fica ao lado da MRR e soma o líquido do mês',
+      /Receita recorrente[\s\S]*Receita líquida[\s\S]*caiu na conta/.test(geral)
+    );
+    await p.click('.cb-chip[data-acao="cbPeriodo"][data-atalho="12m"]');
+    await p.waitForTimeout(250);
+    const doze = await texto(p, '#cb-aba');
+    checa(
+      'atalho de 12 meses muda o período da receita',
+      /Receita líquida · \w{3}\/\d{2} a \w{3}\/\d{2}/.test(doze),
+      doze.slice(0, 600)
+    );
+    checa(
+      'com 12 meses, a líquida soma a fatura paga no mês anterior (R$ 1.348,01)',
+      /Receita líquida[^R]*R\$\s?1\.348,01/.test(doze)
+    );
+    await p.click('.cb-chip[data-acao="cbPeriodo"][data-atalho="personalizado"]');
+    await p.waitForTimeout(200);
+    const meses = await p.$$eval('#cb-p-de option', l => l.map(o => o.value));
+    await p.selectOption('#cb-p-de', meses[0]);
+    await p.selectOption('#cb-p-ate', meses[0]);
+    await p.waitForTimeout(250);
+    checa('escolher um mês só deixa o período nele', (await p.inputValue('#cb-p-ate')) === meses[0]);
+    checa(
+      'o período fica lembrado neste navegador',
+      JSON.parse((await p.evaluate(() => localStorage.getItem('a1_sa_fin_periodo'))) || '{}').atalho ===
+        'personalizado'
+    );
+    await p.click('.cb-chip[data-acao="cbPeriodo"][data-atalho="mes"]');
+    await p.waitForTimeout(200);
     checa('quem precisa de atenção lista o bloqueado', /Precisam de atenção[\s\S]*THE CRED/.test(geral));
     checa('o gráfico tem os 12 meses', (await p.$$('#cb-graf .cb-grupo')).length === 12);
     const ultimo = await p.$('#cb-graf .cb-grupo[data-i="10"]');
