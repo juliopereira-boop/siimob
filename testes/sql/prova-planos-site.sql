@@ -122,7 +122,7 @@ do $$ declare r json; t text := (select v from guarda where k = 'token'); v_t uu
      <> 'imobiliaria|8|active|site_pro' then raise exception 'cliente criado errado'; end if;
   if not exists (select 1 from a1_users where tenant_id = v_t and cpf = '52998224725' and role = 'owner'
                  and a1_senha_ok('senha-forte-1', password_hash) and password_hash like '$2%') then raise exception 'dono sem senha bcrypt'; end if;
-  if (select string_agg(module_key, ',' order by module_key) from a1_tenant_modules where tenant_id = v_t)
+  if (select string_agg(module_key, ',' order by module_key collate "C") from a1_tenant_modules where tenant_id = v_t)
      <> 'ATENDIMENTO,COMERCIAL,PRE_ANALISE,crm' then raise exception 'licenças erradas'; end if;
   if (select valor || '|' || asaas_customer_id || '|' || ativa || '|' || dia_vencimento || '|' || cpf_cnpj from a1_cob_assinaturas where tenant_id = v_t)
      <> '697.00|cus_site|false|16|11222333000181' then raise exception 'assinatura de cobrança errada'; end if;
