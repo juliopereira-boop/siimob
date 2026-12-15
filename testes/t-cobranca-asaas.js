@@ -466,7 +466,7 @@ async function abrirFicha(p, t) {
   }
   {
     const chamadas = [];
-    const { b, p, erros } = await abrir('repasse.html', {
+    const { b, erros } = await abrir('repasse.html', {
       usuario: { id: 'p1', tenant_id: 't1', name: 'Corretor', role: 'partner' },
       antes: cenarioCliente(MINHA, chamadas)
     });
