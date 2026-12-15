@@ -122,6 +122,33 @@ export function ligarSessao(s, expirou) {
   window.fetch = f;
 }
 
+/**
+ * Chama uma Edge Function própria do painel (ex.: cobranca) com a sessão do
+ * autenticador. Sem sessão (entrada pela chave colada) não há como a função
+ * conferir quem é: devolve { erro: 'precisa_sessao' }.
+ * @returns {Promise<{status: number, corpo: any}>}
+ */
+export async function chamarFuncao(/** @type {string} */ nome, /** @type {any} */ corpo) {
+  if (!SESSAO) return { status: 401, corpo: { erro: 'precisa_sessao' } };
+  try {
+    const r = await nativo(`${A1_URL}/functions/v1/${encodeURIComponent(nome)}`, {
+      method: 'POST',
+      headers: {
+        apikey: A1_KEY,
+        Authorization: `Bearer ${A1_KEY}`,
+        'Content-Type': 'application/json',
+        'x-sa-sessao': SESSAO.token
+      },
+      body: JSON.stringify(corpo || {})
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && j && j.erro === 'nao_autorizado') aoExpirar();
+    return { status: r.status, corpo: j };
+  } catch {
+    return { status: 0, corpo: { erro: 'sem_conexao' } };
+  }
+}
+
 /** Encerra a sessão no banco e esquece o token. */
 export async function sairDaSessao() {
   const s = SESSAO;

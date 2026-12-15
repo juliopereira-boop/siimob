@@ -19,6 +19,7 @@
 // uma sessão derrubada) explica por que a pessoa voltou para cá.
 import { A1, A1_KEY } from '../../shared/api/config.js';
 import { a1Login, a1ManutencaoEstado, a1MsgManutencao, a1PartnerLogin } from '../../shared/auth/auth.js';
+import { mostrarPagamentoNoLogin } from '../../shared/auth/cobranca-bloqueio.js';
 import { PANELS_DEF, destinoDepoisDoLogin } from '../../shared/auth/paineis.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import { esc } from '../../shared/utils/texto.js';
@@ -235,6 +236,7 @@ async function entrar() {
   if (cpf.replace(/\D/g, '').length !== 11) return erro('en-erro-senha', 'Digite os 11 dígitos do CPF.');
   if (!senha) return erro('en-erro-senha', 'Digite a sua senha.');
   entrando = true;
+  mostrarPagamentoNoLogin($('en-erro-senha'), null);
   ocupado('en-btn-entrar', true, 'Entrando');
   try {
     if (estado.perfil.loginType === 'user') await a1Login(estado.empresa, cpf, senha);
@@ -243,6 +245,7 @@ async function entrar() {
     window.location.href = destinoDepoisDoLogin(A1.user || {}, estado.empresa);
   } catch (e) {
     erro('en-erro-senha', (e && /** @type {Error} */ (e).message) || 'Não foi possível entrar.');
+    mostrarPagamentoNoLogin($('en-erro-senha'), e && /** @type {any} */ (e).cobranca);
     input('en-senha').select();
     entrando = false;
     ocupado('en-btn-entrar', false, 'Entrar');

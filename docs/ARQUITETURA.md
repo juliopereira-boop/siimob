@@ -383,3 +383,34 @@ Banco em `database/migrations/2026-11-26_financeiro_fase2.sql`; tela em `src/mod
 Fora: nota fiscal (NFS-e: depende de emissor e certificado A1), boleto/PIX registrado.
 
 Provas: `testes/sql/prova-financeiro.sql`, `testes/sql/prova-financeiro-fase2.sql` (roda depois da fase 1, com os dados dela), `testes/t-financeiro.js`, `testes/t-financeiro-fase2.js`, `testes/conectores/fin-lembretes.test.mjs` (na suíte por `testes/t-conectores-funcoes.js`).
+
+## Cobrança dos clientes do SIIMOB (Asaas)
+
+Assinatura mensal de cada cliente no Asaas (Pix, boleto ou cartão, escolhido pelo cliente na página da fatura: `billingType UNDEFINED`), com controle automático de quem não paga. **Nasce desligada para todos:** nenhum cliente é cobrado nem bloqueado até o superadmin ligar a cobrança dele, escolhendo a data da 1ª fatura.
+
+- **Banco:** `database/migrations/2026-12-15_cobranca_asaas.sql`. As tabelas `a1_cob_config` (régua), `a1_cob_assinaturas` (uma por cliente), `a1_cob_faturas` (espelho do Asaas), `a1_cob_eventos` (webhook, pelo id: repetido é ignorado), `a1_cob_historico` e `a1_cob_tentativas` não dão acesso a anon/authenticated.
+- **Régua** (`a1_cob_reavaliar`): conta os dias de atraso da fatura PENDING/OVERDUE mais antiga. Padrão: aviso a partir de 3 dias, alerta a partir de 7 e bloqueio a partir de 10, todos configuráveis no superadmin.
+  - O bloqueio põe o cliente em `suspended`, e as travas de `2026-09-19_suspensao_conta_imediata.sql` derrubam as sessões (a de suporte fica).
+  - Quando o pagamento é confirmado, o cliente volta ao status que tinha antes (inclusive `trial`).
+  - Só desbloqueia o que a própria cobrança bloqueou; suspensão feita à mão nunca é tocada.
+  - Prazo extra (`carencia_ate`) segura o cliente no aviso. Isento fica fora da régua.
+  - **Bloqueio só acontece com conferência com o Asaas nas últimas 36 h** (`ultima_sincronizacao`). Desbloqueio nunca espera.
+- **"Só leitura" no 7º dia:** não foi implementado como somente leitura de verdade. As gravações passam por funções security definer e até as leituras usam POST, então não existe um ponto único e confiável para barrar escrita. No lugar disso, o alerta mostra a faixa vermelha e um aviso no meio da tela (uma vez por sessão por dia), com "Pagar agora" e "Continuar".
+- **Funções:**
+  - `supabase/functions/cobranca`: usa o cliente da API em `asaas.mjs`. É chamada pelo superadmin com `x-sa-sessao`, para ligar, atualizar, desligar, lançar cobrança avulsa, conferir e cadastrar o webhook. Também é chamada pelo agendador com `x-cob-codigo`, para a conferência diária.
+  - `supabase/functions/asaas-webhook`: confere o `asaas-access-token` em tempo constante, grava o evento em `a1_cob_evento` e devolve 500 só quando o banco não gravou, para o Asaas reenviar. Atenção: 15 falhas seguidas pausam a fila no Asaas.
+  - As duas são publicadas com verify_jwt desligado.
+- **Segredos das funções:**
+  - `ASAAS_API_KEY`: o prefixo da chave define o ambiente (`$aact_hmlg_` é sandbox, `$aact_prod_` é produção).
+  - `ASAAS_WEBHOOK_TOKEN`: de 32 a 255 caracteres.
+  - `ASAAS_WEBHOOK_EMAIL`: opcional.
+- **Agenda (pg_cron):**
+  - `a1-cob-diario` às 7h17 de Brasília: chama a função cobranca, que confere todos os clientes ligados e só marca a conferência quando nenhum falhou.
+  - `a1-cob-reavaliar` às 7h47 de Brasília: reavalia a régua pelo banco.
+- **Telas:**
+  - Superadmin › **Assinaturas** (`src/modules/sa/cobranca-asaas.js`): régua; última conferência; lista com filtro de inadimplentes; ficha com valor sugerido (plano + módulos licenciados), valor negociado, ligar, desligar, prazo, isenção, avulsa, faturas e histórico.
+  - Cliente: `src/shared/ui/cobranca-aviso.js` mostra a faixa, o alerta e as faturas, só para gestor. A cobrança manual antiga (`a1_config` billing) continua valendo para quem não foi ligado no Asaas.
+  - Login de conta bloqueada pela cobrança: `src/shared/auth/cobranca-bloqueio.js` usa `a1_cob_pagar_bloqueado`, que confere a senha (até 10 erros em 15 min). O gestor vê as faturas vencidas com o link de pagamento; corretor e parceiro veem só o aviso.
+- **Excluir cliente com cobrança ligada:** desligue a cobrança antes. A exclusão apaga as linhas do banco, mas não remove a assinatura no Asaas.
+
+Provas: `testes/sql/prova-cobranca.sql` (banco próprio com `testes/sql/cobranca-fixture.sql`), `testes/conectores/cobranca.test.mjs` e `testes/t-cobranca-asaas.js`.

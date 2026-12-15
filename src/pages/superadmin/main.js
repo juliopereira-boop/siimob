@@ -2,6 +2,7 @@ import { A1_KEY, A1_URL } from '../../shared/api/config.js';
 // LGPD: dado pessoal fosco até o mouse chegar (esta tela não usa o casco).
 import '../../shared/ui/lgpd.js';
 import {
+  chamarFuncao,
   entrarComCodigo,
   emSessao,
   gerarSegredo,
@@ -24,6 +25,7 @@ import {
   precosPlanosVigentes,
   precosRedesenhar
 } from '../../modules/sa/tabela-precos.js';
+import { cobrancaCarregar, cobrancaConfigurar } from '../../modules/sa/cobranca-asaas.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -596,6 +598,7 @@ function switchSaTab(name, el) {
     'clientes',
     'modulos',
     'planos',
+    'assinaturas',
     'melhorias',
     'interessados',
     'esteiras',
@@ -610,6 +613,7 @@ function switchSaTab(name, el) {
   });
   if (name === 'esteiras') prepararEsteiras();
   if (name === 'melhorias') loadFeedback();
+  if (name === 'assinaturas') cobrancaCarregar();
   if (name === 'interessados') loadLeads();
   if (name === 'plataforma') {
     initLogoUpload();
@@ -2040,6 +2044,8 @@ async function loadPlans() {
 
 // Superadmin › Planos (tabela de preços). Salvar um plano relê a1_plans para o
 // cadastro de cliente já oferecer o valor novo.
+cobrancaConfigurar({ saRest, saHeaders, toast, chamar: chamarFuncao });
+
 precosConfigurar({
   saRest,
   saHeaders,

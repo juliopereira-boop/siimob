@@ -2,6 +2,7 @@
 
 import { A1, A1_KEY } from '../api/config.js';
 import { acoes } from '../ui/acoes.js';
+import { a1CobrancaBloqueio, erroDeCobranca } from './cobranca-bloqueio.js';
 
 // O que cada data-acao do HTML faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -46,6 +47,11 @@ export async function a1Login(slug, cpf, password) {
       invalid_credentials: 'CPF ou senha incorretos.'
     };
     if (data.error === 'em_manutencao') throw new Error(a1MsgManutencao(data));
+    // Suspensa pela cobrança? Quem acertar a senha vê como pagar.
+    if (data.error === 'tenant_suspended') {
+      const cob = await a1CobrancaBloqueio(slug, cpf, password);
+      if (cob) throw erroDeCobranca(cob);
+    }
     throw new Error(msgs[data.error] || data.error);
   }
 
@@ -109,6 +115,10 @@ export async function a1PartnerLogin(slug, cpf, password) {
       tenant_cancelled: 'Conta cancelada.',
       invalid_credentials: 'CPF ou senha incorretos.'
     };
+    if (data.error === 'tenant_suspended') {
+      const cob = await a1CobrancaBloqueio(slug, cpf, password);
+      if (cob) throw erroDeCobranca(cob);
+    }
     throw new Error(msgsP[data.error] || data.error);
   }
 

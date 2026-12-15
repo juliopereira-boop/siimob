@@ -4,6 +4,7 @@ import { esc } from '../../shared/utils/texto.js';
 import { expor } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import { PANELS_DEF, destinoDepoisDoLogin } from '../../shared/auth/paineis.js';
+import { mostrarPagamentoNoLogin } from '../../shared/auth/cobranca-bloqueio.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({ selectPanel });
@@ -163,6 +164,7 @@ async function doLogin(e) {
   const panel = PANELS_DEF.find(p => p.key === activeRole);
 
   err.classList.add('hidden');
+  mostrarPagamentoNoLogin(err, null);
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner"></div> Entrando...';
 
@@ -178,6 +180,7 @@ async function doLogin(e) {
   } catch (ex) {
     err.textContent = ex.message;
     err.classList.remove('hidden');
+    mostrarPagamentoNoLogin(err, ex && ex.cobranca);
     btn.disabled = false;
     btn.textContent = 'Entrar';
   }
