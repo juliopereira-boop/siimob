@@ -249,3 +249,16 @@ for i in 1 2; do
 done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$PRECO_BANCO" -q -v ON_ERROR_STOP=1 \
      -f testes/sql/prova-tabela-precos.sql
+
+# Cobrança dos clientes (Asaas). Banco próprio: o andaime recria clientes,
+# usuários com senha, sessões e as travas de suspensão de verdade.
+COB_BANCO="${BANCO}_cob"
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "create database $COB_BANCO"
+trap 'for b in "$BANCO" "$ELIA_BANCO" "$PRECO_BANCO" "$COB_BANCO"; do psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database if exists $b" >/dev/null; done' EXIT
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 -f testes/sql/cobranca-fixture.sql
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-15_cobranca_asaas.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+     -f testes/sql/prova-cobranca.sql

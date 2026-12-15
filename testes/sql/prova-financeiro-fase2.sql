@@ -296,11 +296,14 @@ select checa('filtro por centro de custo: só o que é do centro',
 select checa('período absurdo é recusado', tenta($$select * from a1_fin_dre('2020-01-01', '2026-01-01', null, 'caixa')$$) like '%periodo_invalido%');
 
 -- ─── 12b. Orçamento pela tela e distrato da carteira à mão ─────────────────
+-- O segundo mês fica no mesmo ano (em dezembro, o mês anterior): o orçamento
+-- é por ano e recusa mês de outro ano, de propósito.
 select f2_guarda('orc', a1_fin_orcamento_salvar(extract(year from current_date)::int, null,
   json_build_array(json_build_object('categoria', (select id from a1_fin_categorias where chave = 'venda_unidade'),
                                      'mes', date_trunc('month', current_date)::date, 'valor', 60000),
                    json_build_object('categoria', (select id from a1_fin_categorias where chave = 'venda_unidade'),
-                                     'mes', (date_trunc('month', current_date) + interval '1 month')::date, 'valor', 0))::jsonb)::text);
+                                     'mes', (date_trunc('month', current_date) + case when extract(month from current_date) = 12
+                                                                              then interval '-1 month' else interval '1 month' end)::date, 'valor', 0))::jsonb)::text);
 select checa('orçamento pela tela troca o valor do mês (sem duplicar)',
   (select count(*) from a1_fin_orcamentos where categoria_id = (select id from a1_fin_categorias where chave = 'venda_unidade')
      and centro_id is null and mes = date_trunc('month', current_date)::date) = 1
