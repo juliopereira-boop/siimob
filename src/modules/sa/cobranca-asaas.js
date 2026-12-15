@@ -1033,9 +1033,21 @@ function desenharFicha() {
           ligada ? '1ª fatura (já emitida)' : 'Vencimento da 1ª fatura',
           `<input id="cb-primeira" class="cb-in" type="date" min="${esc(hoje)}" value="${esc(a.primeira_fatura || '')}"${ligada ? ' disabled' : ''}>`
         )}
+        ${
+          ligada
+            ? campo(
+                'Mudar o próximo vencimento',
+                `<input id="cb-novo-venc" class="cb-in" type="date" min="${esc(hoje)}" aria-describedby="cb-novo-venc-dica">`
+              )
+            : ''
+        }
         ${campo('Negociação ou desconto (anotação interna)', `<input id="cb-obs" class="cb-in" maxlength="300" placeholder="Ex.: 10% nos 3 primeiros meses" value="${esc(a.observacao || '')}">`, true)}
       </div>
-      ${ligada ? '' : '<p class="cb-dica">Depois da 1ª, as faturas vencem todo mês no mesmo dia (entre 1 e 28).</p>'}
+      ${
+        ligada
+          ? `<p class="cb-dica" id="cb-novo-venc-dica">${a.dia_vencimento ? `Hoje vence todo dia ${esc(String(a.dia_vencimento))}. ` : ''}Para mudar, escolha a data do próximo vencimento (dia 1 a 28): daí em diante vence todo mês nesse dia, e as faturas em aberto acompanham.</p>`
+          : '<p class="cb-dica">Depois da 1ª, as faturas vencem todo mês no mesmo dia (entre 1 e 28).</p>'
+      }
     </section>
 
     <section class="cb-card">
@@ -1107,7 +1119,12 @@ function desenharFicha() {
 
 function dadosDaFicha() {
   const primeira = $('cb-primeira').value || null;
-  const dia = primeira ? Number(primeira.slice(8, 10)) : null;
+  // Ligada: o dia só muda pelo "Mudar o próximo vencimento", depois do Asaas aceitar.
+  const dia = FICHA.a.ativa
+    ? FICHA.a.dia_vencimento || null
+    : primeira
+      ? Number(primeira.slice(8, 10))
+      : null;
   return {
     nome: $('cb-nome').value.trim(),
     cpf_cnpj: $('cb-doc').value.replace(/\D/g, ''),
@@ -1140,18 +1157,37 @@ async function recarregar() {
 async function salvarDados() {
   try {
     const antes = Number(FICHA.a.valor);
+    const ligada = !!(FICHA.a.ativa && FICHA.a.asaas_subscription_id);
+    const novoVenc = ligada ? ($('cb-novo-venc') || { value: '' }).value : '';
+    const novoDia = novoVenc ? Number(novoVenc.slice(8, 10)) : null;
+    if (novoVenc && novoVenc < hojeIso()) throw new Error(ERROS_TXT.vencimento_invalido);
+    if (novoDia && novoDia > 28) throw new Error(ERROS_TXT.dia_invalido);
     await salvarLocal();
-    if (FICHA.a.ativa && FICHA.a.asaas_subscription_id) {
+    if (ligada) {
       const depois = num($('cb-valor').value);
+      const mudancas = [
+        depois !== antes ? `o valor para ${brl(depois)}` : '',
+        novoVenc ? `o próximo vencimento para ${dataBr(novoVenc)} (depois, todo dia ${novoDia})` : ''
+      ].filter(Boolean);
       if (
-        depois !== antes &&
-        !confirm(`Mudar o valor para ${brl(depois)}? Vale também para as faturas em aberto.`)
+        mudancas.length &&
+        !confirm(`Mudar ${mudancas.join(' e ')}? Vale também para as faturas em aberto.`)
       ) {
         D.toast('Dados salvos aqui; o Asaas não foi alterado.', 'success');
         return recarregar();
       }
-      await funcao('atualizar', { tenant: FICHA.tenant_id });
-      D.toast('Dados salvos e atualizados no Asaas.', 'success');
+      await funcao('atualizar', {
+        tenant: FICHA.tenant_id,
+        ...(novoVenc ? { proximo_vencimento: novoVenc } : {})
+      });
+      // Só depois do Asaas aceitar: o dia de vencimento daqui acompanha.
+      if (novoDia) await salvarLocal({ dia_vencimento: novoDia });
+      D.toast(
+        novoVenc
+          ? `Atualizado no Asaas: próximo vencimento em ${dataBr(novoVenc)}.`
+          : 'Dados salvos e atualizados no Asaas.',
+        'success'
+      );
     } else D.toast('Dados de cobrança salvos.', 'success');
   } catch (e) {
     falhou(e);

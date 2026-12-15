@@ -389,6 +389,32 @@ async function abrirFicha(p, t) {
     checa('fatura removida aparece apagada', /cb-removida/.test(f1));
     checa('ligada: o botão é desligar', /Desligar cobrança/.test(f1) && !/Ligar cobrança no Asaas/.test(f1));
 
+    // Mudar o próximo vencimento (cobrança ligada)
+    checa('ligada: tem o campo de mudar o vencimento', !!(await p.$('#cb-novo-venc')));
+    const nFun = funcoes.length;
+    await p.fill('#cb-novo-venc', proxMes(30));
+    await p.click('[data-acao="cbSalvar"]');
+    await p.waitForTimeout(400);
+    checa('vencimento no dia 30 é recusado antes de chamar o Asaas', funcoes.length === nFun);
+    await p.fill('#cb-novo-venc', proxMes(15));
+    p.once('dialog', d => d.accept());
+    await p.click('[data-acao="cbSalvar"]');
+    await p.waitForTimeout(800);
+    const at = funcoes.filter(f => f.corpo.acao === 'atualizar').pop();
+    checa(
+      'manda o próximo vencimento para a função',
+      at && at.corpo.tenant === 't1' && at.corpo.proximo_vencimento === proxMes(15),
+      JSON.stringify(at && at.corpo)
+    );
+    const sv = rpcs.filter(x => x.nome === 'a1_cob_sa_salvar').pop();
+    checa(
+      'depois do Asaas aceitar, grava o dia 15 aqui',
+      sv && sv.corpo.p.dia_vencimento === 15 && !('primeira_fatura' in sv.corpo.p),
+      JSON.stringify(sv && sv.corpo)
+    );
+    await abrirFicha(p, 't1');
+    await p.waitForTimeout(400);
+
     await p.fill('#cb-av-valor', '500');
     await p.fill('#cb-av-venc', proxMes(5));
     await p.fill('#cb-av-desc', 'Implantação');
