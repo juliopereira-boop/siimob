@@ -432,11 +432,15 @@ begin
 end $$;
 
 -- Grava o que o Asaas devolveu ao ligar/desligar (chamada pela função cobranca).
+-- Ao ligar, a função grava primeiro só o cliente do Asaas (desligado), para
+-- uma nova tentativa não criar um segundo cliente lá.
 create or replace function a1_cob_sa_vincular(p_tenant uuid, p_customer text, p_subscription text, p_ativa boolean)
 returns json language plpgsql security definer
 set search_path = public, extensions, pg_temp as $$
+declare v_era boolean;
 begin
-  if not exists (select 1 from a1_cob_assinaturas where tenant_id = p_tenant) then raise exception 'assinatura_nao_encontrada'; end if;
+  select ativa into v_era from a1_cob_assinaturas where tenant_id = p_tenant for update;
+  if not found then raise exception 'assinatura_nao_encontrada'; end if;
   if p_ativa and coalesce(p_subscription, '') = '' then raise exception 'ligar_sem_assinatura'; end if;
   update a1_cob_assinaturas
      set asaas_customer_id = coalesce(nullif(p_customer, ''), asaas_customer_id),
@@ -445,7 +449,7 @@ begin
          atualizado_em = now()
    where tenant_id = p_tenant;
   insert into a1_cob_historico (tenant_id, acao, detalhe)
-  values (p_tenant, case when p_ativa then 'ligou' else 'desligou' end,
+  values (p_tenant, case when p_ativa then 'ligou' when v_era then 'desligou' else 'cliente_asaas' end,
           jsonb_build_object('customer', p_customer, 'subscription', p_subscription));
   return a1_cob_reavaliar(p_tenant);
 end $$;
