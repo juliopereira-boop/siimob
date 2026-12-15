@@ -23,7 +23,14 @@ const XSS = '<img src=x onerror="window.__XSS=(window.__XSS||0)+1">';
 const TOKEN = 'a'.repeat(48);
 
 const TIPOS = [
-  { tipo: 'corretor', nome: 'Corretor', subtitulo: 'autônomo', preco_usuario: 29, ordem: 1 },
+  {
+    tipo: 'corretor',
+    nome: 'Corretor',
+    subtitulo: 'autônomo',
+    preco_usuario: 29,
+    ordem: 1,
+    usuarios_fixo: 1
+  },
   {
     tipo: 'imobiliaria',
     nome: 'Imobiliária',
@@ -42,10 +49,10 @@ const P = (tipo, plano, nome, usuarios, preco, modulos, destaque = false) => ({
   destaque
 });
 const PLANOS = [
-  P('corretor', 'start', 'Start', 3, 149, ['crm']),
-  P('corretor', 'pro', 'Pro', 5, 297, ['crm', 'ATENDIMENTO'], true),
-  P('corretor', 'max', 'Max', 10, 497, ['crm', 'ATENDIMENTO', 'PRE_ANALISE']),
-  P('corretor', 'business', 'Business', 20, 897, ['crm', 'ATENDIMENTO', 'PRE_ANALISE', 'COMERCIAL']),
+  P('corretor', 'start', 'Start', 1, 97, ['crm']),
+  P('corretor', 'pro', 'Pro', 1, 247, ['crm', 'ATENDIMENTO'], true),
+  P('corretor', 'max', 'Max', 1, 347, ['crm', 'ATENDIMENTO', 'PRE_ANALISE', 'COMERCIAL']),
+  P('corretor', 'business', 'Business', 1, 497, ['crm', 'ATENDIMENTO', 'PRE_ANALISE', 'COMERCIAL']),
   P('imobiliaria', 'start', 'Start', 3, 347, ['crm', 'ATENDIMENTO']),
   P('imobiliaria', 'pro', 'Pro', 8, 697, ['crm', 'ATENDIMENTO', 'PRE_ANALISE', 'COMERCIAL'], true),
   P('imobiliaria', 'max', 'Max', 20, 1397, ['crm', 'ATENDIMENTO', 'PRE_ANALISE', 'COMERCIAL', 'LOCACAO']),
@@ -145,7 +152,17 @@ const texto = (p, s) => p.evaluate(x => (document.querySelector(x) || {}).textCo
     await p.click('.pl-tipo[data-tipo="corretor"]');
     await p.waitForTimeout(200);
     const c2 = await texto(p, '#pl-cards');
-    checa('trocar para Corretor troca os preços', /149/.test(c2) && /897/.test(c2) && !/2\.697/.test(c2));
+    checa('trocar para Corretor troca os preços', /247/.test(c2) && /497/.test(c2) && !/2\.697/.test(c2));
+    checa(
+      'corretor: todo plano é de 1 usuário, sem "por usuário"',
+      (c2.match(/1 usuário/g) || []).length === 4 && !/por usuário/.test(c2) && !/até/.test(c2),
+      c2.slice(0, 300)
+    );
+    checa('corretor: o Personalizado não tem seletor de usuários', !(await p.$('#pl-qtd')));
+    const tc = await texto(p, '.pl-perso-total');
+    // Leads + Central vêm da imobiliária: 29 (1 usuário) + 109 + 199 = 337; o Pro (247) cobre
+    checa('corretor: total do Personalizado com 1 usuário', /1 usuário/.test(tc) && /337/.test(tc), tc);
+    checa('corretor: sugere o Pro', /plano\s*Pro/.test(tc) && /247/.test(tc), tc);
     checa('o endereço guarda o tipo escolhido', /tipo=corretor/.test(p.url()));
     await p.click('.pl-tipo[data-tipo="imobiliaria"]');
     await p.waitForTimeout(200);

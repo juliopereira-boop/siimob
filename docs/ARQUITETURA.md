@@ -427,7 +427,9 @@ Venda automática, sem ninguém do time no meio:
 
 1. `/planos` (`src/pages/planos`): o lead escolhe o tipo (corretor, imobiliária,
    correspondente, despachante, construtora) e um plano (Start, Pro, Max, Business)
-   ou monta o Personalizado (módulos + usuários, mínimo 3). Preços e módulos vêm de
+   ou monta o Personalizado (módulos + usuários, mínimo 3). Tipo com
+   `a1_site_tipos.usuarios_fixo` (corretor = 1) tem sempre esse número de usuários:
+   os planos e o Personalizado mudam só pelos módulos. Preços e módulos vêm de
    `a1_site_tipos`, `a1_site_planos` e `a1_site_modulos` (leitura pública por RLS).
 2. O formulário chama a função `planos-checkout` (`criar`). Ela recalcula o valor no
    banco (`a1_vendas_preco`; o valor do navegador é ignorado), grava o pedido em

@@ -437,6 +437,17 @@ body {
 .pl-qtd-ctl input::-webkit-outer-spin-button {
   -webkit-appearance: none;
 }
+.pl-qtd-fixo b {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 1.1rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  color: #fff;
+  font: 500 1.05rem var(--mono);
+}
 .pl-qtd small {
   display: block;
   margin-top: 0.45rem;
@@ -451,6 +462,10 @@ body {
 }
 .pl-mod {
   position: relative;
+  /* botão centraliza o conteúdo na vertical: aqui o texto começa no topo */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   text-align: left;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);

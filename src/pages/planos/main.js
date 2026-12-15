@@ -29,7 +29,8 @@ import {
   mascaraDoc,
   mascaraFone,
   planoQueCobre,
-  precoPersonalizado
+  precoPersonalizado,
+  txtUsuarios
 } from '../../modules/site/planos.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
@@ -64,11 +65,25 @@ const FRASE = {
   max: 'Operação completa, mais gente.',
   business: 'Tudo, para equipes grandes.'
 };
+// Tipo de 1 usuário só (corretor): o plano muda pelos módulos, não pela equipe.
+const FRASE_INDIVIDUAL = {
+  start: 'O essencial para começar.',
+  pro: 'O equilíbrio para crescer.',
+  max: 'Mais ferramentas para vender.',
+  business: 'Tudo o que o SIIMOB tem para você.'
+};
+const tipoAtual = () => T.tipos.find(t => t.tipo === TIPO) || {};
+const individual = () => Number(tipoAtual().usuarios_fixo) === 1;
 
 acoes({
   plTipo: el => trocarTipo(el.dataset.tipo || ''),
   plAssinar: el => abrir({ plano: el.dataset.plano || '' }),
-  plAssinarPerso: () => abrir({ plano: 'personalizado', usuarios: USUARIOS, modulos: ESCOLHIDOS.slice() }),
+  plAssinarPerso: () =>
+    abrir({
+      plano: 'personalizado',
+      usuarios: Number(tipoAtual().usuarios_fixo) || USUARIOS,
+      modulos: ESCOLHIDOS.slice()
+    }),
   plModulo: el => {
     const k = el.dataset.modulo || '';
     ESCOLHIDOS = ESCOLHIDOS.includes(k) ? ESCOLHIDOS.filter(x => x !== k) : [...ESCOLHIDOS, k];
@@ -128,6 +143,7 @@ function trocarTipo(/** @type {string} */ t) {
 function pintarCards() {
   const planos = doTipo(T.planos);
   const todos = doTipo(T.modulos);
+  const frases = individual() ? FRASE_INDIVIDUAL : FRASE;
   $('pl-cards').innerHTML = planos
     .map(p => {
       const inclui = todos.filter(m => (p.modulos || []).includes(m.modulo_key));
@@ -135,9 +151,13 @@ function pintarCards() {
       return `<article class="pl-card${p.destaque ? ' pl-card-destaque' : ''}" data-plano="${esc(p.plano)}">
         ${p.destaque ? '<span class="pl-fita">Mais escolhido</span>' : ''}
         <h3>${esc(p.nome)}</h3>
-        <p class="pl-frase">${esc(/** @type {any} */ (FRASE)[p.plano] || '')}</p>
+        <p class="pl-frase">${esc(/** @type {any} */ (frases)[p.plano] || '')}</p>
         <div class="pl-preco"><span class="pl-rs">R$</span><b>${esc(Number(p.preco).toLocaleString('pt-BR'))}</b><span class="pl-mes">/mês</span></div>
-        <p class="pl-usuarios"><b>até ${esc(String(p.usuarios))} usuários</b> · ${esc(brl(Number(p.preco) / p.usuarios))} por usuário</p>
+        <p class="pl-usuarios">${
+          Number(p.usuarios) === 1
+            ? `<b>1 usuário</b> · ${esc(String((p.modulos || []).length))} módulo${(p.modulos || []).length === 1 ? '' : 's'}`
+            : `<b>${esc(txtUsuarios(p.usuarios))}</b> · ${esc(brl(Number(p.preco) / p.usuarios))} por usuário`
+        }</p>
         <button type="button" class="pl-btn ${p.destaque ? 'pl-btn-forte' : 'pl-btn-linha'}" data-acao="plAssinar" data-plano="${esc(p.plano)}">Assinar o ${esc(p.nome)}</button>
         <ul class="pl-lista">
           ${inclui.map(m => `<li class="sim">${CHECK}<span>${esc(m.nome)}</span></li>`).join('')}
@@ -166,8 +186,19 @@ function pintarPerso() {
     <div class="pl-perso-esq">
       <span class="pl-sobre pl-sobre-claro">Personalizado</span>
       <h3>Monte o seu plano</h3>
-      <p>Escolha quantas pessoas vão usar e só os módulos que fazem sentido para você.</p>
-      <div class="pl-qtd">
+      <p>${
+        tipo.usuarios_fixo
+          ? 'Plano individual: escolha só os módulos que fazem sentido para o seu trabalho.'
+          : 'Escolha quantas pessoas vão usar e só os módulos que fazem sentido para você.'
+      }</p>
+      ${
+        tipo.usuarios_fixo
+          ? `<div class="pl-qtd pl-qtd-fixo">
+        <span>Usuários</span>
+        <b>${esc(txtUsuarios(tipo.usuarios_fixo, false))}</b>
+        <small>${esc(brl(Number(tipo.preco_usuario) * Number(tipo.usuarios_fixo)))} de acesso + os módulos</small>
+      </div>`
+          : `<div class="pl-qtd">
         <span>Usuários</span>
         <div class="pl-qtd-ctl">
           <button type="button" data-acao="plMenos" aria-label="Menos um usuário"${USUARIOS <= MINIMO_USUARIOS ? ' disabled' : ''}>−</button>
@@ -175,7 +206,8 @@ function pintarPerso() {
           <button type="button" data-acao="plMais" aria-label="Mais um usuário">+</button>
         </div>
         <small>mínimo de ${MINIMO_USUARIOS} · ${esc(brl(tipo.preco_usuario))} por usuário</small>
-      </div>
+      </div>`
+      }
     </div>
     <div class="pl-perso-mods" role="group" aria-label="Módulos">
       ${mods
@@ -205,7 +237,7 @@ function pintarPerso() {
     </div>
     <div class="pl-perso-total">
       <div class="pl-total-linhas">
-        <span>${r.usuarios} usuários <b>${esc(brl(r.porUsuarios))}</b></span>
+        <span>${esc(txtUsuarios(r.usuarios, false))} <b>${esc(brl(r.porUsuarios))}</b></span>
         <span>${r.modulos.length} módulo${r.modulos.length === 1 ? '' : 's'} <b>${esc(brl(r.porModulos))}</b></span>
       </div>
       <div class="pl-preco pl-preco-claro"><span class="pl-rs">R$</span><b>${esc(r.valor.toLocaleString('pt-BR'))}</b><span class="pl-mes">/mês</span></div>
@@ -239,7 +271,7 @@ function abrir(/** @type {any} */ escolha) {
   $('pl-dlg-titulo').textContent = `Assinar o ${r.nome}`;
   $('pl-dlg-resumo').innerHTML =
     `<div class="pl-resumo-preco"><b>${esc(brl(r.valor))}</b><span>/mês</span></div>
-    <div class="pl-resumo-txt">Até ${esc(String(r.usuarios))} usuários · ${r.modulos.map(k => esc(nomeModulo(k))).join(', ')}</div>`;
+    <div class="pl-resumo-txt">${esc(txtUsuarios(r.usuarios).replace(/^a/, 'A'))} · ${r.modulos.map(k => esc(nomeModulo(k))).join(', ')}</div>`;
   $('pl-erro').hidden = true;
   const d = /** @type {HTMLDialogElement} */ (document.getElementById('pl-dlg'));
   if (!d.open) d.showModal();

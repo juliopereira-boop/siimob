@@ -6,7 +6,8 @@
 // lead vê; quem cobra é a1_vendas_preco() no banco, com a mesma regra:
 //   Personalizado = preço por usuário × usuários (mínimo 3) + módulos, com as
 //   dependências entrando sozinhas (Venda puxa Pré-análise, Central puxa Leads).
-// Ver database/migrations/2026-12-16_planos_site.sql.
+//   Tipo com usuarios_fixo (corretor = 1): sempre esse número de usuários.
+// Ver database/migrations/2026-12-16_planos_site.sql e 2026-12-17_planos_corretor_individual.sql.
 import { A1_KEY, A1_URL } from '../../shared/api/config.js';
 
 export const MINIMO_USUARIOS = 3;
@@ -67,6 +68,11 @@ export function comDependencias(/** @type {any[]} */ modulosDoTipo, /** @type {s
   return modulosDoTipo.filter(m => set.has(m.modulo_key)).map(m => m.modulo_key);
 }
 
+/** "1 usuário" ou "até N usuários" (Personalizado: "N usuários"). */
+export function txtUsuarios(/** @type {number} */ n, ate = true) {
+  return Number(n) === 1 ? '1 usuário' : `${ate ? 'até ' : ''}${n} usuários`;
+}
+
 /** Prévia do Personalizado. */
 export function precoPersonalizado(
   /** @type {any} */ tipo,
@@ -74,7 +80,9 @@ export function precoPersonalizado(
   /** @type {number} */ usuarios,
   /** @type {string[]} */ escolhidos
 ) {
-  const u = Math.max(MINIMO_USUARIOS, Math.min(MAXIMO_USUARIOS, Math.round(Number(usuarios) || 0)));
+  const u = tipo.usuarios_fixo
+    ? Number(tipo.usuarios_fixo)
+    : Math.max(MINIMO_USUARIOS, Math.min(MAXIMO_USUARIOS, Math.round(Number(usuarios) || 0)));
   const mods = comDependencias(modulosDoTipo, escolhidos);
   const somaMods = modulosDoTipo
     .filter(m => mods.includes(m.modulo_key))

@@ -270,3 +270,11 @@ for i in 1 2; do
 done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
      -f testes/sql/prova-planos-site.sql
+
+# Corretor individual (1 usuário), depois dos planos.
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-17_planos_corretor_individual.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+     -f testes/sql/prova-planos-corretor.sql
