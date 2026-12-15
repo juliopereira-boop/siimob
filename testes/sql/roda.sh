@@ -278,3 +278,15 @@ for i in 1 2; do
 done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
      -f testes/sql/prova-planos-corretor.sql
+
+# Business da imobiliária (R$ 1.890), duas vezes: a segunda não muda nada.
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-18_planos_imobiliaria_business.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 -c "do \$\$ declare r json; begin
+  r := a1_vendas_preco('imobiliaria', 'business', null, null);
+  if (r->>'valor')::numeric <> 1890 or (r->>'usuarios')::int <> 50 then raise exception 'business da imobiliária: %', r; end if;
+  if (select preco from a1_site_planos where tipo = 'imobiliaria' and plano = 'max') <> 1397 then raise exception 'mexeu em outro plano'; end if;
+  raise notice 'PROVA DO BUSINESS DA IMOBILIARIA APROVADA';
+end \$\$"

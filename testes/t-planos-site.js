@@ -56,7 +56,7 @@ const PLANOS = [
   P('imobiliaria', 'start', 'Start', 3, 347, ['crm', 'ATENDIMENTO']),
   P('imobiliaria', 'pro', 'Pro', 8, 697, ['crm', 'ATENDIMENTO', 'PRE_ANALISE', 'COMERCIAL'], true),
   P('imobiliaria', 'max', 'Max', 20, 1397, ['crm', 'ATENDIMENTO', 'PRE_ANALISE', 'COMERCIAL', 'LOCACAO']),
-  P('imobiliaria', 'business', 'Business', 50, 2697, [
+  P('imobiliaria', 'business', 'Business', 50, 1890, [
     'crm',
     'ATENDIMENTO',
     'PRE_ANALISE',
@@ -145,14 +145,14 @@ const texto = (p, s) => p.evaluate(x => (document.querySelector(x) || {}).textCo
     const cards = await texto(p, '#pl-cards');
     checa(
       'preços da imobiliária',
-      /347/.test(cards) && /697/.test(cards) && /2\.697/.test(cards),
+      /347/.test(cards) && /697/.test(cards) && /1\.890/.test(cards),
       cards.slice(0, 200)
     );
     checa('o Pro é o destaque', !!(await p.$('.pl-card-destaque[data-plano="pro"]')));
     await p.click('.pl-tipo[data-tipo="corretor"]');
     await p.waitForTimeout(200);
     const c2 = await texto(p, '#pl-cards');
-    checa('trocar para Corretor troca os preços', /247/.test(c2) && /497/.test(c2) && !/2\.697/.test(c2));
+    checa('trocar para Corretor troca os preços', /247/.test(c2) && /497/.test(c2) && !/1\.890/.test(c2));
     checa(
       'corretor: todo plano é de 1 usuário, sem "por usuário"',
       (c2.match(/1 usuário/g) || []).length === 4 && !/por usuário/.test(c2) && !/até/.test(c2),
