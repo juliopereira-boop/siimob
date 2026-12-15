@@ -12,6 +12,7 @@ import { acoes } from '../../shared/ui/acoes.js';
 const MENU = [
   ['/', 'O SIIMOB', 'conheca'],
   ['/#modulos', 'Módulos', 'modulos'],
+  ['/planos', 'Planos', 'planos'],
   ['/blog', 'Blog', 'blog'],
   ['/contato', 'Contato', 'contato']
 ];

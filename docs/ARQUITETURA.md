@@ -420,3 +420,33 @@ Assinatura mensal de cada cliente no Asaas (Pix, boleto ou cartão, escolhido pe
 - **Excluir cliente com cobrança ligada:** desligue a cobrança antes. A exclusão apaga as linhas do banco, mas não remove a assinatura no Asaas.
 
 Provas: `testes/sql/prova-cobranca.sql` (banco próprio com `testes/sql/cobranca-fixture.sql`), `testes/conectores/cobranca.test.mjs`, `testes/conectores/cobranca-metricas.test.mjs` e `testes/t-cobranca-asaas.js`.
+
+## Planos no site (`/planos` → pagamento → `/cadastro`)
+
+Venda automática, sem ninguém do time no meio:
+
+1. `/planos` (`src/pages/planos`): o lead escolhe o tipo (corretor, imobiliária,
+   correspondente, despachante, construtora) e um plano (Start, Pro, Max, Business)
+   ou monta o Personalizado (módulos + usuários, mínimo 3). Preços e módulos vêm de
+   `a1_site_tipos`, `a1_site_planos` e `a1_site_modulos` (leitura pública por RLS).
+2. O formulário chama a função `planos-checkout` (`criar`). Ela recalcula o valor no
+   banco (`a1_vendas_preco`; o valor do navegador é ignorado), grava o pedido em
+   `a1_vendas_pedidos`, cria o cliente e uma cobrança avulsa no Asaas
+   (`externalReference = pedido:<uuid>`, avisos do Asaas desligados) e devolve o link
+   da fatura. O token do pedido fica em `localStorage.a1_pedido_site`.
+3. Pago, o Asaas volta para `/cadastro?pedido=<token>` (o domínio precisa estar em
+   Asaas › Configurações da conta › Informações) e o webhook marca o pedido como
+   pago (`a1_cob_evento` → `a1_vendas_evento`). A tela também consulta por conta
+   própria (`conferir`), então funciona mesmo sem o retorno automático.
+4. `/cadastro` pede os dados da empresa conforme o tipo (CNPJ obrigatório para
+   imobiliária, construtora e correspondente; CRECI para corretor e imobiliária) e
+   chama `cadastrar`: `a1_vendas_cadastrar` cria tenant, dono (senha bcrypt),
+   módulos (`unlocked_by = 'site'`), `a1_cob_assinaturas` e grava a 1ª fatura. A
+   função então cria a assinatura mensal no Asaas a partir do mês seguinte. Se o
+   Asaas falhar nesse passo o cliente já existe; o vínculo é feito pelo superadmin.
+5. A tela entra direto no sistema (`a1Login`).
+
+Limite: 8 tentativas por hora por IP (`a1_vendas_tentativas`). Pedidos não pagos
+ficam como `aguardando_pagamento`; a cobrança avulsa expira no Asaas.
+Testes: `testes/sql/prova-planos-site.sql`, `testes/conectores/planos-checkout.test.mjs`,
+`testes/t-planos-site.js`.

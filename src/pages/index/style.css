@@ -2038,3 +2038,47 @@ td:last-child .cmp-sim svg {
     margin-left: 0;
   }
 }
+
+/* Chamada para /planos */
+.nav-planos {
+  color: var(--mar-claro) !important;
+  font-weight: 700;
+}
+.planos-chamada {
+  padding: 56px 0;
+  background: linear-gradient(135deg, #062925, #0b5049);
+  color: var(--claro);
+}
+.planos-chamada-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+.planos-chamada h2 {
+  color: #fff;
+  max-width: 640px;
+}
+.planos-chamada .lede {
+  color: var(--claro2);
+  max-width: 620px;
+}
+.planos-chamada .sobre {
+  color: var(--mar-claro);
+}
+.planos-chamada-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.planos-chamada-desde {
+  font-size: 0.95rem;
+  color: var(--claro2);
+}
+.planos-chamada-desde b {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  color: #fff;
+}

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planos e preços | SIIMOB</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#04201d">
+<meta name="description" content="Planos do SIIMOB para corretor, imobiliária, correspondente, despachante e construtora. Assine em minutos, pague com Pix, boleto ou cartão e comece a usar hoje.">
+<meta property="og:title" content="Planos e preços | SIIMOB">
+<meta property="og:description" content="Escolha o plano, pague a primeira mensalidade e comece a usar hoje.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=DM+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=DM+Mono:wght@500&display=swap"></noscript>
+<link rel="stylesheet" href="/src/modules/site/site.css">
+<link rel="stylesheet" href="/src/pages/planos/style.css">
+</head>
+<body>
+<a class="sx-pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="sx-nav" id="sx-nav"></header>
+
+<main id="conteudo">
+  <section class="pl-hero">
+    <div class="pl-brilho" aria-hidden="true"></div>
+    <div class="sx-wrap pl-hero-in">
+      <span class="pl-sobre">Planos e preços</span>
+      <h1>Escolha o plano.<br><em>Comece a usar hoje.</em></h1>
+      <p class="pl-lede">Assine em minutos, pague a primeira mensalidade com Pix, boleto ou cartão e faça o seu cadastro na hora. Sem fidelidade e sem precisar falar com ninguém.</p>
+      <ol class="pl-passos" aria-label="Como funciona">
+        <li><b>1</b><span>Escolha o seu tipo e o plano</span></li>
+        <li><b>2</b><span>Pague a 1ª mensalidade</span></li>
+        <li><b>3</b><span>Cadastre a empresa e entre</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="pl-escolha" aria-labelledby="pl-tipo-titulo">
+    <div class="sx-wrap">
+      <h2 id="pl-tipo-titulo" class="pl-tipo-titulo">Para quem é?</h2>
+      <div class="pl-tipos" id="pl-tipos" role="tablist" aria-label="Tipo de empresa"></div>
+      <div class="pl-cards" id="pl-cards" aria-live="polite">
+        <div class="pl-carregando">Carregando os planos...</div>
+      </div>
+      <div class="pl-perso" id="pl-perso"></div>
+      <p class="pl-nota">Valores mensais. A cobrança é renovada todo mês no mesmo dia da primeira, e você pode cancelar quando quiser.</p>
+    </div>
+  </section>
+
+  <section class="pl-duvidas" aria-labelledby="pl-duvidas-titulo">
+    <div class="sx-wrap pl-duvidas-in">
+      <h2 id="pl-duvidas-titulo">Dúvidas sobre a assinatura</h2>
+      <div class="pl-faq">
+        <details><summary>Como funciona o pagamento?</summary><p>Ao assinar, você vai para a página de pagamento do Asaas, nosso parceiro de cobrança, e escolhe Pix, boleto ou cartão. Pix e cartão confirmam na hora; o boleto confirma em até 3 dias úteis. As mensalidades seguintes chegam por e-mail, no mesmo dia do mês.</p></details>
+        <details><summary>Quando posso começar a usar?</summary><p>Assim que o pagamento é confirmado, a tela de cadastro abre sozinha. Você informa os dados da empresa e do responsável, cria a sua senha e já entra no SIIMOB.</p></details>
+        <details><summary>Posso mudar de plano ou de módulos depois?</summary><p>Pode. Fale com a gente pelo contato e ajustamos o plano, os usuários e os módulos. A diferença entra na próxima mensalidade.</p></details>
+        <details><summary>Tem fidelidade?</summary><p>Não. Você pode cancelar quando quiser e não paga multa. O acesso segue até o fim do mês já pago.</p></details>
+        <details><summary>E se eu atrasar uma mensalidade?</summary><p>Você recebe avisos dentro do sistema e o link para pagar. Depois de alguns dias de atraso o acesso é pausado, e volta sozinho assim que o pagamento é confirmado.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="pl-dlg" id="pl-dlg" aria-labelledby="pl-dlg-titulo">
+  <form class="pl-dlg-form" id="pl-form" novalidate>
+    <header class="pl-dlg-cab">
+      <div>
+        <span class="pl-dlg-sobre" id="pl-dlg-tipo"></span>
+        <h3 id="pl-dlg-titulo">Assinar</h3>
+      </div>
+      <button type="button" class="pl-fechar" data-acao="plFechar" aria-label="Fechar">&#x2715;</button>
+    </header>
+    <div class="pl-dlg-resumo" id="pl-dlg-resumo"></div>
+    <div class="pl-campos">
+      <label class="pl-campo pl-largo"><span>Nome completo ou razão social</span><input id="pl-nome" autocomplete="name" maxlength="120" required></label>
+      <label class="pl-campo"><span>CPF ou CNPJ</span><input id="pl-doc" inputmode="numeric" maxlength="18" required data-acao-input="plMascaraDoc"></label>
+      <label class="pl-campo"><span>WhatsApp</span><input id="pl-fone" inputmode="tel" autocomplete="tel" maxlength="16" data-acao-input="plMascaraFone"></label>
+      <label class="pl-campo pl-largo"><span>E-mail</span><input id="pl-email" type="email" autocomplete="email" maxlength="160" required></label>
+      <label class="pl-aceite pl-largo"><input id="pl-aceite" type="checkbox" required> <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">termos de uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+    </div>
+    <p class="pl-erro" id="pl-erro" role="alert" hidden></p>
+    <footer class="pl-dlg-rodape">
+      <span class="pl-seguro"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pagamento seguro pelo Asaas</span>
+      <button type="submit" class="pl-btn pl-btn-forte" id="pl-pagar">Ir para o pagamento</button>
+    </footer>
+  </form>
+</dialog>
+
+<footer class="sx-rodape" id="sx-rodape"></footer>
+<script type="module" src="/src/pages/planos/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+/* ─── /cadastro: depois do pagamento ─────────────────────────────────────── */
+.cd-main {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 15% 0%, #0b5049 0%, var(--noite) 60%);
+  padding: calc(var(--nav-h) + 48px) 0 80px;
+  min-height: 100vh;
+}
+.cd-wrap {
+  position: relative;
+  max-width: 760px;
+}
+.cd-card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 2rem;
+  box-shadow: 0 30px 80px rgba(2, 18, 16, 0.4);
+}
+.cd-estado {
+  text-align: center;
+  padding: 1rem 0.5rem;
+}
+.cd-estado h1,
+.cd-topo h1 {
+  font: 800 1.7rem/1.15 var(--display);
+  margin: 0.8rem 0 0.5rem;
+  color: var(--tinta);
+}
+.cd-estado p,
+.cd-topo p {
+  color: var(--tinta2);
+  line-height: 1.6;
+  margin: 0 auto 1rem;
+  max-width: 540px;
+}
+.cd-giro {
+  display: inline-block;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 4px solid var(--mar-lavado);
+  border-top-color: var(--mar);
+  animation: cdGira 0.9s linear infinite;
+}
+@keyframes cdGira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cd-ok {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #33e9d7, #0e8c7f);
+  flex-shrink: 0;
+}
+.cd-ok svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--noite);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cd-topo {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.cd-topo h1 {
+  margin: 0 0 0.2rem;
+}
+.cd-topo p {
+  margin: 0;
+}
+.cd-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  background: var(--mar-lavado);
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  margin: 1.2rem 0;
+  font-size: 0.88rem;
+  color: var(--tinta2);
+  text-align: left;
+}
+.cd-resumo b {
+  color: var(--tinta);
+}
+.cd-resumo-tag {
+  background: var(--noite);
+  color: var(--mar-brilho);
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.cd-acoes {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.cd-acoes .pl-btn,
+.cd-btn-auto {
+  width: auto;
+  padding-inline: 1.4rem;
+  text-decoration: none;
+}
+.cd-msg {
+  font-size: 0.85rem;
+  color: var(--tinta3);
+  min-height: 1.2em;
+  margin-top: 0.8rem !important;
+}
+.cd-bloco {
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+  padding: 0.6rem 0 0.9rem;
+  margin: 0 0 1rem;
+}
+.cd-bloco legend {
+  font: 700 0.95rem var(--display);
+  padding: 0 0.5rem;
+  margin-left: 0.9rem;
+  color: var(--tinta);
+}
+.cd-campos {
+  padding-top: 0.4rem;
+}
+.cd-dica {
+  font-size: 0.72rem;
+  color: var(--tinta3);
+}
+.cd-select {
+  height: 46px;
+  border: 1.5px solid var(--linha-forte);
+  border-radius: 12px;
+  padding: 0 0.7rem;
+  font: inherit;
+  background: #fff;
+}
+.cd-senha {
+  position: relative;
+  display: block;
+}
+.cd-senha input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 3.2rem;
+}
+.cd-senha button {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: var(--vellum);
+  border-radius: 8px;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  color: var(--tinta2);
+}
+.cd-enviar {
+  margin-top: 0.4rem;
+}
+#cd-form .pl-erro {
+  margin: 0 0 0.8rem;
+}
+@media (max-width: 640px) {
+  .cd-card {
+    padding: 1.3rem;
+  }
+  .cd-topo {
+    flex-direction: column;
+    text-align: center;
+  }
+}
