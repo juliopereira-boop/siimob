@@ -109,12 +109,16 @@ export function prazoBloqueio(/** @type {any} */ a, /** @type {any} */ cfg, /** 
   let data = padrao;
   const carencia = a.carencia_ate ? String(a.carencia_ate).slice(0, 10) : '';
   if (carencia && carencia >= hoje && isoMais(carencia, 1) > data) data = isoMais(carencia, 1);
+  // Data marcada pelo superadmin (antecipa ou adia) vale acima da régua e do prazo extra.
+  const marcada = a.bloquear_em ? String(a.bloquear_em).slice(0, 10) : '';
+  if (marcada) data = marcada;
   return {
     dias: Math.max(0, diasEntre(hoje, data)),
     data,
     padrao,
+    marcada,
     vencida: venc,
-    carencia: carencia >= hoje ? carencia : ''
+    carencia: !marcada && carencia >= hoje ? carencia : ''
   };
 }
 
@@ -125,6 +129,7 @@ export function seloPrazo(/** @type {any} */ p, editavel = false) {
   const titulo =
     `Fatura vencida desde ${dataBr(p.vencida)}.` +
     (p.carencia ? ` Prazo extra até ${dataBr(p.carencia)}.` : '') +
+    (p.marcada ? ` Data marcada à mão (pela régua seria ${dataBr(p.padrao)}).` : '') +
     ` Se não pagar, bloqueia em ${dataBr(p.data)} (régua das 07:47).`;
   const icone =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>';
@@ -194,6 +199,7 @@ const ERROS_TXT = {
   webhook_token_invalido: 'Falta o segredo ASAAS_WEBHOOK_TOKEN (32 a 255 caracteres) na função.',
   email_invalido: 'E-mail inválido.',
   dia_invalido: 'O vencimento precisa cair entre os dias 1 e 28.',
+  data_bloqueio_invalida: 'A data do bloqueio precisa ser hoje ou depois.',
   limite_asaas: 'O Asaas pediu para esperar (limite de requisições). Tente em alguns minutos.',
   chave_ausente: 'Falta o segredo ASAAS_API_KEY na função cobranca.'
 };
@@ -1065,7 +1071,7 @@ function desenharFicha() {
   <div class="cb-f-resumo">
     <div><span>Valor mensal</span><b>${a.valor != null ? esc(brl(a.valor)) : '-'}</b></div>
     <div><span>Em aberto</span><b class="${c.abertas ? 'cb-perigo-t' : ''}">${esc(brl(c.valor_aberto || 0))}</b></div>
-    <div><span>Próximo vencimento</span><b>${esc(dataBr(c.proximo_vencimento)) || '-'}</b>${editorPrazo(prazoBloqueio(a, LISTA.config, hojeIso()))}</div>
+    <div><span>Próximo vencimento</span><b>${esc(dataBr(c.proximo_vencimento)) || '-'}</b>${editorPrazo(prazoBloqueio(a, LISTA.config, hojeIso()))}${bloqueioMarcado(a)}</div>
     <div><span>Recebido (últimas 36)</span><b>${esc(brl(recebidoTotal))}</b></div>
   </div>
 
@@ -1306,44 +1312,59 @@ async function desligar() {
 }
 
 // ─── Prazo para o bloqueio (ficha) ───────────────────────────────────────────
-// Mudar a data do bloqueio deste cliente é o mesmo "prazo extra" da régua
-// (carencia_ate): bloquear em D = prazo extra até D - 1. Só adia; antecipar
-// exigiria uma régua por cliente.
+// Data de bloqueio deste cliente (a1_cob_assinaturas.bloquear_em): antecipa ou
+// adia, só para a fatura vencida atual (pagou, a data cai). Hoje = bloqueia na
+// hora, se a conferência com o Asaas for recente (a trava de sempre da régua).
 function editorPrazo(/** @type {any} */ p) {
   if (!p) return '';
+  const hoje = hojeIso();
   return `${seloPrazo(p, true)}
     <div class="cb-prazo-edit" id="cb-prazo-edit" hidden>
       <label for="cb-bloq-data">Bloquear em</label>
       <div class="cb-junto">
-        <input id="cb-bloq-data" class="cb-in" type="date" min="${esc(p.padrao)}" value="${esc(p.data)}">
+        <input id="cb-bloq-data" class="cb-in" type="date" min="${esc(hoje)}" value="${esc(p.data)}">
         <button type="button" class="btn btn-primary btn-xs" data-acao="cbPrazoSalvar">Salvar</button>
       </div>
-      <p class="cb-dica">Pela régua: ${esc(dataBr(p.padrao))}. Só dá para adiar.${
-        p.carencia
+      <p class="cb-dica">Pela régua: ${esc(dataBr(p.padrao))}. Antes ou depois disso; hoje bloqueia na hora.${
+        p.marcada
           ? ' <button type="button" class="cb-link-btn" data-acao="cbPrazoPadrao">Voltar ao prazo da régua</button>'
           : ''
       }</p>
     </div>`;
 }
 
+/** Bloqueado por data marcada: mostra e deixa desfazer (volta à régua). */
+function bloqueioMarcado(/** @type {any} */ a) {
+  if (!a || !a.bloqueado_pela_cobranca || !a.bloquear_em) return '';
+  return `<div class="cb-prazo-marcado">Bloqueado pela data marcada (${esc(dataBr(a.bloquear_em))}).
+    <button type="button" class="cb-link-btn" data-acao="cbPrazoPadrao">Desfazer e voltar à régua</button></div>`;
+}
+
 async function salvarPrazoBloqueio(/** @type {boolean} */ voltar) {
-  const p = FICHA && prazoBloqueio(FICHA.a, LISTA.config, hojeIso());
-  if (!p) return;
-  const data = voltar ? p.padrao : $('cb-bloq-data').value;
-  if (!data) return D.toast('Escolha a data do bloqueio.', 'error');
-  if (data < p.padrao)
-    return D.toast(`Só dá para adiar: pela régua o bloqueio já é em ${dataBr(p.padrao)}.`, 'error');
+  if (!FICHA) return;
+  const hoje = hojeIso();
+  const p = prazoBloqueio(FICHA.a, LISTA.config, hoje);
+  const data = voltar ? '' : ($('cb-bloq-data') || { value: '' }).value;
+  if (!voltar && !data) return D.toast('Escolha a data do bloqueio.', 'error');
+  if (!voltar && data < hoje) return D.toast(ERROS_TXT.data_bloqueio_invalida, 'error');
+  if (
+    !voltar &&
+    data === hoje &&
+    !confirm(`Bloquear ${(FICHA.cliente && FICHA.cliente.nome) || 'este cliente'} agora?`)
+  )
+    return;
+  // A data da régua não precisa ser marcada: sem data, a régua decide.
+  const marcar = voltar || (p && data === p.padrao) ? null : data;
   try {
-    await rpc('a1_cob_sa_salvar', {
-      p_tenant: FICHA.tenant_id,
-      p: { carencia_ate: data === p.padrao ? null : isoMais(data, -1) }
-    });
-    D.toast(
-      data === p.padrao
-        ? `Prazo da régua de volta: bloqueio em ${dataBr(data)}.`
-        : `Bloqueio adiado para ${dataBr(data)}. Até lá o cliente não passa do aviso.`,
-      'success'
-    );
+    const r = await rpc('a1_cob_sa_salvar', { p_tenant: FICHA.tenant_id, p: { bloquear_em: marcar } });
+    if (voltar) D.toast('Voltou ao prazo da régua.', 'success');
+    else if (data === hoje && r && r.bloqueado_pela_cobranca) D.toast('Cliente bloqueado agora.', 'success');
+    else if (data === hoje)
+      D.toast(
+        'Marcado para hoje, mas não bloqueou: a conferência com o Asaas tem mais de 36 h. Use "Conferir agora" e salve de novo.',
+        'error'
+      );
+    else D.toast(`Bloqueio marcado para ${dataBr(data)}.`, 'success');
   } catch (e) {
     falhou(e);
   }

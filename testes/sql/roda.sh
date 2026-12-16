@@ -290,3 +290,11 @@ psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 
   if (select preco from a1_site_planos where tipo = 'imobiliaria' and plano = 'max') <> 1397 then raise exception 'mexeu em outro plano'; end if;
   raise notice 'PROVA DO BUSINESS DA IMOBILIARIA APROVADA';
 end \$\$"
+
+# Data de bloqueio por cliente (antecipar ou adiar), duas vezes.
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-19_cobranca_bloquear_em.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+     -f testes/sql/prova-cobranca-bloquear.sql

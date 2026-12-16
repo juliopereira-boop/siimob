@@ -1444,6 +1444,12 @@ td > .cb-prazo,
 .cb-prazo-edit .cb-dica {
   margin: 0.4rem 0 0;
 }
+.cb-prazo-marcado {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  color: #a12727;
+  font-weight: 600;
+}
 .cb-link-btn {
   border: 0;
   background: none;

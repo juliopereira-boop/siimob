@@ -317,25 +317,67 @@ async function abrirFicha(p, t) {
       (await p.inputValue('#cb-bloq-data')) === depois(8),
       await p.inputValue('#cb-bloq-data')
     );
-    const nSalvar = rpcs.filter(x => x.nome === 'a1_cob_sa_salvar').length;
-    await p.fill('#cb-bloq-data', depois(5));
+    const salvos = () => rpcs.filter(x => x.nome === 'a1_cob_sa_salvar');
+    const nSalvar = salvos().length;
+    await p.fill('#cb-bloq-data', antes(1));
     await p.click('[data-acao="cbPrazoSalvar"]');
     await p.waitForTimeout(300);
+    checa('data passada é recusada sem gravar', salvos().length === nSalvar);
+
+    // antecipar: amanhã (antes da régua)
+    await p.fill('#cb-bloq-data', depois(1));
+    await p.click('[data-acao="cbPrazoSalvar"]');
+    await p.waitForTimeout(600);
+    let ult = salvos().pop();
     checa(
-      'antecipar o bloqueio é recusado sem gravar',
-      rpcs.filter(x => x.nome === 'a1_cob_sa_salvar').length === nSalvar
+      'antecipar grava a data marcada, só nesse cliente',
+      ult &&
+        ult.corpo.p_tenant === 't3' &&
+        ult.corpo.p.bloquear_em === depois(1) &&
+        Object.keys(ult.corpo.p).length === 1,
+      JSON.stringify(ult && ult.corpo)
     );
+
+    // hoje: confirma e grava hoje (o banco bloqueia na hora)
+    await abrirFicha(p, 't3');
+    await p.waitForTimeout(400);
+    await p.click('#cb-ficha .cb-prazo-btn');
+    await p.fill('#cb-bloq-data', depois(0));
+    await p.click('[data-acao="cbPrazoSalvar"]');
+    await p.waitForTimeout(600);
+    ult = salvos().pop();
+    checa(
+      'bloquear hoje grava a data de hoje',
+      ult && ult.corpo.p.bloquear_em === depois(0),
+      JSON.stringify(ult && ult.corpo)
+    );
+
+    // adiar: depois da régua
+    await abrirFicha(p, 't3');
+    await p.waitForTimeout(400);
+    await p.click('#cb-ficha .cb-prazo-btn');
     await p.fill('#cb-bloq-data', depois(15));
     await p.click('[data-acao="cbPrazoSalvar"]');
     await p.waitForTimeout(600);
-    const adia = rpcs.filter(x => x.nome === 'a1_cob_sa_salvar').pop();
+    ult = salvos().pop();
     checa(
-      'adiar grava o prazo extra até a véspera, só nesse cliente',
-      adia &&
-        adia.corpo.p_tenant === 't3' &&
-        adia.corpo.p.carencia_ate === depois(14) &&
-        Object.keys(adia.corpo.p).length === 1,
-      JSON.stringify(adia && adia.corpo)
+      'adiar também grava a data marcada',
+      ult && ult.corpo.p.bloquear_em === depois(15),
+      JSON.stringify(ult && ult.corpo)
+    );
+
+    // a própria data da régua não marca nada (a régua decide)
+    await abrirFicha(p, 't3');
+    await p.waitForTimeout(400);
+    await p.click('#cb-ficha .cb-prazo-btn');
+    await p.fill('#cb-bloq-data', depois(8));
+    await p.click('[data-acao="cbPrazoSalvar"]');
+    await p.waitForTimeout(600);
+    ult = salvos().pop();
+    checa(
+      'escolher a data da régua limpa a data marcada',
+      ult && ult.corpo.p.bloquear_em === null,
+      JSON.stringify(ult && ult.corpo)
     );
     await p.evaluate(() => {
       const d = document.getElementById('cb-ficha');
