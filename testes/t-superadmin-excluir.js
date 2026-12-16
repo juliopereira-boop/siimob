@@ -43,7 +43,10 @@ async function abrir(resposta) {
   await p.route(/supabase\.co/, async r => {
     const u = r.request().url();
     const m = r.request().method();
-    if (m !== 'GET') chamadas.push({ u, m, corpo: r.request().postData() });
+    // a1_cob_sa_lista é leitura (rpc vai por POST): a contagem para o bloqueio
+    // na lista de clientes. Não é chamada de exclusão.
+    if (m !== 'GET' && !/rpc\/a1_cob_sa_lista$/.test(u))
+      chamadas.push({ u, m, corpo: r.request().postData() });
     if (u.includes('rpc/a1_sa_excluir_cliente'))
       return r.fulfill({
         status: resposta.status,
