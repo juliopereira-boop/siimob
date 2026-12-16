@@ -32,6 +32,7 @@ const proxMes = dia => {
   return iso(new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth() + 1, dia)));
 };
 const antes = dias => iso(new Date(Date.now() - dias * 864e5));
+const depois = dias => iso(new Date(Date.now() + dias * 864e5));
 
 const LISTA = {
   config: { dias_aviso: 3, dias_alerta: 7, dias_bloqueio: 10, ultima_sincronizacao: null },
@@ -304,6 +305,43 @@ async function abrirFicha(p, t) {
       'só quem está vencido e ainda não bloqueou tem contagem',
       (await p.$$('#cb-aba .cb-prazo')).length === 1
     );
+    // Na ficha, o selo vira botão: dá para adiar o bloqueio só deste cliente
+    await abrirFicha(p, 't3');
+    await p.waitForTimeout(400);
+    checa('na ficha a contagem é um botão', !!(await p.$('#cb-ficha .cb-prazo-btn')));
+    checa('o editor começa fechado', await p.$eval('#cb-prazo-edit', e => e.hidden));
+    await p.click('#cb-ficha .cb-prazo-btn');
+    checa('clicar abre o campo da data do bloqueio', !(await p.$eval('#cb-prazo-edit', e => e.hidden)));
+    checa(
+      'o campo começa na data da régua (8 dias)',
+      (await p.inputValue('#cb-bloq-data')) === depois(8),
+      await p.inputValue('#cb-bloq-data')
+    );
+    const nSalvar = rpcs.filter(x => x.nome === 'a1_cob_sa_salvar').length;
+    await p.fill('#cb-bloq-data', depois(5));
+    await p.click('[data-acao="cbPrazoSalvar"]');
+    await p.waitForTimeout(300);
+    checa(
+      'antecipar o bloqueio é recusado sem gravar',
+      rpcs.filter(x => x.nome === 'a1_cob_sa_salvar').length === nSalvar
+    );
+    await p.fill('#cb-bloq-data', depois(15));
+    await p.click('[data-acao="cbPrazoSalvar"]');
+    await p.waitForTimeout(600);
+    const adia = rpcs.filter(x => x.nome === 'a1_cob_sa_salvar').pop();
+    checa(
+      'adiar grava o prazo extra até a véspera, só nesse cliente',
+      adia &&
+        adia.corpo.p_tenant === 't3' &&
+        adia.corpo.p.carencia_ate === depois(14) &&
+        Object.keys(adia.corpo.p).length === 1,
+      JSON.stringify(adia && adia.corpo)
+    );
+    await p.evaluate(() => {
+      const d = document.getElementById('cb-ficha');
+      if (d && d.open) d.close();
+    });
+
     const clientesSa = await p.evaluate(() => document.getElementById('tenant-tbody').textContent);
     checa(
       'a lista de Clientes do superadmin também mostra a contagem',

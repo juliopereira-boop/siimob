@@ -105,26 +105,34 @@ const diasEntre = (/** @type {string} */ de, /** @type {string} */ ate) =>
 export function prazoBloqueio(/** @type {any} */ a, /** @type {any} */ cfg, /** @type {string} */ hoje) {
   if (!a || !a.ativa || a.isento || a.bloqueado_pela_cobranca || !a.vencida_desde || !cfg) return null;
   const venc = String(a.vencida_desde).slice(0, 10);
-  let data = isoMais(venc, Number(cfg.dias_bloqueio) || 0);
+  const padrao = isoMais(venc, Number(cfg.dias_bloqueio) || 0);
+  let data = padrao;
   const carencia = a.carencia_ate ? String(a.carencia_ate).slice(0, 10) : '';
   if (carencia && carencia >= hoje && isoMais(carencia, 1) > data) data = isoMais(carencia, 1);
   return {
     dias: Math.max(0, diasEntre(hoje, data)),
     data,
+    padrao,
     vencida: venc,
     carencia: carencia >= hoje ? carencia : ''
   };
 }
 
-/** O selo "9 dias para o bloqueio" (HTML escapado). */
-export function seloPrazo(/** @type {any} */ p) {
+/** O selo "9 dias para o bloqueio" (HTML escapado). Editável: vira botão (ficha). */
+export function seloPrazo(/** @type {any} */ p, editavel = false) {
   if (!p) return '';
   const txt = p.dias === 0 ? 'Bloqueio hoje' : `${p.dias} dia${p.dias === 1 ? '' : 's'} para o bloqueio`;
   const titulo =
     `Fatura vencida desde ${dataBr(p.vencida)}.` +
     (p.carencia ? ` Prazo extra até ${dataBr(p.carencia)}.` : '') +
     ` Se não pagar, bloqueia em ${dataBr(p.data)} (régua das 07:47).`;
-  return `<span class="cb-prazo${p.dias <= 3 ? ' cb-prazo-perto' : ''}" title="${esc(titulo)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>${esc(txt)}<small>${esc(dataBr(p.data).slice(0, 5))}</small></span>`;
+  const icone =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>';
+  const classe = `cb-prazo${p.dias <= 3 ? ' cb-prazo-perto' : ''}`;
+  const miolo = `${icone}${esc(txt)}<small>${esc(dataBr(p.data).slice(0, 5))}</small>`;
+  if (editavel)
+    return `<button type="button" class="${classe} cb-prazo-btn" data-acao="cbPrazoEditar" aria-expanded="false" aria-controls="cb-prazo-edit" title="${esc(titulo + ' Clique para mudar o prazo deste cliente.')}">${miolo}<svg class="cb-prazo-lapis" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>`;
+  return `<span class="${classe}" title="${esc(titulo)}">${miolo}</span>`;
 }
 
 /** Prazo de cada cliente (tenant_id -> prazo) para a lista de clientes do superadmin. */
@@ -275,6 +283,15 @@ acoes({
   cbLigar: () => ligar(),
   cbDesligar: () => desligar(),
   cbPrazo: () => prazo(),
+  cbPrazoEditar: el => {
+    const caixa = $('cb-prazo-edit');
+    if (!caixa) return;
+    caixa.hidden = !caixa.hidden;
+    el.setAttribute('aria-expanded', String(!caixa.hidden));
+    if (!caixa.hidden) $('cb-bloq-data').focus();
+  },
+  cbPrazoSalvar: () => salvarPrazoBloqueio(false),
+  cbPrazoPadrao: () => salvarPrazoBloqueio(true),
   cbIsento: () => isento(),
   cbAvulsa: () => avulsa()
 });
@@ -1048,7 +1065,7 @@ function desenharFicha() {
   <div class="cb-f-resumo">
     <div><span>Valor mensal</span><b>${a.valor != null ? esc(brl(a.valor)) : '-'}</b></div>
     <div><span>Em aberto</span><b class="${c.abertas ? 'cb-perigo-t' : ''}">${esc(brl(c.valor_aberto || 0))}</b></div>
-    <div><span>Próximo vencimento</span><b>${esc(dataBr(c.proximo_vencimento)) || '-'}</b>${seloPrazo(prazoBloqueio(a, LISTA.config, hojeIso()))}</div>
+    <div><span>Próximo vencimento</span><b>${esc(dataBr(c.proximo_vencimento)) || '-'}</b>${editorPrazo(prazoBloqueio(a, LISTA.config, hojeIso()))}</div>
     <div><span>Recebido (últimas 36)</span><b>${esc(brl(recebidoTotal))}</b></div>
   </div>
 
@@ -1282,6 +1299,51 @@ async function desligar() {
   try {
     await funcao('desligar', { tenant: FICHA.tenant_id });
     D.toast('Cobrança desligada.', 'success');
+  } catch (e) {
+    falhou(e);
+  }
+  await recarregar();
+}
+
+// ─── Prazo para o bloqueio (ficha) ───────────────────────────────────────────
+// Mudar a data do bloqueio deste cliente é o mesmo "prazo extra" da régua
+// (carencia_ate): bloquear em D = prazo extra até D - 1. Só adia; antecipar
+// exigiria uma régua por cliente.
+function editorPrazo(/** @type {any} */ p) {
+  if (!p) return '';
+  return `${seloPrazo(p, true)}
+    <div class="cb-prazo-edit" id="cb-prazo-edit" hidden>
+      <label for="cb-bloq-data">Bloquear em</label>
+      <div class="cb-junto">
+        <input id="cb-bloq-data" class="cb-in" type="date" min="${esc(p.padrao)}" value="${esc(p.data)}">
+        <button type="button" class="btn btn-primary btn-xs" data-acao="cbPrazoSalvar">Salvar</button>
+      </div>
+      <p class="cb-dica">Pela régua: ${esc(dataBr(p.padrao))}. Só dá para adiar.${
+        p.carencia
+          ? ' <button type="button" class="cb-link-btn" data-acao="cbPrazoPadrao">Voltar ao prazo da régua</button>'
+          : ''
+      }</p>
+    </div>`;
+}
+
+async function salvarPrazoBloqueio(/** @type {boolean} */ voltar) {
+  const p = FICHA && prazoBloqueio(FICHA.a, LISTA.config, hojeIso());
+  if (!p) return;
+  const data = voltar ? p.padrao : $('cb-bloq-data').value;
+  if (!data) return D.toast('Escolha a data do bloqueio.', 'error');
+  if (data < p.padrao)
+    return D.toast(`Só dá para adiar: pela régua o bloqueio já é em ${dataBr(p.padrao)}.`, 'error');
+  try {
+    await rpc('a1_cob_sa_salvar', {
+      p_tenant: FICHA.tenant_id,
+      p: { carencia_ate: data === p.padrao ? null : isoMais(data, -1) }
+    });
+    D.toast(
+      data === p.padrao
+        ? `Prazo da régua de volta: bloqueio em ${dataBr(data)}.`
+        : `Bloqueio adiado para ${dataBr(data)}. Até lá o cliente não passa do aviso.`,
+      'success'
+    );
   } catch (e) {
     falhou(e);
   }
