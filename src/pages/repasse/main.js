@@ -282,6 +282,27 @@ const VISTA = /\/andamento(\.html)?\/?$/.test(location.pathname)
   : /\/listagem(\.html)?\/?$/.test(location.pathname)
     ? 'listagem'
     : 'dashboard';
+G.currentView = VISTA === 'listagem' ? 'listagem' : 'andamento';
+
+// "Dashboard do Repasse" (a sub-barra do Repasse leva a /cliente/repasse sem
+// ?painel=): é o painel DESTE módulo, dentro do módulo. Antes a tela acendia a
+// aba Geral e ainda podia abrir o painel de outro módulo (o último visto,
+// guardado na sessão). Com ?painel=, segue o painel unificado de sempre, que é
+// por onde Pré-análise e Venda chegam.
+const PAINEL_DO_REPASSE = VISTA === 'dashboard' && !new URLSearchParams(location.search).get('painel');
+
+// Só o que está à vista é desenhado. O Andamento desenhava também a Listagem
+// escondida (todas as linhas, em toda carga e em toda tecla da busca), e o
+// Dashboard desenhava as duas. O que fica escondido é marcado e desenhado na
+// hora em que aparece (switchView / switchTab).
+function quadroVisivel(/** @type {'andamento'|'listagem'} */ qual) {
+  if (VISTA === 'dashboard' && G.activeTab !== 'repasse') return false;
+  return (G.currentView === 'listagem' ? 'listagem' : 'andamento') === qual;
+}
+function redesenharSeSujo() {
+  if (G._kanbanSujo && quadroVisivel('andamento')) renderKanban();
+  if (G._listaSuja && quadroVisivel('listagem')) renderList();
+}
 function applyCustomLogo() {
   const logo = localStorage.getItem('a1_platform_logo');
   if (!logo) return;
@@ -328,6 +349,22 @@ async function montarSeletorPainel() {
       modulo.style.display = '';
       modulo.innerHTML =
         '<div class="empty-state">Seu perfil não tem acesso a nenhum dashboard licenciado.</div>';
+    }
+    return;
+  }
+
+  if (PAINEL_DO_REPASSE) {
+    caixa.style.display = 'none';
+    if (disponiveis.includes('repasse')) {
+      trocarPainel('repasse');
+      return;
+    }
+    const rep = document.getElementById('painel-repasse');
+    if (rep) rep.style.display = 'none';
+    const modulo = document.getElementById('painel-modulo');
+    if (modulo) {
+      modulo.style.display = '';
+      modulo.innerHTML = '<div class="empty-state">Seu perfil não tem acesso ao dashboard do Repasse.</div>';
     }
     return;
   }
@@ -432,7 +469,18 @@ async function init() {
   // O cabeçalho é montado por src/shared/ui/modulo-shell.js: marca, busca, abas de módulo
   // e a sub-barra desta tela. Seis telas tinham a sua cópia da mesma barra, com
   // o mesmo CSS repetido; a correção numa delas nunca chegava nas outras.
-  if (VISTA === 'dashboard') {
+  if (PAINEL_DO_REPASSE) {
+    await a1MontarShell(document.getElementById('sb-casco'), {
+      ativo: 'repasse',
+      vista: 'dashboard',
+      perfil: true,
+      sub: [
+        { rot: 'Dashboard do Repasse', href: `/${G.slug}/repasse`, ativo: true },
+        { rot: 'Andamento', href: `/${G.slug}/andamento` },
+        { rot: 'Listagem', href: `/${G.slug}/listagem` }
+      ]
+    });
+  } else if (VISTA === 'dashboard') {
     const _subDashboard = [];
     if (G.permiteDashboard) _subDashboard.push({ rot: 'Dashboard', href: `/${G.slug}/repasse`, ativo: true });
     _subDashboard.push(
@@ -1294,6 +1342,7 @@ function switchTab(tab, el) {
   }
   const prev = G.activeTab;
   G.activeTab = tab;
+  if (tab === 'repasse') redesenharSeSujo();
   if (tab === 'config') closeCfgView(); // always return to hub when entering config
   if ((tab === 'dashboard' || tab === 'repasse') && prev === 'config') {
     loadData().then(() => {
@@ -1351,6 +1400,7 @@ function switchView(view) {
   const _exp = document.getElementById('btn-exportar');
   if (_exp) _exp.style.display = view === 'listagem' ? '' : 'none';
   document.title = (view === 'andamento' ? 'Andamento' : 'Listagem') + ' — SIIMOB';
+  redesenharSeSujo();
 
   // Make sure we're on the repasse tab
   if (G.activeTab !== 'repasse') {
@@ -2099,6 +2149,14 @@ function filteredCases() {
 function renderKanban() {
   const board = document.getElementById('kanban-board');
   const filtered = filteredCases();
+  if (!quadroVisivel('andamento')) {
+    G._kanbanSujo = true;
+    const fc0 = filtered.length;
+    const fcEl = document.getElementById('filter-count');
+    if (fcEl) fcEl.textContent = fc0 !== G.cases.length ? `${fc0} de ${G.cases.length} registros` : '';
+    return;
+  }
+  G._kanbanSujo = false;
   // Regional agora é atributo do processo: todas as etapas aparecem; só os cartões são filtrados por regional.
   const vis = G.stages;
 
@@ -4433,6 +4491,11 @@ async function bulkArquivar() {
 }
 
 function renderList() {
+  if (!quadroVisivel('listagem')) {
+    G._listaSuja = true;
+    return;
+  }
+  G._listaSuja = false;
   const stageF = document.getElementById('tbl-stage-filter')?.value || '';
   const sm = stageMap();
   let filtered = filteredCases().filter(c => !stageF || c.stage_id === stageF);
@@ -6140,9 +6203,13 @@ document.addEventListener('DOMContentLoaded', iniciarFiltros);
 document.addEventListener('input', e => {
   if (e.target.id === 'f-search') {
     G.filters.search = e.target.value;
-    renderKanban();
-    renderList();
-    pintarContadorFiltros();
+    // Cada tecla refazia o quadro inteiro; agora espera a pessoa parar de digitar.
+    clearTimeout(G._buscaTimer);
+    G._buscaTimer = setTimeout(() => {
+      renderKanban();
+      renderList();
+      pintarContadorFiltros();
+    }, 180);
   }
 });
 document.addEventListener('change', e => {
