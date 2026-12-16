@@ -85,7 +85,8 @@ const LISTA = {
         isento: false,
         valor: 800,
         situacao: 'em_dia',
-        dias_atraso: 0
+        dias_atraso: 2,
+        vencida_desde: antes(2)
       },
       abertas: 0,
       valor_aberto: 0
@@ -297,6 +298,19 @@ async function abrirFicha(p, t) {
     const aba = await texto(p, '#cb-aba');
     checa('a visão de clientes lista todos', /THE CRED/.test(aba) && /Vella/.test(aba) && /Terras/.test(aba));
     checa('mostra bloqueado e sem cobrança', /Bloqueado/.test(aba) && /Sem cobrança/.test(aba));
+    // Terras venceu há 2 dias; a régua bloqueia com 10: faltam 8
+    checa('vencido mostra a contagem para o bloqueio', /8 dias para o bloqueio/.test(aba), aba.slice(0, 400));
+    checa(
+      'só quem está vencido e ainda não bloqueou tem contagem',
+      (await p.$$('#cb-aba .cb-prazo')).length === 1
+    );
+    const clientesSa = await p.evaluate(() => document.getElementById('tenant-tbody').textContent);
+    checa(
+      'a lista de Clientes do superadmin também mostra a contagem',
+      /Terras[^]*8 dias para o bloqueio/.test(clientesSa) &&
+        (clientesSa.match(/para o bloqueio/g) || []).length === 1,
+      clientesSa.slice(0, 300)
+    );
     await p.click('.cb-chip[data-filtro="inadimplentes"]');
     await p.waitForTimeout(200);
     const inad = await p.$$eval('#cb-aba tbody tr', l => l.length);

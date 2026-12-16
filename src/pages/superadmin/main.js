@@ -25,7 +25,12 @@ import {
   precosPlanosVigentes,
   precosRedesenhar
 } from '../../modules/sa/tabela-precos.js';
-import { cobrancaCarregar, cobrancaConfigurar } from '../../modules/sa/cobranca-asaas.js';
+import {
+  cobrancaCarregar,
+  cobrancaConfigurar,
+  cobrancaPrazos,
+  seloPrazo
+} from '../../modules/sa/cobranca-asaas.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -2014,6 +2019,20 @@ async function loadTenants() {
   renderTenantsTable(TENANTS);
   document.getElementById('sa-tenant-count').textContent = `${TENANTS.length} clientes`;
   autoCobrancaCheck();
+  carregarPrazos();
+}
+
+// Contagem para o bloqueio de quem está com fatura vencida (cobrança Asaas).
+// Vem depois da lista: se a cobrança não estiver instalada, a lista segue igual.
+/** @type {Map<string, any>} */
+let PRAZOS = new Map();
+async function carregarPrazos() {
+  try {
+    PRAZOS = await cobrancaPrazos();
+  } catch {
+    PRAZOS = new Map();
+  }
+  if (TENANTS.length) renderTenantsTable(_filtered.length ? _filtered : TENANTS);
 }
 
 async function loadAllModules() {
@@ -2124,7 +2143,7 @@ function renderTenantsTable(list) {
         <input type="number" value="${t.max_users}" min="1" style="width:4rem;border:1px solid var(--border);border-radius:4px;padding:.2rem .4rem;font-size:.75rem;text-align:center"
                data-acao-change="setUserLimit" data-tenant-id="${esc(t.id)}">
       </td>
-      <td><span class="badge ${statusCls}">${t.status}</span></td>
+      <td><span class="badge ${statusCls}">${t.status}</span>${seloPrazo(PRAZOS.get(t.id))}</td>
       <td style="font-size:.73rem;color:var(--t3)">${t.trial_ends_at ? new Date(t.trial_ends_at).toLocaleDateString('pt-BR') : '—'}</td>
       <td>
         <div style="display:flex;flex-wrap:wrap;gap:.25rem">

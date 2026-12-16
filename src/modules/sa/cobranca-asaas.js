@@ -91,6 +91,54 @@ const dataBr = iso => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 };
+// ─── Contagem para o bloqueio ───────────────────────────────────────────────
+// A mesma conta de a1_cob_reavaliar: bloqueia quando a fatura mais antiga em
+// aberto completa dias_bloqueio de atraso; com prazo extra, só depois dele.
+// A régua roda todo dia às 07:47 (Brasília) e a cada aviso do Asaas.
+const DIA_MS = 864e5;
+const isoMais = (/** @type {string} */ iso, /** @type {number} */ n) =>
+  new Date(Date.parse(iso + 'T00:00:00Z') + n * DIA_MS).toISOString().slice(0, 10);
+const diasEntre = (/** @type {string} */ de, /** @type {string} */ ate) =>
+  Math.round((Date.parse(ate + 'T00:00:00Z') - Date.parse(de + 'T00:00:00Z')) / DIA_MS);
+
+/** Quantos dias faltam para o bloqueio, ou null (em dia, isento, já bloqueado, sem cobrança). */
+export function prazoBloqueio(/** @type {any} */ a, /** @type {any} */ cfg, /** @type {string} */ hoje) {
+  if (!a || !a.ativa || a.isento || a.bloqueado_pela_cobranca || !a.vencida_desde || !cfg) return null;
+  const venc = String(a.vencida_desde).slice(0, 10);
+  let data = isoMais(venc, Number(cfg.dias_bloqueio) || 0);
+  const carencia = a.carencia_ate ? String(a.carencia_ate).slice(0, 10) : '';
+  if (carencia && carencia >= hoje && isoMais(carencia, 1) > data) data = isoMais(carencia, 1);
+  return {
+    dias: Math.max(0, diasEntre(hoje, data)),
+    data,
+    vencida: venc,
+    carencia: carencia >= hoje ? carencia : ''
+  };
+}
+
+/** O selo "9 dias para o bloqueio" (HTML escapado). */
+export function seloPrazo(/** @type {any} */ p) {
+  if (!p) return '';
+  const txt = p.dias === 0 ? 'Bloqueio hoje' : `${p.dias} dia${p.dias === 1 ? '' : 's'} para o bloqueio`;
+  const titulo =
+    `Fatura vencida desde ${dataBr(p.vencida)}.` +
+    (p.carencia ? ` Prazo extra até ${dataBr(p.carencia)}.` : '') +
+    ` Se não pagar, bloqueia em ${dataBr(p.data)} (régua das 07:47).`;
+  return `<span class="cb-prazo${p.dias <= 3 ? ' cb-prazo-perto' : ''}" title="${esc(titulo)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>${esc(txt)}<small>${esc(dataBr(p.data).slice(0, 5))}</small></span>`;
+}
+
+/** Prazo de cada cliente (tenant_id -> prazo) para a lista de clientes do superadmin. */
+export async function cobrancaPrazos() {
+  const l = await rpc('a1_cob_sa_lista');
+  const hoje = hojeIso();
+  const m = new Map();
+  for (const c of (l && l.clientes) || []) {
+    const p = prazoBloqueio(c.assinatura, l.config, hoje);
+    if (p) m.set(c.tenant_id, p);
+  }
+  return m;
+}
+
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const MESES_LONGOS = [
   'janeiro',
@@ -636,6 +684,7 @@ function ligarGrafico(r) {
 
 // ─── Clientes ────────────────────────────────────────────────────────────────
 function vistaClientes(clientes) {
+  const hoje = hojeIso();
   const conta = k => clientes.filter(c => k(situacaoDe(c))).length;
   const filtros = {
     todos: () => true,
@@ -683,7 +732,7 @@ function vistaClientes(clientes) {
                   <td><b>${esc(c.nome || '')}</b><div class="cb-slug mono">${esc(c.slug || '')}</div></td>
                   <td>${selo(SITUACAO[s] || SITUACAO.em_dia)}${
                     a.dias_atraso ? ` <small class="cb-dias">${esc(String(a.dias_atraso))} d</small>` : ''
-                  }</td>
+                  }${seloPrazo(prazoBloqueio(a, LISTA.config, hoje))}</td>
                   <td>${c.status === 'active' ? 'Ativa' : c.status === 'suspended' ? 'Suspensa' : c.status === 'trial' ? 'Em teste' : esc(c.status || '')}${
                     a.bloqueado_pela_cobranca ? ' <small class="cb-dias">pela cobrança</small>' : ''
                   }</td>
@@ -999,7 +1048,7 @@ function desenharFicha() {
   <div class="cb-f-resumo">
     <div><span>Valor mensal</span><b>${a.valor != null ? esc(brl(a.valor)) : '-'}</b></div>
     <div><span>Em aberto</span><b class="${c.abertas ? 'cb-perigo-t' : ''}">${esc(brl(c.valor_aberto || 0))}</b></div>
-    <div><span>Próximo vencimento</span><b>${esc(dataBr(c.proximo_vencimento)) || '-'}</b></div>
+    <div><span>Próximo vencimento</span><b>${esc(dataBr(c.proximo_vencimento)) || '-'}</b>${seloPrazo(prazoBloqueio(a, LISTA.config, hojeIso()))}</div>
     <div><span>Recebido (últimas 36)</span><b>${esc(brl(recebidoTotal))}</b></div>
   </div>
 
