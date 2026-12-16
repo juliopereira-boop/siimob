@@ -734,7 +734,7 @@ export async function a1MontarShell(alvo, opcoes) {
     <div class="sb-paleta" id="sb-paleta" hidden data-acao="a1PaletaFecharPeloFundo">
       <div class="sb-paleta-cx" role="dialog" aria-label="Buscar">
         <div class="sb-paleta-campo">${a1Svg('lupa', 17)}
-          <input id="sb-paleta-campo" type="text" placeholder="Ir para…" autocomplete="off"
+          <input id="sb-paleta-campo" type="text" placeholder="Tela, nome ou CPF do cliente…" autocomplete="off"
                  data-acao-input="a1PaletaFiltrar" data-acao-keydown="a1PaletaTecla"></div>
         <div class="sb-paleta-lista" id="sb-paleta-lista"></div>
       </div>
@@ -809,7 +809,25 @@ export function a1VistaDaURL() {
    paleta sem a porta.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export let A1_PALETA = { itens: [], filtrados: [], marcado: 0 };
+export let A1_PALETA = {
+  itens: [],
+  filtrados: [],
+  marcado: 0,
+  slug: '',
+  processos: [],
+  proc: { q: '', itens: [] }
+};
+
+// Processos que a paleta procura (nome do cliente ou CPF). Leads, Repasse e
+// Registro moram em a1_cases; a busca vai ao banco (o RLS limita ao cliente)
+// e abre o processo direto na tela do módulo, por ?abrir=<id>.
+// Parceiro (corretor, analista, correspondente) não entra: a carteira dele é
+// recortada na tela, e a paleta mostraria nomes que ele não pode ver.
+const A1_PALETA_MODULOS = {
+  crm: { rotulo: 'Leads', icone: 'lead', rota: 'crm' },
+  repasse: { rotulo: 'Repasse', icone: 'repasse', rota: 'andamento' },
+  registro: { rotulo: 'Registro', icone: 'registro', rota: 'registro' }
+};
 
 export function a1PaletaMontarIndice(tem, dash, user, slug) {
   const url = s => `/${slug}/${s}`;
@@ -830,7 +848,71 @@ export function a1PaletaMontarIndice(tem, dash, user, slug) {
   }
   itens.push({ g: 'Sessão', r: 'Sair do sistema', h: '#sair', i: 'sair' });
   A1_PALETA.itens = itens;
+  A1_PALETA.slug = slug;
+  A1_PALETA.processos = user.role === 'partner' ? [] : Object.keys(A1_PALETA_MODULOS).filter(m => tem[m]);
 }
+
+/** O que buscar nos processos: CPF (só dígitos e pontuação) ou palavras do nome. */
+export function a1PaletaTermos(/** @type {string} */ bruto) {
+  const s = String(bruto || '');
+  const dig = s.replace(/\D/g, '');
+  if (dig.length >= 4 && dig.length === s.replace(/[\s.\-/]/g, '').length) return { modo: 'cpf', dig };
+  const palavras = a1Normal(s)
+    .split(' ')
+    .filter(w => w.length >= 2);
+  if (palavras.join('').length < 3) return null;
+  return { modo: 'nome', palavras };
+}
+
+// Acento no banco ("João", "Conceição"): a vogal, o c e o n viram curinga de
+// uma letra no ilike, e quem decide de verdade é a conferência sem acento aqui.
+// O curinga alarga a consulta; por isso o limite é folgado (300 linhas de cinco
+// colunas, poucos KB) e o corte para 12 é feito aqui, depois de conferir.
+const a1Curinga = (/** @type {string} */ w) => w.replace(/[aeioucn]/g, '_');
+
+async function a1PaletaBuscarProcessos(/** @type {any} */ t) {
+  const mods = A1_PALETA.processos;
+  const filtro =
+    t.modo === 'cpf'
+      ? `client_cpf=ilike.${encodeURIComponent('*' + t.dig.split('').join('*') + '*')}`
+      : 'and=' +
+        encodeURIComponent('(' + t.palavras.map(w => `client_name.ilike.*${a1Curinga(w)}*`).join(',') + ')');
+  let linhas = [];
+  try {
+    const r = await fetch(
+      `${A1.rest('a1_cases')}?module_key=in.(${mods.join(',')})&archived=eq.false&${filtro}` +
+        '&select=id,module_key,client_name,client_cpf,stage_name&order=updated_at.desc&limit=300',
+      { headers: A1.headers() }
+    );
+    linhas = r.ok ? await r.json() : [];
+  } catch {
+    linhas = [];
+  }
+  if (!Array.isArray(linhas)) linhas = [];
+  const confere = (/** @type {any} */ c) =>
+    t.modo === 'cpf'
+      ? String(c.client_cpf || '')
+          .replace(/\D/g, '')
+          .includes(t.dig)
+      : t.palavras.every((/** @type {string} */ w) => a1Normal(c.client_name).includes(w));
+  return linhas
+    .filter(confere)
+    .slice(0, 12)
+    .map(c => {
+      const m =
+        A1_PALETA_MODULOS[/** @type {'crm'|'repasse'|'registro'} */ (c.module_key)] ||
+        A1_PALETA_MODULOS.repasse;
+      return {
+        g: 'Processos',
+        r: [c.client_name || 'Sem nome', m.rotulo, c.stage_name].filter(Boolean).join(' · '),
+        h: `/${A1_PALETA.slug}/${m.rota}?abrir=${encodeURIComponent(c.id)}`,
+        i: m.icone
+      };
+    });
+}
+let a1PaletaSeq = 0;
+/** @type {any} */
+let a1PaletaTimer = null;
 
 export function a1PaletaAbrir() {
   const p = document.getElementById('sb-paleta');
@@ -853,13 +935,36 @@ export function a1PaletaFiltrar() {
   const c = document.getElementById('sb-paleta-campo');
   const lista = document.getElementById('sb-paleta-lista');
   if (!lista) return;
-  const q = a1Normal((c && c.value) || '');
-  A1_PALETA.filtrados = q
+  const bruto = (c && c.value) || '';
+  const q = a1Normal(bruto);
+  const telas = q
     ? A1_PALETA.itens.filter(x => a1Normal(x.r).includes(q) || a1Normal(x.g).includes(q))
     : A1_PALETA.itens.slice();
+  // Processos: vai ao banco quando a digitação para; o resultado entra embaixo das telas.
+  const termos = A1_PALETA.processos.length ? a1PaletaTermos(bruto) : null;
+  const chave = termos ? q + '|' + bruto.replace(/\D/g, '') : '';
+  const prontos = termos && A1_PALETA.proc.q === chave;
+  const buscando = !!termos && !prontos;
+  if (buscando) {
+    clearTimeout(a1PaletaTimer);
+    const seq = ++a1PaletaSeq;
+    a1PaletaTimer = setTimeout(async () => {
+      const itens = await a1PaletaBuscarProcessos(termos);
+      if (seq !== a1PaletaSeq) return;
+      A1_PALETA.proc = { q: chave, itens };
+      a1PaletaFiltrar();
+    }, 250);
+  }
+  A1_PALETA.filtrados = telas.concat(prontos ? A1_PALETA.proc.itens : []);
   A1_PALETA.marcado = 0;
   if (!A1_PALETA.filtrados.length) {
-    lista.innerHTML = `<div class="sb-vazio"><p>Nada com esse nome. Tente o nome do módulo — Leads, Repasse, Registro.</p></div>`;
+    lista.innerHTML = buscando
+      ? '<div class="sb-vazio"><p>Buscando processos…</p></div>'
+      : termos
+        ? '<div class="sb-vazio"><p>Nenhuma tela nem processo com esse nome ou CPF.</p></div>'
+        : `<div class="sb-vazio"><p>Nada com esse nome. Tente o nome do módulo — Leads, Repasse, Registro${
+            A1_PALETA.processos.length ? ' — ou o nome ou CPF do cliente' : ''
+          }.</p></div>`;
     return;
   }
   let grupo = '',
@@ -872,6 +977,7 @@ export function a1PaletaFiltrar() {
     out += `<a class="sb-paleta-item${i === 0 ? ' marcado' : ''}" data-i="${i}" href="${a1Esc(x.h)}"
       data-acao="a1PaletaAbrirItem">${a1Svg(x.i, 15)}<span>${a1Esc(x.r)}</span></a>`;
   });
+  if (buscando) out += '<div class="sb-paleta-grupo">Buscando processos…</div>';
   lista.innerHTML = out;
 }
 export function a1PaletaAbrirItem(i, ev) {

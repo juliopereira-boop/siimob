@@ -215,6 +215,9 @@ async function init() {
   a1StartHeartbeat('crm');
   await loadData();
   if (_v !== 'funil') switchTab(_v);
+  // A paleta (Ctrl+K) leva ao lead por ?abrir=<id>.
+  const _abrir = new URLSearchParams(location.search).get('abrir');
+  if (_abrir) openLead(_abrir);
   ligarAoVivo();
 }
 

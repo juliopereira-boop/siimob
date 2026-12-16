@@ -712,6 +712,15 @@ async function init() {
   G.activeTab = 'repasse';
   switchView(VISTA);
   a1StartHeartbeat(VISTA);
+  abrirDoEndereco();
+}
+
+// A paleta (Ctrl+K) leva ao processo por ?abrir=<id>.
+function abrirDoEndereco() {
+  const id = new URLSearchParams(location.search).get('abrir');
+  if (!id) return;
+  if (G.cases.some(c => c.id === id)) openCard(id);
+  else toast('Processo não encontrado neste quadro (pode estar arquivado ou fora do seu acesso).', 'error');
 }
 function souGestorUser() {
   return !!G.user && G.user.role !== 'partner';

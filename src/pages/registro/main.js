@@ -145,6 +145,9 @@ async function init() {
   document.getElementById('tab-kanban').style.display = VISTA === 'kanban' ? '' : 'none';
   document.getElementById('tab-lista').style.display = VISTA === 'lista' ? '' : 'none';
   a1StartHeartbeat(VISTA === 'lista' ? 'registro-listagem' : 'registro');
+  // A paleta (Ctrl+K) leva ao processo por ?abrir=<id>.
+  const _abrir = new URLSearchParams(location.search).get('abrir');
+  if (_abrir) openCase(_abrir);
 
   // Volta para a aba do navegador: busca de novo (alguém pode ter mexido em outra
   // aba, no workflow, no celular), mas a tela fica como a pessoa deixou. Antes,
