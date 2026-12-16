@@ -474,8 +474,11 @@ async function init() {
       ativo: 'repasse',
       vista: 'dashboard',
       perfil: true,
+      // Quem não pode ver o dashboard do Repasse não recebe o item (a tela mostra o aviso).
       sub: [
-        { rot: 'Dashboard do Repasse', href: `/${G.slug}/repasse`, ativo: true },
+        ...((G.dashboardsPermitidos || []).includes('repasse')
+          ? [{ rot: 'Dashboard do Repasse', href: `/${G.slug}/repasse`, ativo: true }]
+          : []),
         { rot: 'Andamento', href: `/${G.slug}/andamento` },
         { rot: 'Listagem', href: `/${G.slug}/listagem` }
       ]

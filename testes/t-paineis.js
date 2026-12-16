@@ -159,7 +159,11 @@ function kpi(lista, rotulo) {
 
   console.log('\n== COM OS TRÊS MÓDULOS, O SELETOR APARECE ==');
   {
-    const { b, p, erros } = await abrir('repasse.html', { modulos: ['PRE_ANALISE', 'COMERCIAL'] });
+    // O seletor é do painel unificado (?painel=). "Dashboard do Repasse", sem
+    // parâmetro, é o painel do próprio módulo, como cada módulo tem o seu.
+    const { b, p, erros } = await abrir('repasse.html?painel=repasse', {
+      modulos: ['PRE_ANALISE', 'COMERCIAL']
+    });
 
     checa('o seletor de painel aparece', await p.locator('#seletor-painel').isVisible());
     const ordem = await p.$$eval('#seletor-painel-botoes button', bs => bs.map(x => x.textContent.trim()));
@@ -795,7 +799,7 @@ function kpi(lista, rotulo) {
     // Com Pré-análise e Repasse, o seletor tem duas opções e o cartão de
     // conversão para a Venda não pode aparecer: sem o módulo, a1_comerciais
     // não devolve linha e o cartão marcaria 0% numa operação que nem tem a etapa.
-    const { b, p, erros } = await abrir('repasse.html', { modulos: ['PRE_ANALISE'] });
+    const { b, p, erros } = await abrir('repasse.html?painel=repasse', { modulos: ['PRE_ANALISE'] });
     const ordem = await p.$$eval('#seletor-painel-botoes button', bs => bs.map(x => x.textContent.trim()));
     checa(
       'o seletor traz só Pré-análise e Repasse',

@@ -76,7 +76,52 @@ const { abrir, checa, resumo } = require('./comum');
         .evaluate(el => getComputedStyle(el).overflowY)) === 'auto'
     );
     checa('filtro agência', (await p.locator('#f-agencia').count()) === 1);
+    // Lentidão: o Andamento desenhava também a Listagem escondida, inteira.
+    checa(
+      'o Andamento não desenha a Listagem escondida',
+      (await p.locator('#cases-tbody tr').count()) <= 1,
+      String(await p.locator('#cases-tbody tr').count())
+    );
+    // A busca espera a pessoa parar de digitar; depois o quadro filtra.
+    await p.fill('#f-search', 'zzzz-ninguem');
+    checa('a busca não refaz o quadro a cada tecla', (await p.locator('.k-card').count()) === 4);
+    await p.waitForTimeout(400);
+    checa('parou de digitar, o quadro filtra', (await p.locator('.k-card').count()) === 0);
+    await p.fill('#f-search', '');
+    await p.waitForTimeout(400);
+    checa('limpou a busca, os cartões voltam', (await p.locator('.k-card').count()) === 4);
+    // Trocar para a Listagem na mesma tela desenha o que estava pendente.
+    await p.evaluate(() => switchView('listagem'));
+    await p.waitForTimeout(200);
+    checa('ao mostrar a Listagem, ela é desenhada', (await p.locator('#cases-tbody tr').count()) >= 2);
     checa('nenhum XSS', (await p.evaluate(() => window.__XSS || 0)) === 0);
+    falhas += resumo(erros);
+    await b.close();
+  }
+  {
+    // ── DASHBOARD DO REPASSE: dentro do módulo, não na Geral ──
+    const { b, p, erros } = await abrir('repasse.html');
+    console.log('\n== DASHBOARD DO REPASSE ==');
+    await p.waitForTimeout(500);
+    const ativa = await p.evaluate(() =>
+      [...document.querySelectorAll('.sb-mod.ativo')].map(a => a.textContent.trim()).join('|')
+    );
+    checa('a aba acesa é Repasse, não Geral', /Repasse/.test(ativa) && !/Geral/.test(ativa), ativa);
+    const sub = await p.evaluate(() => document.getElementById('sb-casco').textContent);
+    checa(
+      'a sub-barra é a do Repasse',
+      /Dashboard do Repasse/.test(sub) && /Andamento/.test(sub),
+      sub.slice(0, 200)
+    );
+    checa(
+      'mostra o painel do Repasse, sem seletor de outros módulos',
+      (await p.evaluate(() => {
+        const sel = document.getElementById('seletor-painel');
+        const rep = document.getElementById('painel-repasse');
+        return (!sel || sel.style.display === 'none') && !!rep && rep.style.display !== 'none';
+      })) === true
+    );
+    checa('não desenha quadro nem lista escondidos', (await p.locator('.k-card').count()) === 0);
     falhas += resumo(erros);
     await b.close();
   }
