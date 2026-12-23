@@ -108,6 +108,14 @@ const pedidos = p =>
       'cabe no celular, sem rolar para o lado',
       await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
     );
+    // 320 px pega o estouro com qualquer fonte: a CI tem fontes mais largas que a
+    // máquina de quem desenvolve, e um nome de plano comprido vazava só lá.
+    await p.setViewportSize({ width: 320, height: 700 });
+    checa(
+      'nem no celular mais estreito, com nome de plano comprido',
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+    );
+    await p.setViewportSize({ width: 375, height: 760 });
     checa(
       'o selo Kortex não fica cortado pelo botão do WhatsApp',
       await p.evaluate(() => document.getElementById('kortex-selo').getBoundingClientRect().left >= 0)

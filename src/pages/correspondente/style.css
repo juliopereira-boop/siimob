@@ -350,6 +350,10 @@ main h2 {
   padding: 1.15rem 0;
   border-bottom: 1px solid var(--linha);
 }
+.co-plano > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .co-plano h3 {
   font-size: 1.25rem;
 }
@@ -504,7 +508,7 @@ main h2 {
     grid-template-columns: minmax(0, 1fr);
   }
   .co-plano {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .co-usuarios {
     text-align: right;
