@@ -421,6 +421,26 @@ Assinatura mensal de cada cliente no Asaas (Pix, boleto ou cartão, escolhido pe
 
 Provas: `testes/sql/prova-cobranca.sql` (banco próprio com `testes/sql/cobranca-fixture.sql`), `testes/conectores/cobranca.test.mjs`, `testes/conectores/cobranca-metricas.test.mjs` e `testes/t-cobranca-asaas.js`.
 
+## Página do correspondente (`/correspondente`)
+
+Destino dos anúncios para correspondente bancário (`src/pages/correspondente`).
+Não tem o menu do site: a pessoa chama no WhatsApp, pede demonstração ou assina.
+
+- **Origem do anúncio** vem do endereço (`utm_source`, `utm_campaign`,
+  `utm_content`; `gclid` e `fbclid` como reserva) e vai escrita na mensagem do
+  WhatsApp e no pedido em Superadmin › Interessados. Exemplo:
+  `/correspondente?utm_source=meta&utm_content=parados`.
+- **Não há pixel.** A política de privacidade diz que o site não usa rastreamento
+  de terceiros e a CSP recusa script de fora. Pôr pixel da Meta ou tag do Google
+  muda a CSP, a política e exige consentimento antes de carregar.
+- O pedido usa `source = 'landing'`: a RLS de `a1_leads` só aceita `landing` e
+  `contato`.
+- As imagens (`public/images/correspondente`) são telas reais do sistema com
+  clientes fictícios. Mudou o cartão ou o painel do Repasse, refaça as imagens.
+- A garantia de 30 dias é promessa comercial: a devolução é feita à mão no Asaas.
+
+Teste: `testes/t-correspondente.js`.
+
 ## Planos no site (`/planos` → pagamento → `/cadastro`)
 
 Venda automática, sem ninguém do time no meio:

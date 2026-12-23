@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de repasse para correspondente bancário | SIIMOB</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="canonical" href="https://siimob.com/correspondente">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Controle de repasse para correspondente bancário: cada processo na sua etapa, há quantos dias está parado e a previsão de comissão do mês. Importamos a sua planilha com você.">
+<meta property="og:title" content="Qual processo do seu repasse está parado há mais tempo?">
+<meta property="og:description" content="Sistema de repasse para correspondente bancário. Importamos a sua planilha com você.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://siimob.com/correspondente">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/src/modules/site/site.css">
+<link rel="stylesheet" href="/src/pages/correspondente/style.css">
+</head>
+<body>
+<a class="sx-pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="co-topo">
+  <div class="sx-wrap co-topo-in">
+    <a class="sx-marca" id="co-marca" href="/" aria-label="SIIMOB, início"></a>
+    <nav class="co-topo-links" aria-label="Principal">
+      <a class="co-topo-planos" href="#planos">Planos</a>
+      <a href="/login">Entrar</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+  <section class="co-abre">
+    <div class="sx-wrap co-abre-in">
+      <div class="co-abre-txt">
+        <h1>Qual processo do seu repasse está parado há mais tempo?</h1>
+        <p>Se para responder você precisa abrir a planilha e conferir linha por linha, o SIIMOB resolve isso. Cada cliente fica na etapa certa, com a contagem de dias parado e a previsão de comissão do mês.</p>
+        <div class="co-acoes">
+          <a class="sx-btn sx-btn-zap sx-btn-g" data-zap href="#pedir">Chamar no WhatsApp</a>
+          <a class="co-link" href="#planos">Ver planos e preços</a>
+        </div>
+        <p class="co-miudo">Importamos a sua planilha com você. Se não servir em 30 dias, devolvemos a mensalidade.</p>
+      </div>
+
+      <div class="co-demo" id="co-demo" data-modo="planilha">
+        <div class="co-demo-troca" role="group" aria-label="Comparar a planilha com o SIIMOB">
+          <button type="button" data-acao="coModo" data-modo="planilha" aria-pressed="true">Na planilha</button>
+          <button type="button" data-acao="coModo" data-modo="siimob" aria-pressed="false">No SIIMOB</button>
+        </div>
+        <div class="co-folha">
+          <div class="co-cab co-cab-p" aria-hidden="true"><span></span><span>A</span><span>B</span><span>C</span><span>D</span></div>
+          <div class="co-cab co-cab-s" aria-hidden="true"><span>Cliente</span><span>Etapa</span><span>Com quem</span><span>Parado há</span></div>
+          <ul class="co-linhas" id="co-linhas"></ul>
+        </div>
+        <p class="co-demo-pe" id="co-demo-pe" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="co-tela" aria-labelledby="co-tela-t">
+    <div class="sx-wrap">
+      <h2 id="co-tela-t">O dia começa por aqui, não pela planilha</h2>
+      <p class="co-intro">Cada coluna é uma etapa do seu processo, com o nome que você já usa. Quando um cliente anda, o cartão muda de coluna e a contagem de dias recomeça.</p>
+      <figure>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/images/correspondente/quadro-celular.webp" width="540" height="1144">
+          <img src="/images/correspondente/quadro.webp" width="1974" height="858" loading="lazy" alt="Quadro do repasse no SIIMOB, com colunas de documentação, análise de crédito, avaliação do imóvel, conformidade e assinatura. Cada cartão mostra o cliente, o analista, o valor e há quantos dias está na etapa.">
+        </picture>
+        <figcaption>Tela do SIIMOB com clientes fictícios.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="co-perguntas" aria-label="O que o sistema responde">
+    <div class="sx-wrap">
+      <div class="co-perg">
+        <div>
+          <h3>Onde o repasse está travando?</h3>
+          <p>O painel soma os dias parados de cada etapa e aponta a que mais segura processo, com o cliente mais antigo esperando.</p>
+        </div>
+        <img src="/images/correspondente/gargalo.webp" width="580" height="404" loading="lazy" class="co-img-p" alt="Maior gargalo: 4 processos na conformidade, 22 dias parados em média. Mais antigo parado: Leandro, 31 dias.">
+      </div>
+      <div class="co-perg">
+        <div>
+          <h3>Quanto entra de comissão este mês?</h3>
+          <p>Você cadastra a sua regra, em percentual ou valor fixo. O SIIMOB calcula sobre os repasses previstos e concluídos no mês.</p>
+        </div>
+        <picture>
+          <source media="(max-width: 640px)" srcset="/images/correspondente/comissao-celular.webp" width="584" height="208">
+          <img src="/images/correspondente/comissao.webp" width="1164" height="208" loading="lazy" alt="Previsão de repasse no mês: R$ 1.956.960,00. Previsão de comissão no mês: R$ 23.483,52.">
+        </picture>
+      </div>
+      <div class="co-perg">
+        <div>
+          <h3>Com quem está cada cliente?</h3>
+          <p>O cartão mostra analista, imobiliária, documentos e entrevista. O vencimento da avaliação aparece no calendário. Cada pessoa entra com o próprio login, e você decide o que ela pode ver e mudar.</p>
+        </div>
+        <img src="/images/correspondente/cartao.webp" width="486" height="486" loading="lazy" class="co-img-p" alt="Cartão do cliente Leandro Pires na conformidade, com a analista Lívia, a imobiliária e 31 dias na etapa.">
+      </div>
+    </div>
+  </section>
+
+  <section class="co-importa" aria-labelledby="co-importa-t">
+    <div class="sx-wrap co-importa-in">
+      <div>
+        <h2 id="co-importa-t">Você não vai redigitar nada</h2>
+        <p>Fazemos a importação juntos, numa chamada com a sua tela aberta. A planilha é lida no seu computador, então você não precisa mandar dados de cliente por WhatsApp ou e-mail.</p>
+      </div>
+      <ol class="co-passos">
+        <li><b>Escolha o arquivo</b><span>A planilha que você já usa, em .xlsx ou .csv. O SIIMOB reconhece as colunas e você ajusta o que estiver trocado.</span></li>
+        <li><b>Diga o que é cada situação</b><span>“Ag. doc”, “conf.” e “assinar” viram etapas do seu quadro. O que não interessa fica de fora.</span></li>
+        <li><b>Confira e importe</b><span>Você vê o que vai acontecer antes de gravar. Se importar de novo depois, o que já existe não duplica.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="co-planos" id="planos" aria-labelledby="co-planos-t">
+    <div class="sx-wrap">
+      <h2 id="co-planos-t">Planos para correspondente</h2>
+      <p class="co-intro">Valor mensal, sem fidelidade. Pague com Pix, boleto ou cartão.</p>
+      <div class="co-tabela" id="co-tabela" aria-live="polite"><p class="co-carrega">Carregando os planos...</p></div>
+      <div class="co-garantia">
+        <h3>30 dias para decidir</h3>
+        <p>Use com os seus processos. Se em 30 dias o SIIMOB não servir para a sua operação, peça pelo WhatsApp e devolvemos a mensalidade que você pagou.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="co-duvidas" aria-labelledby="co-duvidas-t">
+    <div class="sx-wrap co-duvidas-in">
+      <h2 id="co-duvidas-t">Dúvidas de correspondente</h2>
+      <div>
+        <details><summary>O SIIMOB é da Caixa ou de algum banco?</summary><p>Não. É um sistema independente, sem vínculo com a Caixa ou com outro banco. Ele não acessa o sistema do banco nem substitui o que você envia por lá: organiza a sua fila, a sua equipe e os seus prazos.</p></details>
+        <details><summary>As etapas são iguais para todo mundo?</summary><p>Não. Você cria, renomeia e ordena as etapas do seu jeito, e diz qual é a inicial e quais encerram o processo.</p></details>
+        <details><summary>Meu parceiro vai ver os processos dos outros?</summary><p>Não. O parceiro entra com o próprio login e vê os processos ligados a ele. Você, como gestor, vê tudo.</p></details>
+        <details><summary>E se eu quiser sair depois?</summary><p>Você cancela quando quiser, sem multa. A listagem de processos pode ser baixada em planilha a qualquer momento.</p></details>
+        <details><summary>Quem está por trás do SIIMOB?</summary><p>O sistema foi criado por quem trabalha com repasse imobiliário todos os dias, para resolver a própria planilha.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="co-pedir" id="pedir" aria-labelledby="co-pedir-t">
+    <div class="sx-wrap co-pedir-in">
+      <div class="co-pedir-txt">
+        <h2 id="co-pedir-t">Veja com os seus processos</h2>
+        <p>Em 15 minutos mostramos o quadro, a comissão e como a sua planilha entra. Se preferir não esperar, chame direto no WhatsApp.</p>
+        <a class="sx-btn sx-btn-zap sx-btn-g" data-zap hidden href="#pedir">Chamar no WhatsApp</a>
+      </div>
+      <div class="co-form-caixa">
+        <form id="co-form" novalidate>
+          <div class="sx-campo"><label for="co-nome">Nome</label><input id="co-nome" name="name" autocomplete="name" maxlength="120" required></div>
+          <div class="sx-campo"><label for="co-fone">WhatsApp com DDD</label><input id="co-fone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required data-acao-input="coMascaraFone"></div>
+          <div class="sx-campo"><label for="co-email">E-mail</label><input id="co-email" name="email" type="email" autocomplete="email" maxlength="160" required></div>
+          <div class="sx-campo"><label for="co-volume">Processos por mês</label>
+            <select id="co-volume" name="volume"><option value="">Selecione</option><option>Até 20</option><option>21 a 50</option><option>51 a 150</option><option>Mais de 150</option></select>
+          </div>
+          <input class="sx-hp" tabindex="-1" autocomplete="off" name="website" aria-hidden="true">
+          <p class="co-erro" id="co-erro" role="alert" hidden></p>
+          <button class="sx-btn sx-btn-mar sx-btn-g" type="submit" id="co-enviar">Pedir demonstração</button>
+          <p class="co-nota">Usamos estes dados só para falar com você sobre o SIIMOB. Veja a <a href="/privacidade">política de privacidade</a>.</p>
+        </form>
+        <div class="co-ok" id="co-ok" hidden tabindex="-1">
+          <h3>Pedido recebido</h3>
+          <p>Vamos chamar no WhatsApp que você informou para marcar a demonstração.</p>
+          <a class="sx-btn sx-btn-zap" data-zap hidden href="#pedir">Chamar no WhatsApp agora</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="sx-rodape" id="sx-rodape"></footer>
+<a class="zap co-zap" id="zap" data-zap hidden href="#pedir"><span>Chamar no</span>WhatsApp</a>
+<script type="module" src="/src/pages/correspondente/main.js"></script>
+  <script src="/kortex.js"></script>
+</body>
+</html>

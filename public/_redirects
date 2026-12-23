@@ -27,6 +27,9 @@
 /links                                 /links.html                200
 /contato                               /contato.html              200
 /blog                                  /blog.html                 200
+/correspondente                        /correspondente.html       200
+/planos                                /planos.html               200
+/cadastro                              /cadastro.html             200
 /privacidade                           /privacidade.html          200
 /termos                                /termos.html               200
 /blog/:post                            /blog.html                 200

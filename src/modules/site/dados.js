@@ -73,7 +73,8 @@ export function contarClique(/** @type {string} */ id) {
 /**
  * O formulário de contato grava em a1_leads, a mesma tabela do formulário da LP,
  * que só o superadmin lê (aba Interessados).
- * @param {{name:string, email:string, phone?:string, company?:string, segment?:string, message?:string}} d
+ * @param {{name:string, email:string, phone?:string, company?:string, segment?:string, message?:string,
+ *   volume?:string, source?:'contato'|'landing'}} d
  */
 export async function enviarContato(d) {
   const r = await fetch(`${A1_URL}/rest/v1/a1_leads`, {
@@ -86,7 +87,8 @@ export async function enviarContato(d) {
       company: (d.company || '').trim() || null,
       segment: d.segment || null,
       message: (d.message || '').trim() || null,
-      source: 'contato'
+      ...(d.volume ? { volume: d.volume } : {}),
+      source: d.source || 'contato'
     })
   });
   if (!r.ok) throw new Error('HTTP ' + r.status);
