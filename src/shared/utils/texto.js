@@ -22,3 +22,25 @@ export function esc(s) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+// ─── Cor vinda do banco, para dentro de style="" ─────────────────────────────
+// A cor de etapa, de flag e de situação é texto: quem tem sessão pode gravar o
+// que quiser na coluna. Dentro de style, esc() não basta (url(...) continuaria
+// valendo) e sem nada a aspa fecha o atributo e o resto vira marcação. Só passa
+// o que TEM FORMA de cor (#rgb a #rrggbbaa, ou um nome como "red"); o resto vira
+// a cor padrão. Cor esquisita é detalhe visual; cor que executa script é a
+// sessão de quem abriu o quadro.
+export function cor(v, padrao) {
+  const t = String(v == null ? '' : v).trim();
+  return /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20})$/.test(t) ? t : padrao || '#0E8C7F';
+}
+
+// ─── Arquivo embutido (os anexos antigos, em base64) ─────────────────────────
+// Os documentos antes do Storage moram no próprio processo como data:... e vão
+// para um href. O campo é texto livre: "javascript:" ali executa no clique, e
+// data:text/html abre uma página escrita por quem gravou. Só PDF e imagem
+// passam; qualquer outra coisa devolve vazio, e a tela diz que não abre.
+export function arquivoEmbutido(u) {
+  const s = String(u == null ? '' : u).trim();
+  return /^data:(application\/pdf|image\/(png|jpe?g|webp|gif));base64,[A-Za-z0-9+/=\s]*$/i.test(s) ? s : '';
+}

@@ -25,7 +25,7 @@
        Todo outro modulo do sistema tem as duas vistas; Leads era o unico sem. -->
   <div id="tab-lista" style="display:none">
     <div class="toolbar">
-      <input type="search" id="ll-busca" placeholder="Nome, telefone, e-mail..." data-acao-input="renderLista">
+      <input type="search" id="ll-busca" placeholder="Nome, telefone, e-mail..." data-espera data-acao-input="renderLista">
       <select id="ll-etapa" data-acao-change="renderLista"><option value="">Todas as etapas</option></select>
       <select id="ll-origem" data-acao-change="renderLista"><option value="">Todas as origens</option></select>
       <select id="ll-corretor" data-acao-change="renderLista"><option value="">Todos os corretores</option></select>
@@ -41,7 +41,7 @@
   <div id="tab-funil">
     <div class="toolbar">
       <select id="pipe-sel" class="pipe-sel" data-acao-change="onPipeChange"></select>
-      <input type="search" id="lead-search" placeholder="Buscar lead, telefone..." data-acao-input="renderFunil">
+      <input type="search" id="lead-search" placeholder="Buscar lead, telefone..." data-espera data-acao-input="renderFunil">
       <select id="lead-src-filter" data-acao-change="renderFunil"><option value="">Todas as origens</option></select>
       <div style="flex:1"></div>
       <span id="lead-count" style="font-size:.72rem;color:var(--t3)"></span>

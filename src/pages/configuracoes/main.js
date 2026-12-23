@@ -15,7 +15,8 @@ import {
   metaTodosFormularios,
   pintarSeloDoHub
 } from '../../modules/integracoes/meta.js';
-import { esc } from '../../shared/utils/texto.js';
+import { COLUNAS_IMOBILIARIA, lerParceiros, urlGravarParceiro } from '../../shared/api/parceiros.js';
+import { cor, esc } from '../../shared/utils/texto.js';
 import {
   a1ClearModuleCache,
   a1HasModule,
@@ -411,23 +412,20 @@ async function init() {
     .then(a => a[0] || {})
     .catch(() => ({}));
 
-  // Check Registro module — show nav tab + config section if active
-  fetch(A1.rpc('a1_has_module'), {
-    method: 'POST',
-    headers: A1.headers(),
-    body: JSON.stringify({ p_module_key: 'registro' })
-  })
-    .then(r => r.json())
+  // A licença do Registro acende a aba e a seção dele. Perguntar direto à RPC e
+  // testar `!!ok` acendia também quando o banco respondia um ERRO: o objeto do
+  // erro é "verdadeiro", e quem não comprou o módulo via a aba.
+  a1HasModule('registro')
     .then(ok => {
-      G.hasRegistro = !!ok;
+      const tem = ok === true;
+      G.hasRegistro = tem;
       const _dtReg = document.getElementById('dt-mod-registro');
-      if (_dtReg) _dtReg.style.display = ok ? '' : 'none';
-      if (ok) {
-        const tabEl = document.getElementById('tab-registro-group');
-        if (tabEl) tabEl.style.display = '';
-        const cfgEl = document.getElementById('cfg-section-registro');
-        if (cfgEl) cfgEl.style.display = '';
-      }
+      if (_dtReg) _dtReg.style.display = tem ? '' : 'none';
+      if (!tem) return;
+      const tabEl = document.getElementById('tab-registro-group');
+      if (tabEl) tabEl.style.display = '';
+      const cfgEl = document.getElementById('cfg-section-registro');
+      if (cfgEl) cfgEl.style.display = '';
     })
     .catch(() => {});
 
@@ -1371,7 +1369,7 @@ function renderFlags() {
     ? G.flags
         .map(
           f =>
-            `<div class="tag-item" title="ID: ${esc(f.id)}"><span style="width:8px;height:8px;border-radius:50%;background:${f.color || '#0E8C7F'};display:inline-block"></span>${esc(f.name)} ${idChip(f.id)}<span class="tag-rm" data-acao="removeFlag" data-id="${esc(f.id)}">x</span></div>`
+            `<div class="tag-item" title="ID: ${esc(f.id)}"><span style="width:8px;height:8px;border-radius:50%;background:${cor(f.color)};display:inline-block"></span>${esc(f.name)} ${idChip(f.id)}<span class="tag-rm" data-acao="removeFlag" data-id="${esc(f.id)}">x</span></div>`
         )
         .join('')
     : '<span style="color:var(--t3);font-size:.77rem">Nenhuma flag cadastrada.</span>';
@@ -1421,9 +1419,7 @@ async function removeFlag(id) {
 async function loadPartners() {
   G.partnersLoaded = true;
   await perfisGarantir();
-  G.partners = await fetch(`${A1.rest('a1_partners')}?type=eq.cca&order=name.asc`, { headers: A1.headers() })
-    .then(r => r.json())
-    .catch(() => []);
+  G.partners = await lerParceiros('type=eq.cca&order=name.asc');
   ptFilter();
   refreshCorrLimits();
 }
@@ -1711,9 +1707,9 @@ async function savePartner() {
   btn.textContent = 'Salvando...';
   try {
     if (G.editingPartnerId) {
-      const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.editingPartnerId}`, {
+      const res = await fetch(urlGravarParceiro(G.editingPartnerId), {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(res.status);
@@ -1721,7 +1717,7 @@ async function savePartner() {
       if (idx !== -1) G.partners[idx] = { ...G.partners[idx], ...payload };
       toast('Cadastro atualizado', 'success');
     } else {
-      const [created] = await fetch(A1.rest('a1_partners'), {
+      const [created] = await fetch(urlGravarParceiro(null), {
         method: 'POST',
         headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
@@ -1787,7 +1783,7 @@ function nomeImobiliaria(id) {
 // Mostra um trecho e copia o valor inteiro no clique.
 function idChip(id) {
   if (!id) return '<span style="color:var(--t3)">—</span>';
-  return `<code data-acao="copiarId" data-id="${esc(id)}" title="Clique para copiar: ${id}"
+  return `<code data-acao="copiarId" data-id="${esc(id)}" title="Clique para copiar: ${esc(id)}"
     style="cursor:pointer;font-size:.7rem;background:var(--bg);border:1px solid var(--border);
            border-radius:4px;padding:.1rem .35rem;color:var(--t2)">${esc(String(id).slice(0, 8))}…</code>`;
 }
@@ -1799,11 +1795,7 @@ function copiarId(id) {
 }
 
 async function loadSimples(tipo) {
-  CAD[tipo] = await fetch(`${A1.rest('a1_partners')}?type=eq.${tipo}&order=name.asc`, {
-    headers: A1.headers()
-  })
-    .then(r => r.json())
-    .catch(() => []);
+  CAD[tipo] = await lerParceiros(`type=eq.${tipo}&order=name.asc`);
   if (!Array.isArray(CAD[tipo])) CAD[tipo] = [];
   renderSimples(tipo);
 }
@@ -1875,7 +1867,7 @@ async function saveSimples() {
   btn.disabled = true;
   btn.textContent = 'Salvando...';
   try {
-    const url = SIMPLES_ID ? `${A1.rest('a1_partners')}?id=eq.${SIMPLES_ID}` : A1.rest('a1_partners');
+    const url = urlGravarParceiro(SIMPLES_ID);
     const res = await fetch(url, {
       method: SIMPLES_ID ? 'PATCH' : 'POST',
       headers: A1.returnHeaders(),
@@ -1914,12 +1906,8 @@ async function deleteSimples(tipo, id) {
 // ou pelo corretor altera o mesmo dado — não existem duas verdades.
 async function loadCoordenadores() {
   const [coords, corrs] = await Promise.all([
-    fetch(`${A1.rest('a1_partners')}?type=eq.coordenador&order=name.asc`, { headers: A1.headers() })
-      .then(r => r.json())
-      .catch(() => []),
-    fetch(`${A1.rest('a1_partners')}?type=eq.corretor&order=name.asc`, { headers: A1.headers() })
-      .then(r => r.json())
-      .catch(() => [])
+    lerParceiros('type=eq.coordenador&order=name.asc'),
+    lerParceiros('type=eq.corretor&order=name.asc')
   ]);
   CAD.coordenador = Array.isArray(coords) ? coords : [];
   CORRETORES = Array.isArray(corrs) ? corrs : [];
@@ -2047,7 +2035,7 @@ async function saveCoordenador() {
   btn.textContent = 'Salvando...';
   try {
     let id = COORD_ID;
-    const url = id ? `${A1.rest('a1_partners')}?id=eq.${id}` : A1.rest('a1_partners');
+    const url = urlGravarParceiro(id);
     const res = await fetch(url, {
       method: id ? 'PATCH' : 'POST',
       headers: A1.returnHeaders(),
@@ -2142,17 +2130,11 @@ async function loadCorretores() {
   }
   await perfisGarantir();
   const [corrs, coords, imobs] = await Promise.all([
-    fetch(`${A1.rest('a1_partners')}?type=eq.corretor&order=name.asc`, { headers: A1.headers() })
-      .then(r => r.json())
-      .catch(() => []),
-    fetch(`${A1.rest('a1_partners')}?type=eq.coordenador&order=name.asc`, { headers: A1.headers() })
-      .then(r => r.json())
-      .catch(() => []),
+    lerParceiros('type=eq.corretor&order=name.asc'),
+    lerParceiros('type=eq.coordenador&order=name.asc'),
     // A imobiliária entra aqui e não no boot porque só esta tela precisa dela:
     // uma busca a mais no carregamento de todas as páginas custaria a todo mundo.
-    fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&order=name.asc`, { headers: A1.headers() })
-      .then(r => r.json())
-      .catch(() => [])
+    lerParceiros('type=eq.imobiliaria&order=name.asc', COLUNAS_IMOBILIARIA)
   ]);
   const todos = Array.isArray(corrs) ? corrs : [];
   // Quem veio pelo link entra com approved = false e não aparece aqui: o lugar
@@ -2346,7 +2328,7 @@ function pintarEtapasCorretor() {
   const linha = st => {
     const n = CO_ETAPAS[st.id] || null;
     return `<div style="display:flex;align-items:center;gap:.55rem;padding:.3rem .1rem">
-      <span style="width:9px;height:9px;border-radius:50%;background:${st.color || '#6B827D'};flex-shrink:0"></span>
+      <span style="width:9px;height:9px;border-radius:50%;background:${cor(st.color, '#6B827D')};flex-shrink:0"></span>
       <span style="flex:1;font-size:.8rem;color:${n ? 'var(--t1)' : 'var(--t3)'};font-weight:${n ? '600' : '400'}">${esc(st.name)}</span>
       ${btn(st.id, 'ver', n === 'ver' || n === 'editar', 'Ver')}
       ${btn(st.id, 'editar', n === 'editar', 'Editar')}
@@ -2551,13 +2533,13 @@ async function saveCorretor() {
   try {
     let res;
     if (EDIT_CORRETOR_ID) {
-      res = await fetch(`${A1.rest('a1_partners')}?id=eq.${EDIT_CORRETOR_ID}`, {
+      res = await fetch(urlGravarParceiro(EDIT_CORRETOR_ID), {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
       });
     } else {
-      res = await fetch(A1.rest('a1_partners'), {
+      res = await fetch(urlGravarParceiro(null), {
         method: 'POST',
         headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
@@ -2608,19 +2590,13 @@ function pintarPrecadBadge() {
 
 async function loadPrecad() {
   const [pend, links, imobs] = await Promise.all([
-    fetch(`${A1.rest('a1_partners')}?type=eq.corretor&approved=eq.false&order=created_at.desc`, {
-      headers: A1.headers()
-    })
-      .then(r => r.json())
-      .catch(() => []),
+    lerParceiros('type=eq.corretor&approved=eq.false&order=created_at.desc'),
     fetch(`${A1.rest('a1_precad_links')}?order=created_at.desc`, { headers: A1.headers() })
       .then(r => r.json())
       .catch(() => []),
     G.imobsLoaded
       ? Promise.resolve(G.imobs)
-      : fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&order=name.asc`, { headers: A1.headers() })
-          .then(r => r.json())
-          .catch(() => [])
+      : lerParceiros('type=eq.imobiliaria&order=name.asc', COLUNAS_IMOBILIARIA)
   ]);
   PRECAD_PEND = Array.isArray(pend) ? pend : [];
   PRECAD_LINKS = Array.isArray(links) ? links : [];
@@ -2695,9 +2671,9 @@ async function validarPrecad(id) {
       etapas_permitidas: []
     };
   }
-  const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${id}`, {
+  const res = await fetch(urlGravarParceiro(id), {
     method: 'PATCH',
-    headers: A1.upsertHeaders(),
+    headers: A1.returnHeaders(),
     body: JSON.stringify(corpo)
   });
   if (!res.ok) {
@@ -2772,10 +2748,9 @@ function openPrecadLink() {
     '<option value="">Sem imobiliária</option>' +
     imobs.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('');
   if (!imobs.length && !G.imobsLoaded) {
-    fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&order=name.asc`, { headers: A1.headers() })
-      .then(r => r.json())
+    lerParceiros('type=eq.imobiliaria&order=name.asc', COLUNAS_IMOBILIARIA)
       .then(list => {
-        if (!Array.isArray(list)) return;
+        if (!list.length) return;
         G.imobs = list;
         G.imobsLoaded = true;
         sel.innerHTML =
@@ -2972,9 +2947,11 @@ async function saveGestor() {
   };
   if (pw) body.password_hash = await sha256(pw + '::a1');
   const res = EDIT_GESTOR_ID
-    ? await fetch(`${A1.rest('a1_users')}?id=eq.${EDIT_GESTOR_ID}`, {
+    ? // `select=id` também aqui: a linha inteira tem a coluna da senha, que não é
+      // legível, e pedindo tudo de volta o banco recusava a edição do gestor.
+      await fetch(`${A1.rest('a1_users')}?id=eq.${EDIT_GESTOR_ID}&select=id`, {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(body)
       })
     : await fetch(`${A1.rest('a1_users')}?select=id`, {
@@ -3306,8 +3283,8 @@ function renderEmprList() {
       <td style="font-weight:600">${esc(d.name)}</td>
       <td>${esc(d.regional || '—')}</td>
       <td style="font-size:.78rem">${d.cidade || d.estado ? esc([d.cidade, d.estado].filter(Boolean).join(' / ')) : '<span style="color:var(--t3)">—</span>'}</td>
-      <td><span class="pt-type" style="background:#e0f2fe;color:#0284c7">${d.tipo || 'blocos'}</span></td>
-      <td style="font-family:'DM Mono',monospace;font-size:.73rem">${d.unit_count || 0} unidades</td>
+      <td><span class="pt-type" style="background:#e0f2fe;color:#0284c7">${esc(d.tipo || 'blocos')}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:.73rem">${Number(d.unit_count) || 0} unidades</td>
       <td>${idChip(d.id)}</td>
       <td style="display:flex;gap:.35rem">
         <button class="pt-act" data-acao="editEmpreendimento" data-id="${esc(d.id)}">Editar</button>
@@ -3683,11 +3660,7 @@ async function deleteEmpreendimento(id, name) {
 
 async function loadImobs() {
   G.imobsLoaded = true;
-  G.imobs = await fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&order=name.asc`, {
-    headers: A1.headers()
-  })
-    .then(r => r.json())
-    .catch(() => []);
+  G.imobs = await lerParceiros('type=eq.imobiliaria&order=name.asc', COLUNAS_IMOBILIARIA);
   imobFilter();
 }
 
@@ -3789,9 +3762,9 @@ async function saveImob() {
   btn.textContent = 'Salvando...';
   try {
     if (G.editingImobId) {
-      const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.editingImobId}`, {
+      const res = await fetch(urlGravarParceiro(G.editingImobId), {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(res.status);
@@ -3799,7 +3772,7 @@ async function saveImob() {
       if (idx !== -1) G.imobs[idx] = { ...G.imobs[idx], ...payload };
       toast('Imobiliária atualizada', 'success');
     } else {
-      const res = await fetch(A1.rest('a1_partners'), {
+      const res = await fetch(urlGravarParceiro(null), {
         method: 'POST',
         headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
@@ -3834,11 +3807,7 @@ async function deleteImob(id, name) {
 async function loadAnalistas() {
   G.analistasLoaded = true;
   await perfisGarantir();
-  G.analistas = await fetch(`${A1.rest('a1_partners')}?type=eq.analista&order=name.asc`, {
-    headers: A1.headers()
-  })
-    .then(r => r.json())
-    .catch(() => []);
+  G.analistas = await lerParceiros('type=eq.analista&order=name.asc');
   analistaFilter();
 }
 
@@ -4048,9 +4017,9 @@ async function saveAnalista() {
   btn.textContent = 'Salvando...';
   try {
     if (G.editingAnalistaId) {
-      const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.editingAnalistaId}`, {
+      const res = await fetch(urlGravarParceiro(G.editingAnalistaId), {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error();
@@ -4058,7 +4027,7 @@ async function saveAnalista() {
       if (idx !== -1) G.analistas[idx] = { ...G.analistas[idx], ...payload };
       toast('Analista atualizado', 'success');
     } else {
-      const res = await fetch(A1.rest('a1_partners'), {
+      const res = await fetch(urlGravarParceiro(null), {
         method: 'POST',
         headers: A1.returnHeaders(),
         body: JSON.stringify(payload)

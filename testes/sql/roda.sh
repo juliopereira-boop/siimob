@@ -195,6 +195,36 @@ done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-financeiro-fase2.sql
 
+# Revisão geral de segurança (23/12): andaime com as políticas abertas que havia
+# em produção, a migração duas vezes e a prova.
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 -f testes/sql/revisao-fixture.sql
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-23_revisao_seguranca.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-revisao-seguranca.sql
+
+# Filas e limites (23/12). Precisa da ELIA e dos planos do site neste banco. A prova desfaz tudo.
+for f in database/migrations/2026-11-22_elia.sql \
+         database/migrations/2026-11-22_elia_acoes_conversa.sql \
+         database/migrations/2026-12-16_planos_site.sql \
+         database/migrations/2026-12-23_filas_e_limites.sql \
+         database/migrations/2026-12-23_filas_e_limites.sql; do
+  echo "carregando $f"
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 -f "$f"
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-filas-e-limites.sql
+
+# Senha do parceiro fora da API (roda DEPOIS da tela nova, por isso é outro arquivo).
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-23_senha_do_parceiro_fora_da_api.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-senha-parceiro.sql
+
 # Excluir cliente (superadmin), tudo ou nada. Por último no banco principal:
 # apaga THE CRED inteira e confere que o outro cliente ficou igual.
 for i in 1 2; do

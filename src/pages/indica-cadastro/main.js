@@ -167,8 +167,12 @@ $('form').addEventListener('submit', async e => {
         setTimeout(() => (location.href = `/indica?t=${d.token}`), 1600);
         return;
       }
+      if (d && d.error === 'ja_indicada') return semLink();
       throw new Error(ERROS[d && d.error] || 'Não consegui enviar agora.');
     }
+    // CPF já cadastrado com outro e-mail e telefone: o banco registra a indicação e
+    // não devolve o link, porque ele abre o painel e o Pix de quem é o dono do CPF.
+    if (!d.token) return semLink();
     const link = `${location.origin}/indica?t=${d.token}`;
     try {
       localStorage.setItem('indica_token', d.token);
@@ -176,9 +180,7 @@ $('form').addEventListener('submit', async e => {
     $('ok-nome').textContent = d.nome || nome;
     $('ok-link').value = link;
     $('ir-painel').href = link;
-    $('v-form').classList.add('oculto');
-    $('v-ok').classList.remove('oculto');
-    scrollTo({ top: 0, behavior: 'smooth' });
+    mostrarOk(true);
   } catch (err) {
     erroGeral(
       String(err.message).startsWith('HTTP')
@@ -190,6 +192,19 @@ $('form').addEventListener('submit', async e => {
     b.textContent = 'Enviar indicação';
   }
 });
+
+// Sem token não há link: antes ele sairia ".../indica?t=undefined".
+function semLink() {
+  mostrarOk(false);
+}
+function mostrarOk(/** @type {boolean} */ comLink) {
+  $('ok-titulo').textContent = comLink ? 'Indicação recebida' : 'Indicação registrada';
+  $('ok-sem-link').classList.toggle('oculto', comLink);
+  ['ok-com-link', 'ok-caixa', 'ir-painel'].forEach(id => $(id).classList.toggle('oculto', !comLink));
+  $('v-form').classList.add('oculto');
+  $('v-ok').classList.remove('oculto');
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 function copiar() {
   navigator.clipboard.writeText($('ok-link').value).then(

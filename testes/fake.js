@@ -12,6 +12,10 @@ const _prazo = d => {
 };
 const XSS = `<img src=x onerror="window.__XSS=(window.__XSS||0)+1">`;
 const ASPA = `Aspa" onfocus="window.__XSS=(window.__XSS||0)+1" x="`;
+// Campo de texto que a tela põe FORA do texto: a cor vai para style="", o anexo
+// antigo vai para href="". Quem grava nessas colunas é qualquer sessão válida.
+const COR_HOSTIL = '#12B981"><img src=x onerror="window.__XSS=(window.__XSS||0)+1">';
+const HREF_HOSTIL = 'javascript:window.__XSS=(window.__XSS||0)+1';
 
 const D = {
   tenants: [
@@ -39,7 +43,7 @@ const D = {
     {
       id: 's2',
       name: 'Análise',
-      color: '#12B981',
+      color: COR_HOSTIL,
       group_key: 'Centro',
       is_initial: false,
       is_final: false,
@@ -141,7 +145,21 @@ const D = {
       broker_name: 'Sem Equipe',
       created_at: '2026-07-05T10:00:00Z',
       stage_entered_at: '2026-08-17T10:00:00Z',
-      payload: { regional: 'Centro' }
+      attachment_pdf: HREF_HOSTIL,
+      attachment_name: 'anexo.pdf',
+      legacy_docs: [
+        { id: 'ld4', name: 'antigo.pdf', data: HREF_HOSTIL },
+        { id: 'ld5', name: 'pagina.html', data: 'data:text/html;base64,PHNjcmlwdD4=' }
+      ],
+      // O payload é jsonb: o que a tela trata como "status" ou "valor" aceita
+      // qualquer texto.
+      payload: {
+        regional: 'Centro',
+        flag_id: 'fl1',
+        entrevista_status: XSS,
+        itbi_status: XSS,
+        proposta: { valor: ASPA, data: '2026-08-01' }
+      }
     }
   ],
   developments: [
@@ -906,7 +924,7 @@ const D = {
       created_at: '2026-08-02T10:00:00Z'
     }
   ],
-  stage_flags: [{ id: 'fl1', tenant_id: 't1', name: 'Urgente', color: '#dc2626' }],
+  stage_flags: [{ id: 'fl1', tenant_id: 't1', name: 'Urgente', color: COR_HOSTIL }],
   // s1 = muitos processos recentes; s2 = poucos, mas parados há muito tempo
   extras: (() => {
     const out = [];
@@ -1393,10 +1411,76 @@ function usarManutencao(estado) {
       : { ativa: false, mensagem: null, ate: null, ...estado };
 }
 
-function responder(url, metodo, corpo0) {
+// A recusa do Postgres quando a política da tabela não aceita a linha.
+const RLS = t => ({
+  __status: 401,
+  corpo: { code: '42501', message: `new row violates row-level security policy for table "${t}"` }
+});
+// Tabelas em que o tenant_id não tem valor padrão: sem ele a linha é recusada.
+// O falso aceitava tudo, e por isso ninguém viu que o Repasse e o CRM NUNCA
+// gravaram histórico, nem o batimento a presença: a tela ignora a resposta.
+const EXIGE_TENANT = ['a1_events', 'a1_stage_history', 'a1_presence'];
+// Tabelas com a coluna da senha. Ler a linha inteira (sem select=, com * ou
+// pedindo a coluna) é recusado, e pedir a linha gravada de volta é a mesma
+// leitura. Quem manda a chave de serviço (superadmin) não passa por aqui.
+const COM_SENHA = ['a1_partners', 'a1_users'];
+const lePassword = qs => {
+  const sel = decodeURIComponent((qs.match(/[?&]select=([^&]*)/) || [])[1] || '*');
+  return /(^|,)(\*|password_hash)(,|$)/.test(sel);
+};
+function recusado(p, qs, metodo, corpo0, cab) {
+  if (!p.startsWith('/rest/v1/') || p.includes('/rpc/')) return null;
+  const t = p.slice('/rest/v1/'.length);
+  if (metodo === 'POST' && EXIGE_TENANT.includes(t)) {
+    let c = null;
+    try {
+      c = JSON.parse(corpo0 || 'null');
+    } catch {}
+    const linhas = Array.isArray(c) ? c : [c];
+    if (linhas.some(l => !l || !l.tenant_id)) return RLS(t);
+  }
+  if (COM_SENHA.includes(t)) {
+    const devolve = /return=representation/.test((cab && cab.prefer) || '');
+    if ((metodo === 'GET' || devolve) && lePassword(qs))
+      return { __status: 401, corpo: { code: '42501', message: `permission denied for table ${t}` } };
+  }
+  return null;
+}
+
+// Quem recebe a resposta e não entende {__status} (teste com rota própria) deve
+// passar a usar cumprir(), que faz as duas coisas.
+function cumprir(r, d) {
+  const outro = d && typeof d === 'object' && !Array.isArray(d) && d.__status;
+  return r.fulfill({
+    status: outro ? d.__status : 200,
+    contentType: 'application/json',
+    headers: { 'content-range': '0-1/2' },
+    body: JSON.stringify(outro ? d.corpo : d)
+  });
+}
+
+function responder(url, metodo, corpo0, cab) {
   const u = new URL(url);
   const p = u.pathname;
   const qs = u.search;
+  const nao = recusado(p, qs, metodo, corpo0, cab);
+  if (nao) return nao;
+  // Tudo numa pergunta só. A resposta sai das MESMAS regras das duas funções
+  // avulsas, logo abaixo: é o que o banco faz.
+  if (p.includes('/rpc/a1_acessos_tela')) {
+    const c = JSON.parse(corpo0 || '{}');
+    const modulos = {},
+      perms = {};
+    for (const k of c.p_modulos || [])
+      modulos[k] = responder(
+        url.replace('a1_acessos_tela', 'a1_has_module'),
+        'POST',
+        JSON.stringify({ p_module_key: k })
+      );
+    for (const k of c.p_perms || [])
+      perms[k] = responder(url.replace('a1_acessos_tela', 'a1_perm'), 'POST', JSON.stringify({ p_key: k }));
+    return { modulos, perms };
+  }
   if (p.includes('/rpc/a1_has_module')) {
     let chave = '';
     try {
@@ -1834,6 +1918,9 @@ module.exports = {
   DISP,
   SITE,
   responder,
+  cumprir,
+  COR_HOSTIL,
+  HREF_HOSTIL,
   usarExtras,
   liberarModulos,
   XSS,

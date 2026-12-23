@@ -18,7 +18,9 @@
 // Aqui não há navegador: a função é lida do arquivo de verdade, e a
 // decodificação do atributo é refeita à mão, como o navegador a faz. Copiar a
 // função para o teste provaria a cópia.
-const { checa, resumo } = require('./comum');
+const { abrir, checa, resumo } = require('./comum');
+const fs = require('fs');
+const path = require('path');
 
 const { lerFonte, lerPagina } = require('./fonte');
 const lerArq = f => (/^[\w-]+\.html$/.test(f) ? lerPagina(f) : lerFonte(f));
@@ -140,5 +142,97 @@ const TELAS_COM_ESC = [
     checa(`${tela}: e não redefine esc()`, !/^(function\s+esc\b|(const|let|var)\s+esc\s*=)/m.test(js));
   }
 
-  process.exit(resumo([]) ? 1 : 0);
+  // ── Cor e endereço: o esc() não resolve ───────────────────────────────────
+  console.log('\n== COR DO BANCO DENTRO DE style ==');
+  const { comoScript, RAIZ } = require('./fonte');
+  const { COR_HOSTIL, HREF_HOSTIL } = require('./fake');
+  const T = new Function(comoScript(lerFonte(ESCAPE)) + '\n;return { cor, arquivoEmbutido };')();
+  checa(
+    'cor de verdade passa',
+    ['#fff', '#12B981', '#12b98122', 'red'].every(c => T.cor(c) === c)
+  );
+  checa(
+    'o resto vira a cor padrão',
+    [COR_HOSTIL, 'red;background:url(//x)', 'url(//x)', '#12B981"', '', null, 7].every(
+      c => T.cor(c, '#6B827D') === '#6B827D'
+    )
+  );
+  // Toda cor que entra num style sai de cor(). Um ${s.color} solto é o defeito.
+  const telas = ['pages', 'modules', 'shared'].flatMap(function ler(d) {
+    return fs.readdirSync(path.join(RAIZ, 'src', d), { withFileTypes: true }).flatMap(e => {
+      const r = d + '/' + e.name;
+      return e.isDirectory() ? ler(r) : r.endsWith('.js') ? ['src/' + r] : [];
+    });
+  });
+  const solta =
+    /(?:style="[^"`]*|(?:background|color|border[\w-]*):[^"`;$]*)\$\{\s*(?!cor\()[\w?.\s&|()]*\.color\b/;
+  checa('o conferidor enxerga a cor solta', solta.test('`<i style="background:${s.color}">`'));
+  const comCorSolta = telas.flatMap(f =>
+    lerFonte(f)
+      .split('\n')
+      .filter(l => solta.test(l))
+      .map(l => f + ': ' + l.trim().slice(0, 120))
+  );
+  checa(
+    'nenhuma cor do banco entra solta num style',
+    comCorSolta.length === 0,
+    '\n    ' + comCorSolta.join('\n    ')
+  );
+
+  console.log('\n== ANEXO ANTIGO NO href ==');
+  const pdf = 'data:application/pdf;base64,JVBERi0=';
+  checa(
+    'PDF e imagem abrem',
+    T.arquivoEmbutido(pdf) === pdf && !!T.arquivoEmbutido('data:image/png;base64,iVBO')
+  );
+  checa(
+    'página, svg, javascript: e aspa não',
+    [
+      HREF_HOSTIL,
+      'data:text/html;base64,PHNj',
+      'data:image/svg+xml;base64,PHN2',
+      pdf + '" onclick="x',
+      '',
+      null
+    ].every(u => T.arquivoEmbutido(u) === '')
+  );
+
+  // ── Na tela, com a carga plantada no banco e SEM a CSP por trás ───────────
+  // A política de segurança também seguraria; aqui se prova que o escape basta.
+  console.log('\n== AS TELAS COM O DADO HOSTIL, SEM A CSP ==');
+  const erros = [];
+  for (const pag of [
+    'repasse.html',
+    'andamento.html',
+    'listagem.html',
+    'crm.html',
+    'registro.html',
+    'workflow.html',
+    'configuracoes.html'
+  ]) {
+    const t = await abrir(pag, { semCsp: true, modulos: ['crm'] });
+    if (pag === 'andamento.html') {
+      const c = await t.p.evaluate(() => {
+        const el = document.querySelector(
+          '.k-card[data-id="c4"] [data-acao="openCard"], .k-card[data-id="c4"]'
+        );
+        if (el) el.click();
+        return !!el;
+      });
+      checa('o processo com a carga está no quadro', c);
+      await t.p.waitForTimeout(1200);
+      const perigosos = await t.p.$$eval('a[href]', l =>
+        l
+          .map(a => a.getAttribute('href'))
+          .filter(h => /^\s*(javascript|data:(?!application\/pdf|image\/(png|jpe?g|webp|gif)))/i.test(h))
+      );
+      checa('nenhum link javascript: nem página embutida', perigosos.length === 0, perigosos.join());
+    }
+    await t.p.waitForTimeout(400);
+    checa(`${pag}: nada executou`, (await t.p.evaluate(() => window.__XSS)) === 0);
+    erros.push(...t.erros.map(e => pag + ': ' + e));
+    await t.b.close();
+  }
+
+  process.exit(resumo(erros) ? 1 : 0);
 })();

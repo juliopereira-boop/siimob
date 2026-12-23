@@ -13,29 +13,44 @@ const SEGURO = /^(https?:\/\/|\/(?!\/)|mailto:)/i;
 
 /** Marcação dentro de uma linha. Recebe texto JÁ escapado. */
 function emLinha(/** @type {string} */ t) {
-  const codigos = /** @type {string[]} */ ([]);
+  // O que já virou marcação sai do texto e volta no fim: senão o passo seguinte
+  // reinterpreta o que o anterior escreveu. Uma imagem cujo texto alternativo
+  // tinha [x](https://...) recebia um <a> DENTRO do atributo alt, e as aspas do
+  // link fechavam o atributo: dava para plantar um onerror no blog.
+  const prontos = /** @type {string[]} */ ([]);
+  const guardar = (/** @type {string} */ h) => {
+    prontos.push(h);
+    return `\uE000${prontos.length - 1}\uE000`;
+  };
+  // Quem escreve o post não pode forjar o marcador.
+  t = t.replace(/\uE000/g, '');
   // Código primeiro: o que está entre crases não é interpretado.
-  t = t.replace(/`([^`]+)`/g, (_, c) => {
-    codigos.push(`<code>${c}</code>`);
-    return `\uE000${codigos.length - 1}\uE000`;
-  });
+  t = t.replace(/`([^`]+)`/g, (_, c) => guardar(`<code>${c}</code>`));
   t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => {
     const u = url.replace(/&amp;/g, '&');
     return SEGURO.test(u) && !/^mailto:/i.test(u)
-      ? `<img src="${esc(u)}" alt="${alt}" loading="lazy" decoding="async">`
+      ? guardar(`<img src="${esc(u)}" alt="${semMarcador(alt)}" loading="lazy" decoding="async">`)
       : m;
   });
   t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, url) => {
     const u = url.replace(/&amp;/g, '&');
     if (!SEGURO.test(u)) return txt;
     const fora = /^https?:\/\//i.test(u);
-    return `<a href="${esc(u)}"${fora ? ' target="_blank" rel="noopener noreferrer"' : ''}>${txt}</a>`;
+    // Só a abertura sai do caminho: o texto do link ainda pode ter negrito.
+    return `${guardar(`<a href="${esc(u)}"${fora ? ' target="_blank" rel="noopener noreferrer"' : ''}>`)}${txt}</a>`;
   });
   t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   t = t.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
   t = t.replace(/(^|\W)_([^_\s][^_]*)_(?=\W|$)/g, '$1<em>$2</em>');
-  return t.replace(/\uE000(\d+)\uE000/g, (_, i) => codigos[Number(i)]);
+  // De trás para frente: um pedaço guardado pode conter outro guardado antes.
+  let sai = t;
+  for (let i = prontos.length - 1; i >= 0; i--) sai = sai.split(`\uE000${i}\uE000`).join(prontos[i]);
+  return sai;
 }
+
+// Dentro de atributo não cabe marcação: o código entre crases do texto
+// alternativo some do alt em vez de virar <code> ali dentro.
+const semMarcador = (/** @type {string} */ s) => s.replace(/\uE000\d+\uE000/g, '');
 
 /** Converte o texto do post em HTML seguro. */
 export function markdown(/** @type {string} */ fonte) {

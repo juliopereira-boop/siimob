@@ -274,6 +274,36 @@ function servidor(est) {
   await b.close();
   todos.push(...erros);
 
+  // O Google devolve o código no #, e só a sessão de quem começou o completa.
+  console.log('\n== Volta do Google ==');
+  for (const recusa of [null, 'O pedido expirou. Conecte de novo.']) {
+    const ida = { chamadas: [] };
+    const base = servidor(ida);
+    const g = await abrir('thecred/configuracoes/elia#google_code=cod-1&google_state=est-1', {
+      antes: (url, metodo, corpo) => {
+        const r = base(url, metodo, corpo);
+        if (!r || !/googleComplete/.test(corpo || '')) return r;
+        return recusa ? { __status: 400, corpo: { error: recusa } } : { ok: true };
+      },
+      modulos: ['crm', 'ATENDIMENTO']
+    });
+    const completou = ida.chamadas.filter(c => c.action === 'googleComplete');
+    checa(
+      'completa uma vez, com o código e o estado',
+      completou.length === 1 && completou[0].code === 'cod-1' && completou[0].state === 'est-1',
+      JSON.stringify(completou)
+    );
+    checa('o código sai do endereço', !/google_code|cod-1/.test(g.p.url()), g.p.url());
+    const status = await g.p.textContent('[data-el-status]');
+    checa(
+      recusa ? 'o erro da função aparece na tela' : 'e avisa que conectou',
+      status.includes(recusa || 'Google Agenda conectado.'),
+      status
+    );
+    todos.push(...g.erros.filter(e => !(recusa && /400/.test(e))));
+    await g.b.close();
+  }
+
   process.exit(resumo(todos) ? 1 : 0);
 })().catch(e => {
   console.error(e);

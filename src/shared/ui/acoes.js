@@ -11,6 +11,10 @@
 //
 //   acoes({ abrirCaso: el => abrirCaso(el.dataset.id) });
 //
+// Campo de busca leva também `data-espera`: a ação só roda quando a pessoa para
+// de digitar (180 ms). Sem isso, cada letra redesenhava o quadro inteiro, e com
+// três mil leads a digitação travava mais de meio segundo por tecla.
+//
 // Os argumentos vão em atributos data-* do próprio elemento, escapados com
 // esc(): o valor chega à função exatamente como foi escrito, sem passar por um
 // parser de JavaScript (o que antes exigia escJs dentro do onclick).
@@ -61,9 +65,24 @@ function atributo(tipo) {
   return tipo === 'click' ? 'data-acao' : 'data-acao-' + tipo;
 }
 
+// Menos que o intervalo entre duas teclas de quem digita sem pressa, mais que o de
+// quem digita rápido: o redesenho acontece uma vez, no fim.
+const ESPERA_MS = 180;
+/** @type {WeakMap<HTMLElement, any>} */
+const esperando = new WeakMap();
+
 function rodar(el, nome, ev) {
   const acao = registro.get(nome);
   if (!acao) throw new Error(`Ação "${nome}" sem registro (${ev.type})`);
+  if (ev.type === 'input' && el.hasAttribute('data-espera')) {
+    clearTimeout(esperando.get(el));
+    // O campo pode ter saído da página enquanto esperava (trocou de vista).
+    esperando.set(
+      el,
+      setTimeout(() => el.isConnected && acao(el, ev), ESPERA_MS)
+    );
+    return;
+  }
   acao(el, ev);
 }
 

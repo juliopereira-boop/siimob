@@ -16,6 +16,17 @@ export async function hashPassword(plain) {
     .join('');
 }
 
+// As recusas de login, iguais para gestor e parceiro. Uma tabela só: a do parceiro
+// já ficou para trás uma vez, e a tela mostrava 'invalid_credentials' cru.
+const RECUSAS_LOGIN = {
+  tenant_not_found: 'Empresa não encontrada.',
+  tenant_suspended: 'Conta suspensa. Contate o suporte.',
+  tenant_cancelled: 'Conta cancelada.',
+  invalid_credentials: 'CPF ou senha incorretos.',
+  // Dez erros em 15 minutos: o banco para de conferir a senha, certa ou errada.
+  muitas_tentativas: 'Muitas tentativas. Aguarde 15 minutos ou peça ao gestor para redefinir a senha.'
+};
+
 // Login: returns session object or throws
 export async function a1Login(slug, cpf, password) {
   a1ClearModuleCache();
@@ -40,19 +51,13 @@ export async function a1Login(slug, cpf, password) {
         `Limite de ${data.limit || ''} acesso(s) simultâneo(s) atingido. Aguarde alguém sair e tente novamente.`
       );
     }
-    const msgs = {
-      tenant_not_found: 'Empresa não encontrada.',
-      tenant_suspended: 'Conta suspensa. Contate o suporte.',
-      tenant_cancelled: 'Conta cancelada.',
-      invalid_credentials: 'CPF ou senha incorretos.'
-    };
     if (data.error === 'em_manutencao') throw new Error(a1MsgManutencao(data));
     // Suspensa pela cobrança? Quem acertar a senha vê como pagar.
     if (data.error === 'tenant_suspended') {
       const cob = await a1CobrancaBloqueio(slug, cpf, password);
       if (cob) throw erroDeCobranca(cob);
     }
-    throw new Error(msgs[data.error] || data.error);
+    throw new Error(RECUSAS_LOGIN[data.error] || data.error);
   }
 
   localStorage.setItem('a1_token', data.token);
@@ -107,19 +112,11 @@ export async function a1PartnerLogin(slug, cpf, password) {
       );
     }
     if (data.error === 'em_manutencao') throw new Error(a1MsgManutencao(data));
-    // Parceiro recebe os mesmos nomes de erro do gestor. Sem tradução, a tela
-    // mostrava 'invalid_credentials' cru para quem só errou a senha.
-    const msgsP = {
-      tenant_not_found: 'Empresa não encontrada.',
-      tenant_suspended: 'Conta suspensa. Contate o suporte.',
-      tenant_cancelled: 'Conta cancelada.',
-      invalid_credentials: 'CPF ou senha incorretos.'
-    };
     if (data.error === 'tenant_suspended') {
       const cob = await a1CobrancaBloqueio(slug, cpf, password);
       if (cob) throw erroDeCobranca(cob);
     }
-    throw new Error(msgsP[data.error] || data.error);
+    throw new Error(RECUSAS_LOGIN[data.error] || data.error);
   }
 
   localStorage.setItem('a1_token', data.token);
@@ -294,6 +291,7 @@ export const _a1ModMemo = {};
 export const _A1_MOD_PREFIX = 'a1_mod2_';
 export function a1ClearModuleCache() {
   for (const k in _a1ModMemo) delete _a1ModMemo[k];
+  acessosMemo = null;
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const key = sessionStorage.key(i);
@@ -304,15 +302,126 @@ export function a1ClearModuleCache() {
   } catch {}
 }
 
-// Verifica se o tenant possui um módulo (RPC a1_has_module).
+// ═══ Módulos e permissões, numa pergunta só ═════════════════════════════════
+//
+// POR QUE ISTO EXISTE
+// Abrir uma tela fazia uma pergunta ao banco por módulo (nove) e outra por
+// painel (seis), em ondas que esperavam uma pela outra; no Dashboard do Repasse
+// eram 27 das 47 requisições. Com o servidor longe, cada onda custa ~130 ms de
+// viagem antes de qualquer dado. a1_acessos_tela responde tudo de uma vez, com
+// as MESMAS funções (a1_has_module e a1_perm) que respondiam uma a uma.
+//
+// A regra "não consegui perguntar" continua inteira: valor que não veio como
+// true ou false é null, null não é guardado, e quem lê decide o que fazer.
+//
+// Banco sem a função (404: o SQL ainda não rodou) cai no caminho de antes.
+export const A1_ACESSOS_MODULOS = [
+  'crm',
+  'PRE_ANALISE',
+  'DISPOSICAO',
+  'COMERCIAL',
+  'repasse',
+  'registro',
+  'LOCACAO',
+  'financeiro',
+  'ATENDIMENTO'
+];
+export const A1_ACESSOS_PERMS = [
+  'ver_dashboard_lead',
+  'ver_dashboard_pre_analise',
+  'ver_dashboard_venda',
+  'ver_dashboard_disposicao',
+  'ver_dashboard_repasse',
+  'ver_dashboard_registro'
+];
+// Um minuto: navegar entre telas não pergunta de novo, e módulo ligado (ou
+// revogado) no superadmin aparece logo. O cache antigo guardava o "sim" até a
+// aba fechar e perguntava o "não" em toda página.
+export const A1_ACESSOS_VALE = 60_000;
+const ACESSOS_GUARDA = _A1_MOD_PREFIX + 'acessos';
+/** @type {{chave: string, em: number, pedido: Promise<any>}|null} */
+let acessosMemo = null;
+
+/** Só o que é booleano de verdade; o resto não foi respondido. */
+function soBooleanos(o) {
+  const r = {};
+  if (o && typeof o === 'object') for (const k in o) if (o[k] === true || o[k] === false) r[k] = o[k];
+  return r;
+}
+function acessosGuardados(chave) {
+  try {
+    const g = JSON.parse(sessionStorage.getItem(ACESSOS_GUARDA) || 'null');
+    const idade = g ? Date.now() - g.em : -1;
+    if (g && g.chave === chave && idade >= 0 && idade < A1_ACESSOS_VALE) return g;
+  } catch {}
+  return null;
+}
+async function perguntarAcessos(chave) {
+  try {
+    const res = await fetch(A1.rpc('a1_acessos_tela'), {
+      method: 'POST',
+      headers: A1.headers(),
+      body: JSON.stringify({ p_modulos: A1_ACESSOS_MODULOS, p_perms: A1_ACESSOS_PERMS })
+    });
+    if (res.status === 404) return { semFuncao: true };
+    if (!res.ok) return null;
+    const j = await res.json();
+    if (!j || typeof j !== 'object' || !j.modulos || !j.perms) return { semFuncao: true };
+    const r = { chave, em: Date.now(), modulos: soBooleanos(j.modulos), perms: soBooleanos(j.perms) };
+    // Resposta incompleta não é guardada: o que faltou precisa ser perguntado
+    // de novo na próxima tela, e não virar "não" por um minuto.
+    if (
+      A1_ACESSOS_MODULOS.every(k => k in r.modulos) &&
+      A1_ACESSOS_PERMS.every(k => k in r.perms) &&
+      A1.token === chave
+    ) {
+      try {
+        sessionStorage.setItem(ACESSOS_GUARDA, JSON.stringify(r));
+      } catch {}
+    }
+    return r;
+  } catch {
+    return null; // rede fora: não perguntei
+  }
+}
+
+/**
+ * {modulos, perms}; {semFuncao:true} quando o banco ainda não tem a função; null
+ * quando não deu para perguntar. Quem chama junto recebe a mesma resposta, sem
+ * outra ida ao banco; pergunta que falhou não fica na memória.
+ */
+export function a1Acessos() {
+  const chave = A1.token || '';
+  if (acessosMemo && acessosMemo.chave === chave) return acessosMemo.pedido;
+  const g = acessosGuardados(chave);
+  const pedido = g ? Promise.resolve(g) : perguntarAcessos(chave);
+  const meu = { chave, em: Date.now(), pedido };
+  acessosMemo = meu;
+  pedido.then(r => {
+    if (!r && acessosMemo === meu) acessosMemo = null;
+  });
+  return pedido;
+}
+
+// Verifica se o tenant possui um módulo.
 // Retorna true | false | null — null = o servidor NÃO respondeu (rede/instabilidade).
 // Distinguir "o servidor disse que não" de "não consegui perguntar" é essencial:
 // tratar os dois como false trancava o cliente fora do sistema por uma falha
-// passageira. Só resultado POSITIVO é persistido; negativo fica só em memória
-// (revalidado no próximo carregamento, que é barato).
+// passageira. Só resultado POSITIVO é persistido no caminho antigo; negativo
+// fica só em memória (revalidado no próximo carregamento, que é barato).
 export async function a1HasModule(moduleKey) {
   const ck = `${A1.slug || ''}:${moduleKey}`;
   if (ck in _a1ModMemo) return _a1ModMemo[ck];
+  if (A1_ACESSOS_MODULOS.includes(moduleKey)) {
+    const a = await a1Acessos();
+    if (!a) return null;
+    if (!a.semFuncao) {
+      const v = a.modulos[moduleKey];
+      if (v !== true && v !== false) return null;
+      _a1ModMemo[ck] = v;
+      return v;
+    }
+  }
   try {
     if (sessionStorage.getItem(_A1_MOD_PREFIX + ck) === '1') {
       _a1ModMemo[ck] = true;
@@ -409,21 +518,11 @@ export async function a1TouchSession() {
       body: JSON.stringify({})
     });
     if (!res.ok) return true;
-    if ((await res.json()) === false) return false;
-
-    // A sessao de suporte e criada exclusivamente pelo Superadmin com service
-    // role e recebe origem='suporte' no banco. Ela pode entrar para recuperar
-    // dados sem reativar o cliente; a autorizacao real continua no banco.
-    try {
-      if (sessionStorage.getItem('a1_sa_mode')) return true;
-    } catch {}
-
-    // Compatibilidade imediata enquanto a migration de suspensao ainda nao foi
-    // aplicada: a tabela de tenants ja e consultavel pela propria sessao. Assim
-    // uma aba recarregada nao continua desenhando o sistema so porque a versao
-    // antiga de a1_touch_session ainda devolve TRUE para tenant suspenso.
-    const status = await a1TenantStatusAtual();
-    return status !== 'suspended' && status !== 'cancelled';
+    // O banco responde pela sessão E pela conta: a1_touch_session devolve false
+    // também para cliente suspenso ou cancelado (2026-09-19_suspensao_conta_imediata),
+    // e poupa a sessão de suporte. A segunda pergunta que havia aqui, sobre o
+    // status do cliente, custava uma ida a mais por batida, em toda aba aberta.
+    return (await res.json()) !== false;
   } catch {
     return true;
   }
@@ -485,6 +584,9 @@ export async function a1Heartbeat(moduleName) {
       method: 'POST',
       headers: A1.upsertHeaders(),
       body: JSON.stringify({
+        // Sem tenant_id o RLS recusa a linha (401), e a tela nunca via: nenhuma
+        // presença era gravada pelo batimento.
+        tenant_id: user.tenant_id,
         user_key: `${user.tenant_id}::${user.id}`,
         name: user.name,
         role: user.role,
@@ -599,34 +701,46 @@ export function a1VigiarManutencao() {
   return setInterval(a1ConferirManutencao, 50_000);
 }
 
-// Sessão expirada (7 dias) = toda tentativa de heartbeat falha por RLS. Sem este
-// limite, o setInterval martelava o banco a cada 50s PARA SEMPRE em qualquer aba
-// esquecida aberta com sessão vencida — carga contínua e crescente, sem retorno
-// nenhum. Após 3 falhas seguidas (~2.5min), para de tentar.
+// O batimento. A cada ciclo confirma a sessão no banco (é ela que segura a vaga
+// de acesso simultâneo e que descobre o login em outro aparelho); com a aba à
+// vista, também confere a manutenção e registra a presença ("quem está online").
+//
+// ABA ESCONDIDA SÓ TOCA A SESSÃO. Presença e manutenção não servem a quem não
+// está olhando, e uma pessoa com seis abas esquecidas gastava 24 idas ao banco
+// por ciclo. Ao voltar para a aba, a conferência roda na hora.
+//
+// O batimento inteiro parava depois de três presenças recusadas, para uma aba
+// com sessão vencida não martelar o banco para sempre. Como a presença era
+// SEMPRE recusada (faltava o tenant_id), ele parava em dois minutos e meio para
+// todo mundo, e com ele a conferência da sessão. Hoje quem encerra o ciclo é a
+// resposta do banco sobre a sessão; três recusas desligam só a presença.
 export function a1StartHeartbeat(moduleName) {
   let fails = 0,
-    id = null;
+    id = null,
+    encerrada = false;
   const bater = async () => {
+    if (encerrada) return;
+    const aVista = !document.hidden;
     // A chave geral do superadmin. Vai junto do heartbeat porque a batida já
     // existe: quem está dentro descobre a manutenção em até um ciclo (~50s),
     // sem um segundo temporizador só para isso.
-    a1ConferirManutencao();
+    if (aVista) a1ConferirManutencao();
 
     // Se outra pessoa entrou com este mesmo login, o servidor já encerrou esta
     // sessão: quem estava logado cai aqui, em até um ciclo (~50s).
     if (!(await a1TouchSession())) {
+      encerrada = true;
       if (id) clearInterval(id);
       a1SessionEnded(await a1MotivoSessaoEncerrada());
       return;
     }
-    const ok = await a1Heartbeat(moduleName);
-    if (ok) {
-      fails = 0;
-      return;
-    }
-    if (++fails >= 3 && id) clearInterval(id);
+    if (!aVista || fails >= 3) return;
+    fails = (await a1Heartbeat(moduleName)) ? 0 : fails + 1;
   };
   id = setInterval(bater, 50_000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !encerrada) a1ConferirManutencao();
+  });
   bater();
   return id;
 }
@@ -643,7 +757,10 @@ export async function a1CreateUser({ name, cpf, password, role = 'user', email =
 
   const password_hash = await hashPassword(password);
 
-  const res = await fetch(A1.rest('a1_users'), {
+  // `select=` explícito: com return=representation o PostgREST devolve a linha
+  // inteira, e a coluna da senha não é legível por ninguém. Sem ele, o banco
+  // recusava a criação toda.
+  const res = await fetch(`${A1.rest('a1_users')}?select=id,name,cpf,email,role,is_active,created_at`, {
     method: 'POST',
     headers: A1.returnHeaders(),
     body: JSON.stringify({

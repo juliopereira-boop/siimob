@@ -17,7 +17,7 @@
 // cliente, licença e dependência entre módulos) e está provada em
 // testes/sql/prova-seguranca.sql. Aqui se prova a conversa com a pessoa.
 const { chromium } = require('playwright');
-const { responder, liberarModulos, XSS } = require('./fake');
+const { cumprir, responder, liberarModulos, XSS } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -144,11 +144,11 @@ async function abrir({
 
     let d;
     try {
-      d = responder(u, r.request().method(), r.request().postData());
+      d = responder(u, r.request().method(), r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    return responde(200, d);
+    return cumprir(r, d);
   });
   await p.goto(BASE + '/configuracoes.html', { waitUntil: 'load' });
   await p.waitForTimeout(1700);

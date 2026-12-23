@@ -16,7 +16,11 @@ const headers = () => ({ apikey: key, Authorization: `Bearer ${key}`, 'Content-T
 
 async function db(path: string, init: RequestInit = {}) {
   if (!base || !key) throw new Error('not configured');
-  const r = await fetch(`${base}/rest/v1/${path}`, { ...init, headers: { ...headers(), ...init.headers } });
+  const r = await fetch(`${base}/rest/v1/${path}`, {
+    ...init,
+    headers: { ...headers(), ...init.headers },
+    signal: AbortSignal.timeout(12000)
+  });
   if (!r.ok) throw new Error(`database error ${r.status}`);
   const t = await r.text();
   return t ? JSON.parse(t) : null;
@@ -208,7 +212,8 @@ Deno.serve(
           'Content-Type': 'application/json',
           'x-session-token': token
         },
-        body: JSON.stringify({ p_atendimento: atendimento })
+        body: JSON.stringify({ p_atendimento: atendimento }),
+        signal: AbortSignal.timeout(12000)
       });
       const b = await r.json().catch(() => null);
       if (!r.ok) throw new Error(String(b?.message || 'sem_permissao').slice(0, 60));

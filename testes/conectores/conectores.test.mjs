@@ -73,6 +73,7 @@ function montar(over = {}) {
       st.ia = { ...(st.ia || { chave: null, modelo: 'gpt-4o-mini' }), teste_ok: ok };
     },
     openaiModelos: async chave => {
+      if (over.openaiModelos) return over.openaiModelos();
       if (chave.includes('ruim')) throw new Error('chave_recusada');
       return [
         'gpt-4o-mini',
@@ -346,4 +347,19 @@ test('arquivo usa a mesma permissão do texto e registra o envio sem guardar bas
     'resposta',
     'evolution'
   ]);
+});
+
+test('chave da plataforma: só os modelos da lista, ao salvar, ao mostrar e ao testar', async () => {
+  const lista = async () => ['gpt-5-pro', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4o-mini'];
+  const { h, st } = montar({ chavePlataforma: 'sk-plataforma', openaiModelos: lista });
+  const r = await (await h(req('ia_salvar', { modelo: 'gpt-5-pro' }))).json();
+  assert.equal(st.ia.modelo, 'gpt-4.1-mini', 'o modelo caro sairia na conta do SIIMOB');
+  assert.equal(r.ia.modelo, 'gpt-4.1-mini');
+  st.ia = { chave: null, modelo: 'gpt-5-pro' }; // salvo antes desta regra
+  assert.equal((await (await h(req('status'))).json()).ia.modelo, 'gpt-4.1-mini');
+  assert.deepEqual((await (await h(req('ia_testar'))).json()).modelos, ['gpt-4.1-mini', 'gpt-4o-mini']);
+  // com a própria chave, a empresa escolhe
+  await h(req('ia_salvar', { chave: 'sk-proj-' + 'b'.repeat(30), modelo: 'gpt-5-pro' }));
+  assert.equal(st.ia.modelo, 'gpt-5-pro');
+  assert.equal((await (await h(req('ia_testar'))).json()).modelos.length, 4);
 });

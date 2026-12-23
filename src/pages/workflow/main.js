@@ -1,5 +1,5 @@
 import { A1 } from '../../shared/api/config.js';
-import { esc } from '../../shared/utils/texto.js';
+import { cor, esc } from '../../shared/utils/texto.js';
 import { a1RequireAuth, a1StartHeartbeat, a1VigiarManutencao } from '../../shared/auth/auth.js';
 import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
@@ -568,7 +568,7 @@ function render() {
     ].join('');
 
     el.innerHTML = `
-      <div class="node-top-bar" style="background:${s.color || '#6366f1'}"></div>
+      <div class="node-top-bar" style="background:${cor(s.color, '#6366f1')}"></div>
       <div class="node-header">
         <div class="node-name">${esc(s.name)}</div>
         <div class="node-meta">Ordem: ${s.position} · ${cnt} card${cnt !== 1 ? 's' : ''}</div>
@@ -577,8 +577,8 @@ function render() {
       <div class="node-foot">
         <button class="node-btn" data-acao="openEdit" data-stage-id="${esc(s.id)}">✏ Editar</button>
       </div>
-      <div class="port port-l" data-id="${s.id}" data-side="left"  style="color:${s.color || '#6366f1'}" title="Destino da conexão"></div>
-      <div class="port port-r" data-id="${s.id}" data-side="right" style="color:${s.color || '#6366f1'}" title="Clique para iniciar conexão"></div>`;
+      <div class="port port-l" data-id="${s.id}" data-side="left"  style="color:${cor(s.color, '#6366f1')}" title="Destino da conexão"></div>
+      <div class="port port-r" data-id="${s.id}" data-side="right" style="color:${cor(s.color, '#6366f1')}" title="Clique para iniciar conexão"></div>`;
 
     // Drag on header
     el.querySelector('.node-header').addEventListener('mousedown', e => startDrag(e, s.id));

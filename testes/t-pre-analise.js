@@ -17,7 +17,7 @@
 // defeito como certo. Aqui a projeção é imitada, então pedir a coluna errada
 // reprova.
 const { chromium } = require('playwright');
-const { responder, liberarModulos, D } = require('./fake');
+const { cumprir, responder, liberarModulos, D } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -113,11 +113,11 @@ async function abrir(opc = {}) {
     }
     let d;
     try {
-      d = responder(u, r.request().method(), r.request().postData());
+      d = responder(u, r.request().method(), r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    responde(200, d);
+    return cumprir(r, d);
   });
   await p.goto(BASE + '/pre-analise.html', { waitUntil: 'load' });
   await p.waitForTimeout(1700);

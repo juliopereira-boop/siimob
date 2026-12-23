@@ -17,7 +17,7 @@ export default [
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
-      globals: { ...globals.browser, pdfjsLib: 'readonly' }
+      globals: { ...globals.browser }
     },
     rules: {
       'no-undef': 'error',

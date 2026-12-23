@@ -20,7 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { responder, liberarModulos } = require('./fake');
+const { cumprir, responder, liberarModulos } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 const RAIZ = path.join(__dirname, '..');
@@ -64,16 +64,11 @@ async function abrirConfig({ modulos = [] } = {}) {
     pedidos.push(r.request().method() + ' ' + r.request().url());
     let d;
     try {
-      d = responder(r.request().url(), r.request().method(), r.request().postData());
+      d = responder(r.request().url(), r.request().method(), r.request().postData(), r.request().headers());
     } catch (e) {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   await p.goto(BASE + '/configuracoes.html', { waitUntil: 'load' });
   await p.waitForTimeout(1600);
@@ -362,16 +357,11 @@ const gravado = (p, re) =>
     await p.route(/supabase\.co/, r => {
       let d;
       try {
-        d = responder(r.request().url(), r.request().method(), r.request().postData());
+        d = responder(r.request().url(), r.request().method(), r.request().postData(), r.request().headers());
       } catch (e) {
         d = [];
       }
-      r.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'content-range': '0-1/2' },
-        body: JSON.stringify(d)
-      });
+      cumprir(r, d);
     });
     await p.goto(BASE + '/configuracoes.html', { waitUntil: 'load' });
     await p.waitForTimeout(1600);

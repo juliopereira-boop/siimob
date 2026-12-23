@@ -166,6 +166,18 @@ async function buscar(p, txt) {
 
   console.log('\n== ?abrir= ABRE O PROCESSO ==');
   {
+    // A Geral, a agenda e os avisos mandavam ?caso= e ?lead=, que tela nenhuma
+    // lê: o clique abria o quadro, e a pessoa procurava o processo de novo.
+    // A Pré-análise fica de fora: lá ?lead= é outra coisa (o lead de origem).
+    const { lerFonte } = require('./fonte');
+    const mortos = ['src/shared/ui/modulo-shell.js', 'src/pages/geral/main.js'].flatMap(f =>
+      (lerFonte(f).match(/\/(andamento|repasse|listagem|registro|crm)\?(caso|lead|id)=/g) || []).map(
+        x => f + x
+      )
+    );
+    checa('nenhum link usa um parâmetro que a tela não lê', mortos.length === 0, mortos.join());
+  }
+  {
     const { b, p, erros } = await abrir('andamento.html?abrir=c2');
     await p.waitForTimeout(800);
     checa(

@@ -1,6 +1,7 @@
 import { A1 } from '../../shared/api/config.js';
 // LGPD: dado pessoal fosco até o mouse chegar (esta tela não usa o casco).
 import '../../shared/ui/lgpd.js';
+import { lerParceiros, urlGravarParceiro } from '../../shared/api/parceiros.js';
 import { esc } from '../../shared/utils/texto.js';
 import {
   a1CreateUser,
@@ -72,9 +73,7 @@ async function loadUsers() {
 }
 
 async function loadPartners() {
-  const partners = await fetch(`${A1.rest('a1_partners')}?order=created_at.asc`, {
-    headers: A1.headers()
-  }).then(r => r.json());
+  const partners = await lerParceiros('order=created_at.asc');
 
   document.getElementById('partners-tbody').innerHTML = partners.length
     ? partners
@@ -138,7 +137,7 @@ async function createPartner() {
   btn.disabled = true;
   const hash = await hashPassword(document.getElementById('p-pw').value);
 
-  const res = await fetch(A1.rest('a1_partners'), {
+  const res = await fetch(urlGravarParceiro(null, 'id'), {
     method: 'POST',
     headers: A1.returnHeaders(),
     body: JSON.stringify({
@@ -175,22 +174,33 @@ async function toggleUser(id, current) {
   loadUsers();
 }
 
+// A recusa do banco vem com o motivo (nome repetido, por exemplo). Sem conferir, a
+// tela dizia "aprovado" para um cadastro que continuava pendente.
+async function recusaDoBanco(res) {
+  if (res && res.ok) return false;
+  const e = res ? await res.json().catch(() => ({})) : {};
+  toast(e.message || 'Não foi possível salvar.', 'error');
+  return true;
+}
+
 async function approvePartner(id) {
-  await fetch(`${A1.rest('a1_partners')}?id=eq.${id}`, {
+  const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${id}`, {
     method: 'PATCH',
     headers: A1.headers(),
     body: JSON.stringify({ approved: true })
-  });
+  }).catch(() => null);
+  if (await recusaDoBanco(res)) return;
   toast('Parceiro aprovado.', 'success');
   loadPartners();
 }
 
 async function togglePartner(id, current) {
-  await fetch(`${A1.rest('a1_partners')}?id=eq.${id}`, {
+  const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${id}`, {
     method: 'PATCH',
     headers: A1.headers(),
     body: JSON.stringify({ is_active: !current })
-  });
+  }).catch(() => null);
+  if (await recusaDoBanco(res)) return;
   loadPartners();
 }
 

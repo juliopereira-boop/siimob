@@ -10,7 +10,7 @@
 // A única exceção é o despachante: o Registro é o único módulo dele, e passar
 // pela Geral seria uma parada a mais para chegar no mesmo lugar.
 const { chromium } = require('playwright');
-const { responder, liberarModulos } = require('./fake');
+const { cumprir, responder, liberarModulos } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -57,16 +57,11 @@ async function entrar(usuario, modulos) {
     }
     let d;
     try {
-      d = responder(url, r.request().method(), r.request().postData());
+      d = responder(url, r.request().method(), r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   await p.goto(BASE + '/thecred/login', { waitUntil: 'load' });
   await p.waitForTimeout(900);

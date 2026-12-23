@@ -180,13 +180,15 @@ export async function carregar() {
   ] = await Promise.all([
     ler('a1_lc_pessoas', 'nome.asc,id.asc'),
     ler('a1_lc_imoveis', 'criado_em.desc,id.desc'),
-    ler('a1_lc_imovel_donos', 'imovel_id.asc'),
+    // Estas duas não têm coluna `id`: a ordem composta mantém a leitura no salto
+    // por deslocamento, sem o desempate por id que elas não aceitam.
+    ler('a1_lc_imovel_donos', 'imovel_id.asc,pessoa_id.asc'),
     ler('a1_lc_contratos', 'criado_em.desc,id.desc'),
     ler('a1_lc_cobrancas', 'vencimento.desc,id.desc'),
     ler('a1_lc_repasses', 'criado_em.desc,id.desc'),
     ler('a1_lc_lancamentos', 'criado_em.desc,id.desc'),
     ler('a1_lc_aditivos', 'criado_em.desc,id.desc'),
-    ler('a1_lc_modelos', 'tipo.asc'),
+    ler('a1_lc_modelos', 'tipo.asc,atualizado_em.asc'),
     ler('a1_lc_vistorias', 'data.desc,id.desc'),
     // índices são poucos e públicos: os meses mais recentes de cada um bastam
     A1.buscarTudo(`${A1.rest('a1_lc_indices')}?select=indice,mes,valor&order=mes.desc&limit=80`, {

@@ -21,7 +21,7 @@
 import { A1 } from '../api/config.js';
 // LGPD: dado pessoal fosco até o mouse chegar, em toda tela que usa o casco.
 import './lgpd.js';
-import { a1HasModule, a1Logout } from '../auth/auth.js';
+import { a1Acessos, a1HasModule, a1Logout } from '../auth/auth.js';
 import { expor, exporVariavel } from '../utils/expor.js';
 import { acoes } from './acoes.js';
 
@@ -475,6 +475,40 @@ export async function a1ModulosDoCliente() {
 // e a tela ficava incoerente.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Uma permissão de painel, para usuário interno. A resposta vem de a1Acessos()
+// (a mesma pergunta que trouxe os módulos). Num banco sem a função nova, volta à
+// pergunta individual. Nos dois casos há novas tentativas: uma oscilação não
+// pode tirar a aba Geral. A resposta fica na memória da página, porque o
+// Dashboard do Repasse pergunta três vezes (a guarda, o casco e o seletor).
+const permissoesDePainel = new Map();
+async function a1PermissaoDePainel(chavePermissao) {
+  const memo = (A1.token || '') + ':' + chavePermissao;
+  if (permissoesDePainel.has(memo)) return permissoesDePainel.get(memo);
+  for (const espera of [0, 250, 650]) {
+    if (espera) await a1Esperar(espera);
+    let resultado = null;
+    const a = await a1Acessos();
+    if (a && !a.semFuncao) resultado = a.perms[chavePermissao];
+    else if (a) {
+      try {
+        const r = await fetch(A1.rpc('a1_perm'), {
+          method: 'POST',
+          headers: A1.headers(),
+          body: JSON.stringify({ p_chave: chavePermissao })
+        });
+        if (r.ok) resultado = await r.json();
+      } catch {
+        // tenta novamente
+      }
+    }
+    if (resultado === true || resultado === false) {
+      permissoesDePainel.set(memo, resultado);
+      return resultado;
+    }
+  }
+  return false;
+}
+
 export async function a1DashboardsDoCliente(modulosJaConsultados) {
   const chaves = Object.keys(A1_DASHBOARD_PERMISSOES);
 
@@ -508,64 +542,12 @@ export async function a1DashboardsDoCliente(modulosJaConsultados) {
     Usuários internos:
     além do módulo existir, precisa ter
     a permissão de dashboard correspondente.
+    Módulo que não existe nem pergunta a permissão.
   */
-
   const permissoes = await Promise.all(
-    chaves.map(async modulo => {
-      /*
-            Se o módulo foi confirmado como não disponível,
-            não precisa consultar permissão.
-          */
-      if (licencas[modulo] !== true) {
-        return false;
-      }
-
-      const chavePermissao = A1_DASHBOARD_PERMISSOES[modulo];
-
-      /*
-            Também damos pequenas tentativas para a permissão,
-            evitando retirar a aba Geral por uma oscilação.
-          */
-      const esperas = [0, 250, 650];
-
-      for (let tentativa = 0; tentativa < esperas.length; tentativa++) {
-        if (esperas[tentativa]) {
-          await a1Esperar(esperas[tentativa]);
-        }
-
-        try {
-          const r = await fetch(
-            A1.rpc('a1_perm'),
-
-            {
-              method: 'POST',
-              headers: A1.headers(),
-              body: JSON.stringify({
-                p_chave: chavePermissao
-              })
-            }
-          );
-
-          if (!r.ok) {
-            continue;
-          }
-
-          const resultado = await r.json();
-
-          if (resultado === true) {
-            return true;
-          }
-
-          if (resultado === false) {
-            return false;
-          }
-        } catch {
-          // tenta novamente
-        }
-      }
-
-      return false;
-    })
+    chaves.map(modulo =>
+      licencas[modulo] === true ? a1PermissaoDePainel(A1_DASHBOARD_PERMISSOES[modulo]) : false
+    )
   );
 
   return Object.fromEntries(chaves.map((modulo, i) => [modulo, permissoes[i] === true]));
@@ -2502,7 +2484,7 @@ export async function a1AgendaDesenhar() {
               <a
                 class="sb-item"
                 data-tom="${tipoReal === 'entrevista' ? 'info' : 'atento'}"
-                href="/${a1Esc(A1.slug || '')}/andamento?caso=${encodeURIComponent(i.id)}"
+                href="/${a1Esc(A1.slug || '')}/andamento?abrir=${encodeURIComponent(i.id)}"
               >
 
                 <span
@@ -2746,7 +2728,7 @@ export async function a1AvisosCarregar() {
               titulo: c.client_name || 'Sem nome',
               sub: 'Avaliação · ' + (c.stage_name || ''),
               quando: dias < 0 ? `venceu há ${-dias}d` : dias === 0 ? 'vence hoje' : `em ${dias}d`,
-              href: `/${A1.slug}/andamento?caso=${encodeURIComponent(c.id)}`
+              href: `/${A1.slug}/andamento?abrir=${encodeURIComponent(c.id)}`
             };
           })
         )
@@ -2766,7 +2748,7 @@ export async function a1AvisosCarregar() {
             titulo: c.client_name || 'Sem nome',
             sub: 'Entrevista hoje' + (c.stage_name ? ' · ' + c.stage_name : ''),
             quando: String(c.agendamento_data || '').slice(11, 16),
-            href: `/${A1.slug}/andamento?caso=${encodeURIComponent(c.id)}`
+            href: `/${A1.slug}/andamento?abrir=${encodeURIComponent(c.id)}`
           }))
         )
     );
@@ -2788,7 +2770,7 @@ export async function a1AvisosCarregar() {
             titulo: c.client_name || 'Sem nome',
             sub: 'Lead novo' + (c.stage_name ? ' · ' + c.stage_name : ''),
             quando: 'novo',
-            href: `/${A1.slug}/crm?lead=${encodeURIComponent(c.id)}`
+            href: `/${A1.slug}/crm?abrir=${encodeURIComponent(c.id)}`
           }))
         )
     );

@@ -1,5 +1,5 @@
 import { A1 } from '../../shared/api/config.js';
-import { esc } from '../../shared/utils/texto.js';
+import { cor, esc } from '../../shared/utils/texto.js';
 import { hojeISO } from '../../shared/utils/datas.js';
 import { a1RequireAuth, a1RequireModule, a1StartHeartbeat } from '../../shared/auth/auth.js';
 import { a1AtorHistorico, a1MontarShell } from '../../shared/ui/modulo-shell.js';
@@ -7,6 +7,7 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { emLotes } from '../../shared/ui/quadro-em-lotes.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -105,6 +106,8 @@ async function init() {
     return;
   }
   G.slug = A1.slug;
+  // Licença conferida: a leitura já sai, enquanto o cabeçalho é montado.
+  const _dados = buscarDados();
 
   // O cabeçalho é montado por src/shared/ui/modulo-shell.js: marca, busca, abas de módulo
   // e a sub-barra desta tela. Seis telas tinham a sua cópia da mesma barra, com
@@ -132,14 +135,11 @@ async function init() {
   // ficava na frente durante toda a carga: o mesmo "flash" do Repasse.
   document.getElementById(VISTA === 'lista' ? 'tab-lista' : 'tab-kanban').style.display = '';
 
-  await loadData();
+  await loadData(_dados);
   // Os filtros pertencem à carga, não à aba: quem entra direto no quadro ou na
   // listagem tem de encontrá-los prontos.
   popularFiltros();
-  if (!avisarLeitura()) {
-    renderKanban();
-    renderList();
-  }
+  if (!avisarLeitura()) desenharVistas();
   const tabDash = document.getElementById('tab-dashboard');
   if (tabDash) tabDash.style.display = 'none';
   document.getElementById('tab-kanban').style.display = VISTA === 'kanban' ? '' : 'none';
@@ -156,12 +156,12 @@ async function init() {
   // mudou de fato, e com a rolagem devolvida ao lugar.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    if (Date.now() - carregadoEm < VOLTA_RECENTE_MS) return;
     const antes = A1.impressaoTela(G.cases, G.stages);
     loadData().then(() => {
       if (A1.impressaoTela(G.cases, G.stages) === antes) return;
       const rol = A1.fotoRolagem();
-      renderKanban();
-      renderList();
+      desenharVistas();
       A1.voltarRolagem(rol);
     });
   });
@@ -212,9 +212,9 @@ function camposDeVinculo(c, prefixo) {
 }
 
 // ─── Data ──────────────────────────────────────────────────────────────────────
-async function loadData() {
+function buscarDados() {
   const h = { headers: A1.headers() };
-  const [stages, cases, emps, ccas, anas] = await Promise.all([
+  return Promise.all([
     fetch(`${A1.rest('a1_stages')}?module_key=eq.registro&order=position.asc`, h)
       .then(r => r.json())
       .catch(() => []),
@@ -242,6 +242,16 @@ async function loadData() {
       .then(r => r.json())
       .catch(() => [])
   ]);
+}
+// Quem alterna entre duas abas do navegador voltava para cá várias vezes por
+// minuto, e cada volta relia a carteira inteira. Dado de menos de 30 s serve.
+const VOLTA_RECENTE_MS = 30_000;
+let carregadoEm = 0;
+
+async function loadData(dados = buscarDados()) {
+  const [stages, cases, emps, ccas, anas] = await dados;
+  // Leitura recusada não conta: a próxima volta tenta de novo.
+  if (!cases || !cases.erro) carregadoEm = Date.now();
   G.stages = Array.isArray(stages) ? stages : [];
   // buscarTudo devolve {linhas, total, completo, erro}. O `erro` continua sendo
   // a diferenca entre "nao ha processo" e "a consulta foi recusada" — que e a
@@ -544,7 +554,7 @@ function renderFunil(stageData, total) {
         const pctTot = total ? Math.round((item.count / total) * 100) : 0;
         const isGarg = !item.stage.is_final && item === nonFinalData[gargaloIdx];
         return `<div class="funil-row2">
-      <div class="funil2-name" style="color:${color}">${esc(item.stage.name)}</div>
+      <div class="funil2-name" style="color:${cor(color)}">${esc(item.stage.name)}</div>
       <div class="funil2-bar-wrap"><div class="funil2-bar" style="width:${pct}%;background:${cor(color)}"></div></div>
       <div class="funil2-count">${item.count}</div>
       <div class="funil2-pct">${pctTot}%</div>
@@ -583,6 +593,20 @@ function renderDistList(elId, items, color) {
       .join('') || '<div style="color:var(--t3);font-size:.75rem">Sem dados.</div>';
 }
 
+// Só a vista que está na tela. Quadro, lista e painel eram redesenhados os três a
+// cada gravação, e dois deles estavam escondidos. Quem troca de vista passa por
+// switchTab, que desenha a nova.
+function desenharVistas() {
+  const aVista = id => {
+    const n = document.getElementById(id);
+    return !!n && n.style.display !== 'none';
+  };
+  if (aVista('tab-kanban')) renderKanban();
+  if (aVista('tab-lista')) renderList();
+  if (aVista('tab-dashboard')) renderDashboard();
+  else popularFiltros(); // o cadastro novo aparece no filtro mesmo sem o painel
+}
+
 // ─── Kanban ──────────────────────────────────────────────────────────────────────
 function renderKanban() {
   const board = document.getElementById('rg-kanban');
@@ -614,7 +638,7 @@ function renderKanban() {
       </div>
       <div class="k-col-body" id="col-${stage.id}" data-acao-dragover="onDragOver" data-acao-drop="onDrop" data-stage-id="${esc(stage.id)}">
         ${
-          stageCases.map(c => renderCard(c, color, now)).join('') ||
+          emLotes('registro:' + stage.id, stageCases, c => renderCard(c, color, now)) ||
           '<div style="color:var(--t3);font-size:.75rem;text-align:center;padding:.75rem">Vazio</div>'
         }
       </div>
@@ -704,7 +728,8 @@ async function updateStage(c, stageId, stageName) {
     headers: A1.headers(),
     body: JSON.stringify({ stage_id: stageId, stage_name: stageName, stage_entered_at: c.stage_entered_at })
   });
-  await fetch(A1.rest('a1_events'), {
+  // A etapa já mudou: a tela não espera a linha do histórico.
+  fetch(A1.rest('a1_events'), {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
@@ -714,7 +739,7 @@ async function updateStage(c, stageId, stageName) {
       description: `${prev} → ${stageName}`,
       actor_name: G.user?.name
     })
-  });
+  }).catch(() => {});
   toast('Etapa atualizada.', 'success');
 }
 
@@ -760,7 +785,7 @@ function renderList() {
             ${esc(c.stage_name || '—')}</span></td>
           <td>${esc(p.banco_name || '—')}</td>
           <td>${esc(p.cartorio_name || '—')}</td>
-          <td><span class="stage-pill ${itbiCls}">${itbi}</span></td>
+          <td><span class="stage-pill ${itbiCls}">${esc(itbi)}</span></td>
           <td class="tbl-mono">${p.itbi_valor ? 'R$' + fmtMoney(p.itbi_valor) : '—'}</td>
           <td class="tbl-mono">${esc(p.num_prenotacao || '—')}</td>
           <td class="tbl-mono">${esc(p.num_matricula || '—')}</td>
@@ -899,9 +924,7 @@ async function saveCase() {
   Object.assign(c, body);
   toast('Salvo.', 'success');
   closeModal('modal-det-bg');
-  renderKanban();
-  renderList();
-  renderDashboard();
+  desenharVistas();
 }
 
 async function changeStage() {
@@ -942,9 +965,7 @@ async function archiveCase() {
   });
   G.cases = G.cases.filter(c => c.id !== G.activeCase.id);
   closeModal('modal-det-bg');
-  renderKanban();
-  renderList();
-  renderDashboard();
+  desenharVistas();
   toast('Arquivado.', 'success');
 }
 
@@ -1065,9 +1086,7 @@ async function createCase() {
 
   G.cases.unshift(card);
   closeModal('modal-new-bg');
-  renderKanban();
-  renderList();
-  renderDashboard();
+  desenharVistas();
   toast('Processo criado.', 'success');
   openCase(card.id);
 }
@@ -1079,7 +1098,7 @@ function renderConfigStages() {
       .map(
         s => `
     <div style="display:flex;align-items:center;gap:.65rem;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:.55rem .875rem">
-      <div style="width:10px;height:10px;border-radius:50%;background:${s.color || '#ccc'};flex-shrink:0"></div>
+      <div style="width:10px;height:10px;border-radius:50%;background:${cor(s.color, '#cccccc')};flex-shrink:0"></div>
       <div style="flex:1;font-size:.8rem;font-weight:600">${esc(s.name)}</div>
       <div style="font-size:.68rem;color:var(--t3)">#${s.position}</div>
       ${s.is_initial ? '<span style="background:#E0E7FF;color:#3730A3;font-size:.62rem;font-weight:700;padding:.1rem .4rem;border-radius:3px">INICIAL</span>' : ''}
@@ -1125,17 +1144,6 @@ async function saveStage() {
   toast('Etapa adicionada.', 'success');
 }
 
-// Cor de etapa entra em atributo style, e vem do banco: é o gestor quem digita
-// no editor de workflow. esc() não serve aqui — dentro de style, `expression`,
-// `url(...)` e o fecha-aspas continuam valendo. Só passa o que TEM FORMA de cor;
-// qualquer outra coisa vira a cor padrão. Cor esquisita é um detalhe visual;
-// cor que executa script é o cartão do vizinho aberto no navegador de quem
-// abriu o quadro.
-function cor(v, padrao) {
-  const t = String(v == null ? '' : v).trim();
-  return /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20})$/.test(t) ? t : padrao || '#0E8C7F';
-}
-
 function populateSelect(id, items, placeholder, selected) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -1178,6 +1186,7 @@ function switchTab(tab, clickedDdItem) {
   });
   if (tab === 'kanban') renderKanban();
   if (tab === 'lista') renderList();
+  if (tab === 'dashboard') renderDashboard();
   if (tab === 'config') renderConfigStages();
 }
 

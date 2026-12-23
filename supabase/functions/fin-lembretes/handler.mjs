@@ -10,6 +10,9 @@
 // bom ou ruim, fica em a1_fin_lembretes: a mesma parcela não recebe o mesmo
 // lembrete duas vezes.
 //
+// A rodada é dividida: uma parcela de cada empresa por volta. Uma empresa com
+// muitas parcelas, ou com o WhatsApp fora, não toma o tempo das outras.
+//
 // Sem rede e sem banco aqui: tudo injetado (testes/conectores/fin-lembretes.test.mjs).
 import { enviarWhatsapp, ErroEnvio } from '../atendimento-conectores/rota.mjs';
 import { preencher, variaveis } from '../atendimento-conectores/coexy.mjs';
@@ -35,6 +38,19 @@ export function telefone(t) {
   const n = String(t || '').replace(/\D/g, '');
   if (/^\d{10,11}$/.test(n)) return '55' + n;
   return /^\d{12,13}$/.test(n) ? n : null;
+}
+
+/** Uma de cada empresa por volta, mantendo a ordem dentro de cada empresa. */
+export function intercalar(lista) {
+  const filas = new Map();
+  for (const l of lista) {
+    if (!filas.has(l.tenant_id)) filas.set(l.tenant_id, []);
+    filas.get(l.tenant_id).push(l);
+  }
+  const saida = [];
+  for (let i = 0; saida.length < lista.length; i++)
+    for (const f of filas.values()) if (i < f.length) saida.push(f[i]);
+  return saida;
 }
 
 /** O que vai na mensagem: os valores {{1}}..{{4}} e o texto preenchido. */
@@ -74,10 +90,12 @@ export function createHandler(d) {
     if (!CODIGO.test(codigo) || !(await d.codigoValido(codigo))) return json({ erro: 'nao_autorizado' }, 401);
 
     const inicio = now();
-    const lista = (await d.devidos(d.limite || 200)) || [];
+    // 1000 é o máximo do banco. O banco já divide entre as empresas; intercalar
+    // aqui de novo cobre o banco que ainda não tem essa versão da função.
+    const lista = intercalar((await d.devidos(d.limite || 1000)) || []);
     const canais = new Map();
     const parados = new Map();
-    const r = { devidos: lista.length, enviados: 0, falhas: 0, pulados: 0, sobra: 0 };
+    const r = { devidos: lista.length, enviados: 0, falhas: 0, pulados: 0, erros: 0, sobra: 0 };
 
     for (const l of lista) {
       if (now() - inicio > prazo) {
@@ -91,16 +109,16 @@ export function createHandler(d) {
         r.pulados++;
         continue;
       }
-      const numero = telefone(l.telefone);
-      const msg = montar(l);
-      if (!numero || !msg) {
-        await reg(null, false, !numero ? 'sem_telefone' : 'sem_modelo');
-        r.falhas++;
-        continue;
-      }
-      if (!canais.has(t)) canais.set(t, await Promise.all([d.oficialLer(t), d.waLer(t)]));
-      const [oficial, conexao] = canais.get(t);
       try {
+        const numero = telefone(l.telefone);
+        const msg = montar(l);
+        if (!numero || !msg) {
+          await reg(null, false, !numero ? 'sem_telefone' : 'sem_modelo');
+          r.falhas++;
+          continue;
+        }
+        if (!canais.has(t)) canais.set(t, await Promise.all([d.oficialLer(t), d.waLer(t)]));
+        const [oficial, conexao] = canais.get(t);
         const e = await enviarWhatsapp(
           {
             coexy: d.coexy,
@@ -119,14 +137,26 @@ export function createHandler(d) {
             texto: msg.texto,
             modelo: msg.modelo,
             agora: now(),
-            atraso: 2500
+            atraso: 2500,
+            // a mesma parcela no mesmo gatilho é o mesmo lembrete: se o registro
+            // abaixo falhar, a próxima rodada não manda de novo
+            chave: `fin-${l.parcela_id}-${l.gatilho}`
           }
         );
-        await d.envioOk(t, e.canal, e.id);
-        await reg(e.canal, true, e.reserva ? `reserva: ${e.motivo_oficial}` : null);
         r.enviados++;
+        // Primeiro o que impede a repetição (com uma segunda tentativa: pela
+        // Evolution não há chave de envio); a contagem de uso vem depois.
+        const guardar = () => reg(e.canal, true, e.reserva ? `reserva: ${e.motivo_oficial}` : null);
+        await guardar().catch(guardar);
+        await d.envioOk(t, e.canal, e.id);
       } catch (e) {
-        if (!(e instanceof ErroEnvio)) throw e;
+        if (!(e instanceof ErroEnvio)) {
+          // Falha do banco num item não derruba a rodada das outras empresas.
+          parados.set(t, 'erro');
+          r.erros++;
+          log(`fin-lembretes: cliente ${t} parado (erro interno)`);
+          continue;
+        }
         const det = [e.codigo, e.extra && e.extra.motivo].filter(Boolean).join(': ');
         if (PARA_CLIENTE.has(e.codigo)) {
           // Canal fora ou limite do dia: segura o resto do cliente para a próxima rodada.
@@ -135,8 +165,11 @@ export function createHandler(d) {
           log(`fin-lembretes: cliente ${t} parado (${det})`);
           continue;
         }
-        await reg(null, false, det.slice(0, 300));
         r.falhas++;
+        await reg(null, false, det.slice(0, 300)).catch(() => {
+          parados.set(t, 'erro');
+          log(`fin-lembretes: cliente ${t} parado (falha não registrada)`);
+        });
       }
     }
     return json({ ok: true, ...r });

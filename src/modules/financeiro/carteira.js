@@ -113,7 +113,7 @@ export function botoesCarteira() {
 export function filtrosCarteira() {
   const st = F.G.filtro.cart || 'ativa';
   return `<label>Situação <select id="fn-f-cart" data-acao-change="fnFiltrar">${F.opcoes({ ativa: 'Ativas', vencidas: 'Com parcela vencida', quitada: 'Quitadas', distratada: 'Distratadas', todas: 'Todas' }, st)}</select></label>
-    <input type="search" id="fn-f-busca" placeholder="Buscar ID, cliente, empreendimento ou unidade" value="${esc(F.G.filtro.busca)}" data-acao-input="fnFiltrar">`;
+    <input type="search" id="fn-f-busca" placeholder="Buscar ID, cliente, empreendimento ou unidade" value="${esc(F.G.filtro.busca)}" data-espera data-acao-input="fnFiltrar">`;
 }
 
 export function vistaCarteira() {

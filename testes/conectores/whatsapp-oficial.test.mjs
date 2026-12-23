@@ -878,3 +878,34 @@ test('modelos: o corretor vê só os aprovados; o gestor vê todos e cria com va
   const off = central();
   assert.deepEqual((await (await off.h(req('wa_modelos'))).json()).modelos, []);
 });
+
+test('Central: todo envio leva uma chave; a da tela vale só para texto e é da conversa', async () => {
+  const { h, st } = central({ st: { oficial: { ...OFICIAL }, leadEscreveu: true } });
+  const mandar = extra => h(req('wa_enviar', { atendimento_id: AT, texto: 'Olá', ...extra }));
+  await mandar();
+  await mandar();
+  await mandar({ chave: 'envio-12345' });
+  await mandar({ chave: 'envio-12345' });
+  await mandar({ chave: '../curinga *' });
+  const chaves = st.coexy.map(c => c.at(-1));
+  assert.ok(chaves.every(c => c.startsWith(`central-${AT}-`)));
+  assert.notEqual(chaves[0], chaves[1], 'dois envios iguais de propósito saem os dois');
+  assert.equal(chaves[2], `central-${AT}-envio-12345`);
+  assert.equal(chaves[2], chaves[3], 'tentar de novo não duplica');
+  assert.ok(!chaves[4].includes('curinga'));
+});
+
+test('Central: envio sem confirmação explica o que fazer, na mensagem que a tela já mostra', async () => {
+  const { h } = central({
+    st: { oficial: { ...OFICIAL }, wa: { estado: 'conectado', instancia: 'x' } },
+    coexy: {
+      enviarTexto: async () => {
+        throw new ErroCoexy('sem_confirmacao', 0, false);
+      }
+    }
+  });
+  const r = await h(req('wa_enviar', { atendimento_id: AT, texto: 'Olá' }));
+  const b = await r.json();
+  assert.deepEqual([r.status, b.error], [502, 'falha_oficial']);
+  assert.match(b.motivo, /antes de mandar de novo/);
+});

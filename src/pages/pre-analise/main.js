@@ -1,6 +1,8 @@
 import { A1 } from '../../shared/api/config.js';
 import { esc } from '../../shared/utils/texto.js';
+import { ACEITA_DOC, recusaDoDocumento } from '../../shared/utils/documento.js';
 import {
+  a1HasModule,
   a1RefreshPartnerPerms,
   a1RequireAuth,
   a1RequireModule,
@@ -19,6 +21,7 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { emLotes } from '../../shared/ui/quadro-em-lotes.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -326,6 +329,8 @@ async function init() {
   } catch {
     return;
   }
+  // A licença é perguntada junto com a permissão da pessoa, e não depois dela.
+  a1HasModule('PRE_ANALISE');
   await a1RefreshPartnerPerms();
   G.user = A1.user || G.user;
   try {
@@ -344,6 +349,12 @@ async function init() {
     semAcessoAoModulo();
     return;
   }
+
+  // Licença e permissão conferidas: a fila, as regras do cliente e a regra-mãe
+  // saem juntas, enquanto o cabeçalho é montado.
+  const _dados = buscarDados();
+  const _regras = carregarRegrasPA();
+  const _geral = a1GeralCarregar();
 
   // Cabeçalho e abas vêm do shell — os mesmos de Dashboard, Repasse e Venda.
   // O botão de criar entra como ação do cabeçalho, e não como um botão solto
@@ -364,7 +375,7 @@ async function init() {
   // unidade em vez de texto), a avaliação sai do mapa de preço e o "Iniciar
   // venda" vira "Reservar unidade", que abre o mapa com o cliente preenchido.
   G.temDisposicao = temModulo && temModulo.DISPOSICAO === true;
-  G.regras = await carregarRegrasPA();
+  G.regras = await _regras;
   if (!G.temComercial) {
     const abaCo = document.querySelector('#dos-tabs [data-dt="comercial"]');
     if (abaCo) abaCo.remove();
@@ -376,13 +387,13 @@ async function init() {
   // decidiu que pré-análise não nasce solta, o botão some para todo mundo,
   // inclusive para quem tem a chave — e inclusive para o gestor. Só depois vale
   // a permissão da pessoa.
-  G.geral = await a1GeralCarregar();
+  G.geral = await _geral;
   const _podeCriarPa = a1GeralPermite(G.geral, 'criar_pre_analise_avulsa') && perm('pa_criar');
   if (!_podeCriarPa) document.getElementById('btn-nova').style.display = 'none';
 
   aplicarVista();
   a1StartHeartbeat('pre-analise');
-  await carregar();
+  await carregar(_dados);
   // O assistente vindo de um Lead usa exatamente a mesma lista de
   // empreendimentos do fluxo normal. Antes ele era aberto acima, enquanto
   // `carregar()` ainda não tinha preenchido G.empreendimentos; por isso o
@@ -414,74 +425,85 @@ const comConjugeNoCadastro = () => G.temDisposicao || regra('exige_conjuge');
 const ehCasado = (/** @type {string} */ ec) => ec === 'Casado(a)' || ec === 'União estável';
 const PARENTESCOS_PA = ['Pai', 'Mãe', 'Filho(a)', 'Irmão(ã)', 'Avô/Avó', 'Tio(a)', 'Outro'];
 
-async function carregar() {
+function buscarDados() {
   const h = { headers: A1.headers() };
-  const [sit, tr, pre, corr, imob, empr, cfg, emps, ccas, anas, sonda, resumoChecklist, cicloEstado] =
-    await Promise.all([
-      fetch(`${A1.rest('a1_pa_situacoes')}?ativo=is.true&order=ordem.asc`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      fetch(`${A1.rest('a1_pa_transicoes')}?ativo=is.true`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      A1.buscarTudo(`${A1.rest('a1_pre_analises')}?order=criado_em.desc`),
-      // `extra` vem junto porque é onde mora a imobiliária do corretor
-      // (extra.imobiliaria_id). Pedir só id,name é o que deixava o assistente
-      // sem como saber de que imobiliária é quem está cadastrando — e o PostgREST
-      // entrega exatamente as colunas pedidas, sem avisar que faltou uma.
-      fetch(`${A1.rest('a1_partners')}?type=eq.corretor&select=id,name,extra&order=name.asc`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&select=id,name&order=name.asc`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      fetch(`${A1.rest('a1_developments')}?select=id,name&order=name.asc`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      // Os tipos de documento sao cadastrados em Configuracoes > Tipos de
-      // documento, na aba deste modulo. Sem esta leitura, o cadastro existia e
-      // nao valia nada: a tela oferecia uma lista cravada no HTML, e o gestor
-      // configurava no vazio.
-      fetch(`${A1.rest('a1_config')}?key=eq.doc_types&select=value`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      // ── Os três campos de gente ────────────────────────────────────────────
-      // A EMPRESA CORRESPONDENTE NÃO SAI DE a1_partners. Ela é linha de
-      // a1_corr_empresas, e é para lá que apontam tanto a1_partners.empresa_id
-      // quanto a1_pre_analises.empresa_id — é esse o id que a1_empresa_ator()
-      // compara dentro de a1_pa_visivel(). Alimentar este seletor com parceiros
-      // gravaria um id que a política nunca casa: o correspondente deixaria de
-      // enxergar o processo da própria empresa, e a tela não daria nenhum sinal.
-      fetch(`${A1.rest('a1_corr_empresas')}?select=id,name&order=name.asc`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      // Estes dois, sim, são parceiros filtrados por tipo.
-      fetch(`${A1.rest('a1_partners')}?type=eq.cca&select=id,name,empresa_id&order=name.asc`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      fetch(`${A1.rest('a1_partners')}?type=eq.analista&select=id,name,empresa_id&order=name.asc`, h)
-        .then(r => r.json())
-        .catch(() => []),
-      // SONDA DE COLUNA NOVA. O SQL deste sistema é rodado à mão pelo dono, no
-      // editor do Supabase — existe uma janela real entre a tela subir e a coluna
-      // existir. Nessa janela, um PATCH citando analista_id devolve 400 e derruba
-      // o salvamento INTEIRO, levando junto os campos que sempre funcionaram.
-      // Uma pergunta barata, em paralelo com o resto, evita isso. Pode sair daqui
-      // quando todos os clientes tiverem rodado o SQL do analista.
-      fetch(`${A1.rest('a1_pre_analises')}?select=analista_id&limit=1`, h)
-        .then(r => r.ok)
-        .catch(() => false),
-      fetch(A1.rpc('a1_checklist_resumo'), {
-        method: 'POST',
-        headers: A1.headers(),
-        body: JSON.stringify({ p_modulo: 'PRE_ANALISE' })
-      })
-        .then(r => (r.ok ? r.json() : {}))
-        .catch(() => {}),
-      fetch(A1.rpc('a1_pa_ciclo_estado'), { method: 'POST', headers: A1.headers(), body: '{}' })
-        .then(r => (r.ok ? r.json() : {}))
-        .catch(() => ({}))
-    ]);
+  return Promise.all([
+    fetch(`${A1.rest('a1_pa_situacoes')}?ativo=is.true&order=ordem.asc`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    fetch(`${A1.rest('a1_pa_transicoes')}?ativo=is.true`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    A1.buscarTudo(`${A1.rest('a1_pre_analises')}?order=criado_em.desc`),
+    // `extra` vem junto porque é onde mora a imobiliária do corretor
+    // (extra.imobiliaria_id). Pedir só id,name é o que deixava o assistente
+    // sem como saber de que imobiliária é quem está cadastrando — e o PostgREST
+    // entrega exatamente as colunas pedidas, sem avisar que faltou uma.
+    fetch(`${A1.rest('a1_partners')}?type=eq.corretor&select=id,name,extra&order=name.asc`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&select=id,name&order=name.asc`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    fetch(`${A1.rest('a1_developments')}?select=id,name&order=name.asc`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    // Os tipos de documento sao cadastrados em Configuracoes > Tipos de
+    // documento, na aba deste modulo. Sem esta leitura, o cadastro existia e
+    // nao valia nada: a tela oferecia uma lista cravada no HTML, e o gestor
+    // configurava no vazio.
+    fetch(`${A1.rest('a1_config')}?key=eq.doc_types&select=value`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    // ── Os três campos de gente ────────────────────────────────────────────
+    // A EMPRESA CORRESPONDENTE NÃO SAI DE a1_partners. Ela é linha de
+    // a1_corr_empresas, e é para lá que apontam tanto a1_partners.empresa_id
+    // quanto a1_pre_analises.empresa_id — é esse o id que a1_empresa_ator()
+    // compara dentro de a1_pa_visivel(). Alimentar este seletor com parceiros
+    // gravaria um id que a política nunca casa: o correspondente deixaria de
+    // enxergar o processo da própria empresa, e a tela não daria nenhum sinal.
+    fetch(`${A1.rest('a1_corr_empresas')}?select=id,name&order=name.asc`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    // Estes dois, sim, são parceiros filtrados por tipo.
+    fetch(`${A1.rest('a1_partners')}?type=eq.cca&select=id,name,empresa_id&order=name.asc`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    fetch(`${A1.rest('a1_partners')}?type=eq.analista&select=id,name,empresa_id&order=name.asc`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    // SONDA DE COLUNA NOVA. O SQL deste sistema é rodado à mão pelo dono, no
+    // editor do Supabase — existe uma janela real entre a tela subir e a coluna
+    // existir. Nessa janela, um PATCH citando analista_id devolve 400 e derruba
+    // o salvamento INTEIRO, levando junto os campos que sempre funcionaram.
+    // Uma pergunta barata, em paralelo com o resto, evita isso. Pode sair daqui
+    // quando todos os clientes tiverem rodado o SQL do analista.
+    fetch(`${A1.rest('a1_pre_analises')}?select=analista_id&limit=1`, h)
+      .then(r => r.ok)
+      .catch(() => false),
+    fetch(A1.rpc('a1_checklist_resumo'), {
+      method: 'POST',
+      headers: A1.headers(),
+      body: JSON.stringify({ p_modulo: 'PRE_ANALISE' })
+    })
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => {}),
+    fetch(A1.rpc('a1_pa_ciclo_estado'), { method: 'POST', headers: A1.headers(), body: '{}' })
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({})),
+    // O cadastro de quem está logado, quando é parceiro. É de lá que sai a
+    // imobiliária dele — e a lista de corretores acima pode nem trazê-lo (o
+    // analista e o correspondente não são type=corretor).
+    G.user && G.user.role === 'partner' && G.user.id
+      ? fetch(`${A1.rest('a1_partners')}?id=eq.${G.user.id}&select=id,name,extra`, h)
+          .then(r => r.json())
+          .catch(() => [])
+      : []
+  ]);
+}
+async function carregar(dados = buscarDados()) {
+  const [sit, tr, pre, corr, imob, empr, cfg, emps, ccas, anas, sonda, resumoChecklist, cicloEstado, meu] =
+    await dados;
   G.situacoes = Array.isArray(sit) ? sit : [];
   G.transicoes = Array.isArray(tr) ? tr : [];
   G.lista = pre && Array.isArray(pre.linhas) ? pre.linhas : [];
@@ -499,16 +521,7 @@ async function carregar() {
   G.temSelo = !!G.situacoes.length && 'selo' in G.situacoes[0];
   G.tiposDoc = lerTiposDoc(cfg);
 
-  // O cadastro de quem está logado, quando é parceiro. É de lá que sai a
-  // imobiliária dele — e a lista de corretores acima pode nem trazê-lo (o
-  // analista e o correspondente não são type=corretor).
-  G.meuParceiro = null;
-  if (G.user && G.user.role === 'partner' && G.user.id) {
-    const meu = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.user.id}&select=id,name,extra`, h)
-      .then(r => r.json())
-      .catch(() => []);
-    G.meuParceiro = (Array.isArray(meu) && meu[0]) || null;
-  }
+  G.meuParceiro = (Array.isArray(meu) && meu[0]) || null;
 
   // Os nomes dos clientes vêm dos participantes. Uma consulta só para a fila
   // inteira, em vez de uma por linha.
@@ -897,7 +910,7 @@ function renderAndamento(linhas) {
       <div class="k-col-body" data-sit="${esc(s.id)}"
            data-acao-dragover="aoArrastarSobre" data-acao-drop="aoSoltar"
            data-acao-dragleave="saiuDaColuna">${
-             dela.map(cartao).join('') ||
+             emLotes('pa:' + s.id, dela, cartao) ||
              '<div style="font-size:.7rem;color:var(--t3);text-align:center;padding:.8rem">vazio</div>'
            }</div>
     </div>`;
@@ -2520,11 +2533,15 @@ function gerarFichaAprovacao() {
     return;
   }
   const titular = G.titulares[pa.id] || {};
-  const win = window.open('', '_blank', 'noopener,noreferrer');
+  // Com 'noopener' o navegador abre a janela e devolve null: a ficha nunca saía,
+  // e o aviso culpava o bloqueador de pop-up. A janela é escrita aqui, então
+  // precisa do objeto; o vínculo de volta é cortado à mão.
+  const win = window.open('', '_blank');
   if (!win) {
     toast('O navegador bloqueou a janela do PDF. Libere pop-ups para o SIIMOB e tente novamente.', 'error');
     return;
   }
+  win.opener = null;
   const linha = (r, v) =>
     '<div class="linha"><span>' + esc(r) + '</span><strong>' + esc(v) + '</strong></div>';
   const estilo =
@@ -2658,7 +2675,7 @@ function dosDocumentos() {
           <select id="doc-tipo">${(G.tiposDoc || TIPOS_DOC_PADRAO)
             .map(t => `<option>${esc(t)}</option>`)
             .join('')}</select></div>
-        <div class="fg"><label>Arquivo</label><input type="file" id="doc-arq"></div>
+        <div class="fg"><label>Arquivo</label><input type="file" id="doc-arq" accept="${ACEITA_DOC}"></div>
       </div>
       <div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btn-doc" data-acao="enviarDoc">Enviar</button></div>
       <div class="aviso i" style="margin-top:.9rem">Enviar é de todos; <strong>aprovar é de quem analisa</strong>.
@@ -2673,8 +2690,9 @@ async function enviarDoc() {
     toast('Escolha um arquivo.', 'error');
     return;
   }
-  if (arq.size > 20 * 1024 * 1024) {
-    toast('Arquivo acima de 20 MB.', 'error');
+  const recusa = recusaDoDocumento(arq);
+  if (recusa) {
+    toast(recusa, 'error');
     return;
   }
   const btn = document.getElementById('btn-doc');

@@ -120,7 +120,12 @@ function cenario() {
 
 function rotas(est) {
   return (url, metodo, corpo) => {
-    if (url.includes('/rest/v1/a1_atendimentos')) return est.conversas;
+    if (url.includes('/rest/v1/a1_atendimentos')) {
+      if (est.lidas) est.lidas.push(url);
+      // Como o banco: com o filtro de data, só vem o que mexeu.
+      const desde = est.soRecentes && /ultima_em[.=]+gte\.([^,&)]+)/.exec(decodeURIComponent(url));
+      return desde ? est.conversas.filter(c => c.ultima_em >= desde[1]) : est.conversas;
+    }
     if (url.includes('/rest/v1/a1_atendimento_mensagens')) {
       const id = (url.match(/atendimento_id=eq\.([a-z0-9-]+)/) || [])[1];
       return est.msgs[id] || [];
@@ -349,6 +354,27 @@ function rotas(est) {
     await p.waitForTimeout(600);
     checa('lead novo entra na fila sozinho', !!(await p.$('.at-item[data-id="at9"]')));
     checa('com aviso', /Novo lead na fila: Carlos Novo/.test(await p.textContent('#at-toasts')));
+    // O ciclo curto pergunta só pelo que mexeu; a lista não pode encolher por isso.
+    console.log('\n-- O ciclo pergunta só o que mudou --');
+    est.lidas = [];
+    est.soRecentes = true;
+    const total = await p.locator('.at-item').count();
+    est.conversas = est.conversas.map(c =>
+      c.id === 'at9'
+        ? { ...c, ultima_em: new Date().toISOString(), ultima_previa: 'Escrevi agora', versao: 2 }
+        : c
+    );
+    await p.waitForTimeout(9000);
+    const lidas = est.lidas.map(decodeURIComponent);
+    checa(
+      'pede só as recentes e a conversa aberta',
+      lidas.some(u => /ultima_em[.=]+gte\./.test(u)) &&
+        !lidas.some(u => /select=id,case_id/.test(u) && !/gte\./.test(u)),
+      lidas.join('\n')
+    );
+    checa('mostra a mensagem nova', /Escrevi agora/.test(await p.textContent('.at-item[data-id="at9"]')));
+    checa('e as outras conversas continuam na lista', (await p.locator('.at-item').count()) === total);
+    est.soRecentes = false;
     console.log('\n-- Tela estreita --');
     await p.setViewportSize({ width: 900, height: 800 });
     await p.click('.at-item[data-id="at1"]');

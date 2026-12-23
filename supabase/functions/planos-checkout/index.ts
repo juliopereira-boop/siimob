@@ -2,7 +2,7 @@
 // verify_jwt desligado: é o site que chama, sem login. Segredos: os mesmos da
 // função cobranca (ASAAS_API_KEY). SITE_URL (opcional): endereço do site para o
 // retorno depois do pagamento (padrão https://siimob.com).
-import { createHandler } from './handler.mjs';
+import { createHandler, ipDe } from './handler.mjs';
 import { criarAsaas } from '../cobranca/asaas.mjs';
 
 const base = Deno.env.get('SUPABASE_URL') || '';
@@ -24,17 +24,14 @@ async function db(path: string, init: RequestInit = {}) {
     } catch {
       /* texto puro */
     }
-    throw new Error(msg);
+    throw Object.assign(new Error(msg), { status: r.status });
   }
   return t ? JSON.parse(t) : null;
 }
 const rpc = (fn: string, args: unknown) => db(`rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
 
-async function origem(req: Request) {
-  const ip = (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || '')
-    .split(',')[0]
-    .trim();
-  const dig = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('siimob-planos:' + ip));
+async function sha256(s: string) {
+  const dig = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(dig))
     .map(b => b.toString(16).padStart(2, '0'))
     .join('');
@@ -45,8 +42,20 @@ Deno.serve(
     asaas: criarAsaas({ chave: Deno.env.get('ASAAS_API_KEY') || '', agente: 'SIIMOB' }),
     site: (Deno.env.get('SITE_URL') || 'https://siimob.com').replace(/\/$/, ''),
     hoje: () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10),
-    origem,
+    origem: (req: Request) => sha256('siimob-planos:' + ipDe(req.headers)),
     tentativa: async (c: string) => (await rpc('a1_vendas_tentativa', { p_chave: c })) === true,
+    // Vai o hash: o token do pedido abre o cadastro e não fica em outra tabela.
+    async consulta(token: string) {
+      try {
+        return (
+          (await rpc('a1_vendas_consulta', { p_chave: await sha256('siimob-pedido:' + token) })) === true
+        );
+      } catch (e) {
+        // 404: função ainda não publicada neste banco; sem limite, como era.
+        if ((e as { status?: number })?.status === 404) return true;
+        throw e;
+      }
+    },
     pedidoCriar: (p: unknown) => rpc('a1_vendas_pedido_criar', { p }),
     pedidoAsaas: (id: string, cus: string, pag: string, link: string) =>
       rpc('a1_vendas_pedido_asaas', { p_id: id, p_customer: cus, p_payment: pag, p_link: link }),

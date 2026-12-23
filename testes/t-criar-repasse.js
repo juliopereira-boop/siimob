@@ -38,7 +38,7 @@
 // exclui corretor E coordenador, e em produção isso é gente que trabalha. O
 // teste registra a regra que está no ar — não a endossa.
 const { chromium } = require('playwright');
-const { responder } = require('./fake');
+const { cumprir, responder } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -119,16 +119,11 @@ async function abrirComo(pag, papel, { permissoes, guardadas, bancoMudo, tipo } 
     }
     let d;
     try {
-      d = responder(u, m, r.request().postData());
+      d = responder(u, m, r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   await p.goto(BASE + '/' + pag, { waitUntil: 'load' });
   return { b, p, erros };

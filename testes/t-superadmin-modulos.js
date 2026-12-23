@@ -85,7 +85,7 @@ async function abrirSuper({ atrasoModulos = 0 } = {}) {
     return j([]);
   });
   await p.goto(BASE + '/superadmin.html', { waitUntil: 'load' });
-  await p.fill('#sa-url-input', 'https://x.supabase.co');
+  await p.fill('#sa-url-input', '');
   await p.fill('#sa-key-input', 'chave');
   await p.click('button:has-text("Entrar como Superadmin")');
   await p.waitForTimeout(1200 + atrasoModulos);

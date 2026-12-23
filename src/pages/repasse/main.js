@@ -1,5 +1,8 @@
 import { A1 } from '../../shared/api/config.js';
-import { esc } from '../../shared/utils/texto.js';
+import { COLUNAS_IMOBILIARIA, lerParceiros, urlGravarParceiro } from '../../shared/api/parceiros.js';
+import { arquivoEmbutido, cor, esc } from '../../shared/utils/texto.js';
+import { campoCsv } from '../../shared/utils/csv.js';
+import { recusaDoDocumento } from '../../shared/utils/documento.js';
 import { hojeISO } from '../../shared/utils/datas.js';
 import {
   a1HasModule,
@@ -431,7 +434,16 @@ async function init() {
   // valia depois do usuário deslogar e logar de novo.
   // As duas leituras que decidem o botão de criar saem JUNTAS: a permissão da
   // pessoa e a regra-mãe do cliente. Em série seriam duas idas ao servidor antes
-  // de qualquer pixel.
+  // de qualquer pixel. A licença e o cadastro do cliente vão na mesma onda: cada
+  // ida custa ~130 ms de viagem, e nenhuma depende da outra.
+  a1HasModule('repasse');
+  const _tenantP = fetch(
+    `${A1.rest('a1_tenants')}?id=eq.${G.user.tenant_id}&select=id,tipo_cliente,max_users`,
+    { headers: A1.headers() }
+  )
+    .then(r => r.json())
+    .then(a => a[0] || {})
+    .catch(() => ({}));
   const [_permsDoBanco, _geral] = await Promise.all([a1RefreshPartnerPerms(), a1GeralCarregar()]);
   G.user = A1.user || G.user;
   G.geral = _geral;
@@ -440,14 +452,6 @@ async function init() {
   // Revelado aqui, e não em applyPartnerRestrictions(): lá é depois do
   // loadData() inteiro, e quem PODE criar ficaria segundos sem o botão.
   aplicarBotaoNovoRepasse();
-  // inicia o fetch do tenant em paralelo ao check de módulo (economiza 1 round-trip)
-  const _tenantP = fetch(
-    `${A1.rest('a1_tenants')}?id=eq.${G.user.tenant_id}&select=id,tipo_cliente,max_users`,
-    { headers: A1.headers() }
-  )
-    .then(r => r.json())
-    .then(a => a[0] || {})
-    .catch(() => ({}));
   try {
     await a1RequireModule('repasse');
   } catch {
@@ -571,6 +575,12 @@ async function init() {
   if (VISTA === 'dashboard') document.getElementById('tab-dashboard').style.display = '';
   else switchView(VISTA);
 
+  // Daqui para baixo a pessoa já pode ver o módulo (licença e permissão
+  // conferidas): os processos começam a vir agora, enquanto o resto do preparo
+  // roda. Só a LEITURA adianta; nada é desenhado nem gravado antes de loadData().
+  const _dados = buscarDados();
+  const _empresaP = empresaDoCorrespondente();
+
   // tenant já iniciado em paralelo lá em cima
   G.tenant = await _tenantP;
 
@@ -591,56 +601,22 @@ async function init() {
     if (_np) _np.style.display = 'none';
   }
 
-  // para usuario CCA: busca empresa, permissoes e lista de colegas com visibilidade compartilhada
-  if (G.user.role === 'partner' && G.user.type === 'cca') {
-    // Só a empresa: as permissões já vieram do a1RefreshPartnerPerms no início
-    // do boot, que é o único lugar que lê, normaliza e grava. Buscar de novo
-    // aqui criava um segundo dono da mesma informação — e como este bloco roda
-    // depois, era ele quem ganhava, sem normalizar nada.
-    const pr = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.user.id}&select=empresa_id`, {
-      headers: A1.headers()
-    })
-      .then(r => r.json())
-      .then(a => a[0] || null)
-      .catch(() => null);
-    if (pr?.empresa_id) {
-      const emp = await fetch(`${A1.rest('a1_corr_empresas')}?id=eq.${pr.empresa_id}&select=name`, {
-        headers: A1.headers()
-      })
-        .then(r => r.json())
-        .then(a => a[0] || {})
-        .catch(() => ({}));
-      G.user.empresa_name = emp.name || '';
-      // busca colegas da mesma empresa que habilitaram visibilidade geral
-      const colegas = await fetch(
-        `${A1.rest('a1_partners')}?empresa_id=eq.${pr.empresa_id}&type=eq.cca&select=name,permissions`,
-        { headers: A1.headers() }
-      )
-        .then(r => r.json())
-        .catch(() => []);
-      G.user.shared_managers = colegas
-        .filter(c => c.name !== G.user.name && c.permissions?.ver_todos_repasses === true)
-        .map(c => c.name);
-    }
-  }
+  await _empresaP;
 
-  // Show Registro tab + config section only if module is enabled for this tenant
-  fetch(A1.rpc('a1_has_module'), {
-    method: 'POST',
-    headers: A1.headers(),
-    body: JSON.stringify({ p_module_key: 'registro' })
-  })
-    .then(r => r.json())
+  // A licença do Registro acende a aba e a seção dele. Perguntar direto à RPC e
+  // testar `!!ok` acendia também quando o banco respondia um ERRO: o objeto do
+  // erro é "verdadeiro", e quem não comprou o módulo via a aba.
+  a1HasModule('registro')
     .then(ok => {
-      G.hasRegistro = !!ok;
+      const tem = ok === true;
+      G.hasRegistro = tem;
       const _dtReg = document.getElementById('dt-mod-registro');
-      if (_dtReg) _dtReg.style.display = ok ? '' : 'none';
-      if (ok) {
-        const tabEl = document.getElementById('tab-registro-group');
-        if (tabEl) tabEl.style.display = '';
-        const cfgEl = document.getElementById('cfg-section-registro');
-        if (cfgEl) cfgEl.style.display = '';
-      }
+      if (_dtReg) _dtReg.style.display = tem ? '' : 'none';
+      if (!tem) return;
+      const tabEl = document.getElementById('tab-registro-group');
+      if (tabEl) tabEl.style.display = '';
+      const cfgEl = document.getElementById('cfg-section-registro');
+      if (cfgEl) cfgEl.style.display = '';
     })
     .catch(() => {});
 
@@ -671,18 +647,13 @@ async function init() {
       .catch(() => {});
   });
 
-  await loadData();
+  await loadData(_dados);
   if (G.isCorrTenant && G.fixedCorr) {
     const _un = G.cases.filter(c => !c.partner_name);
     for (const c of _un) c.partner_name = G.fixedCorr;
     if (_un.length) {
       const _ids = _un.map(c => c.id).filter(Boolean);
-      if (_ids.length)
-        fetch(`${A1.rest('a1_cases')}?id=in.(${_ids.join(',')})`, {
-          method: 'PATCH',
-          headers: A1.headers(),
-          body: JSON.stringify({ partner_name: G.fixedCorr })
-        }).catch(() => {});
+      gravarEmLotes(_ids, { partner_name: G.fixedCorr });
     }
   }
   applyPartnerRestrictions();
@@ -1019,8 +990,8 @@ async function saveProfile() {
     phone: document.getElementById('prof-phone').value.trim() || null
   };
   const pwd = document.getElementById('prof-password').value;
-  if (pwd && pwd.length < 4) {
-    profErr('A nova senha deve ter ao menos 4 caracteres.');
+  if (pwd && pwd.length < 6) {
+    profErr('A nova senha deve ter ao menos 6 caracteres.');
     return;
   }
   const btn = document.getElementById('prof-save-btn');
@@ -1048,7 +1019,14 @@ async function saveProfile() {
     // linha que ainda chamava todo parceiro de "Correspondente", inclusive o
     // corretor, que é o defeito que a1RotuloPapel existe para curar.
     a1ShellNome(name);
-    toast('Perfil atualizado com sucesso.', 'success');
+    // A troca de senha derruba a conta nos outros aparelhos. Dito aqui, não vira
+    // "o sistema me deslogou sozinho" no celular.
+    toast(
+      pwd
+        ? 'Perfil atualizado. Os outros aparelhos com esta conta vão pedir a senha nova.'
+        : 'Perfil atualizado com sucesso.',
+      'success'
+    );
     closeModal('modal-profile-bg');
   } catch (e) {
     // "Tente novamente" nao ajuda quem foi barrado por regra: a pessoa tenta
@@ -1068,7 +1046,9 @@ async function motivoDoErro(res) {
     m = (j && (j.message || j.hint || j.details)) || '';
   } catch {}
   if (/parceiro_nao_define_permissao/.test(m))
-    return 'Nome, e-mail, telefone e senha voce mesmo altera. CPF e permissoes so o gestor muda.';
+    return 'E-mail, telefone e senha você mesmo altera. Nome, CPF e permissões só o gestor muda.';
+  if (/nome_so_o_gestor_altera/.test(m)) return 'Para corrigir o nome, fale com o gestor.';
+  if (/senha_muito_curta/.test(m)) return 'A nova senha deve ter ao menos 6 caracteres.';
   if (/parceiro_nao_apaga_cadastro/.test(m)) return 'Apagar cadastro e coisa do gestor.';
   // O gatilho manda o nome do que falta junto da mensagem. Repetir o nome aqui
   // e o que faz o gestor resolver em vez de recarregar a tela.
@@ -1111,9 +1091,67 @@ function applyPartnerRestrictions() {
   }
 }
 
+// Para o usuário CCA: a empresa dele e os colegas com visibilidade compartilhada.
+async function empresaDoCorrespondente() {
+  if (G.user.role !== 'partner' || G.user.type !== 'cca') return;
+  // Só a empresa: as permissões já vieram do a1RefreshPartnerPerms no início do
+  // boot, que é o único lugar que lê, normaliza e grava. Buscar de novo aqui
+  // criaria um segundo dono da mesma informação.
+  const pr = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.user.id}&select=empresa_id`, {
+    headers: A1.headers()
+  })
+    .then(r => r.json())
+    .then(a => a[0] || null)
+    .catch(() => null);
+  if (!pr?.empresa_id) return;
+  const [emp, colegas] = await Promise.all([
+    fetch(`${A1.rest('a1_corr_empresas')}?id=eq.${pr.empresa_id}&select=name`, { headers: A1.headers() })
+      .then(r => r.json())
+      .then(a => a[0] || {})
+      .catch(() => ({})),
+    // colegas da mesma empresa que habilitaram visibilidade geral
+    fetch(`${A1.rest('a1_partners')}?empresa_id=eq.${pr.empresa_id}&type=eq.cca&select=name,permissions`, {
+      headers: A1.headers()
+    })
+      .then(r => r.json())
+      .catch(() => [])
+  ]);
+  G.user.empresa_name = emp.name || '';
+  G.user.shared_managers = (Array.isArray(colegas) ? colegas : [])
+    .filter(c => c.name !== G.user.name && c.permissions?.ver_todos_repasses === true)
+    .map(c => c.name);
+}
+
+// Um PATCH em muitos processos, em lotes que cabem na URL. Com todos os ids numa
+// chamada só, acima de ~450 processos o servidor devolve 414, e o .catch engolia:
+// a correção em massa não acontecia e ninguém via.
+//
+// Devolve os ids que o banco aceitou e a primeira recusa (null se não houve). Um
+// lote pode passar e outro não: quem chama atualiza na tela só o que passou.
+async function gravarEmLotes(ids, corpo) {
+  const lotes = [];
+  for (let i = 0; i < ids.length; i += 150) lotes.push(ids.slice(i, i + 150));
+  const res = await Promise.all(
+    lotes.map(l =>
+      fetch(`${A1.rest('a1_cases')}?id=in.(${l.join(',')})`, {
+        method: 'PATCH',
+        headers: A1.headers(),
+        body: JSON.stringify(corpo)
+      }).catch(() => null)
+    )
+  );
+  const ruim = res.findIndex(r => !r || !r.ok);
+  return {
+    gravados: new Set(lotes.filter((l, i) => res[i] && res[i].ok).flat()),
+    recusa: ruim < 0 ? null : { res: res[ruim] }
+  };
+}
+
 // ─── Data ─────────────────────────────────────────────────────────────────────
-async function loadData() {
-  const [stages, casosRes, edgeRows, cfgRows, parceirosRows, emprRows, empresasRows] = await Promise.all([
+// A leitura separada do uso: a abertura dispara a busca enquanto ainda prepara a
+// tela, e loadData() só mexe no estado e no DOM quando tudo está pronto.
+function buscarDados() {
+  return Promise.all([
     fetch(`${A1.rest('a1_stages')}?module_key=eq.repasse&order=position.asc`, { headers: A1.headers() })
       .then(r => r.json())
       .catch(() => []),
@@ -1134,12 +1172,10 @@ async function loadData() {
     // nada. Uma leitura só, agrupada por tipo aqui embaixo, é o mesmo dado com
     // um sétimo das idas ao servidor — e a1_partners é tabela pequena, de
     // dezenas de linhas, não de dezenas de milhares.
-    fetch(
-      `${A1.rest('a1_partners')}?type=in.(analista,corretor,convenio,agencia,coordenador,modalidade,imobiliaria,cca)&order=name.asc`,
-      { headers: A1.headers() }
-    )
-      .then(r => r.json())
-      .catch(() => []),
+    lerParceiros(
+      'type=in.(analista,corretor,convenio,agencia,coordenador,modalidade,imobiliaria,cca)&order=name.asc',
+      'id,name,type,is_active,empresa_id,extra'
+    ),
     // Empreendimentos e empresas correspondentes fecham os filtros. Imobiliária e
     // correspondente vêm na leitura de parceiros acima — sem elas, cadastro
     // recém-criado não aparecia para filtrar até existir processo usando ele.
@@ -1150,6 +1186,16 @@ async function loadData() {
       .then(r => r.json())
       .catch(() => [])
   ]);
+}
+// Quem alterna entre duas abas do navegador voltava para cá várias vezes por
+// minuto, e cada volta relia a carteira inteira. Dado de menos de 30 s serve.
+const VOLTA_RECENTE_MS = 30_000;
+let carregadoEm = 0;
+
+async function loadData(dados = buscarDados()) {
+  const [stages, casosRes, edgeRows, cfgRows, parceirosRows, emprRows, empresasRows] = await dados;
+  // Leitura recusada não conta: a próxima volta tenta de novo.
+  if (casosRes && !casosRes.erro) carregadoEm = Date.now();
   G.stages = stages;
   // buscarTudo devolve as linhas mais o que o banco disse existir. O resto de
   // loadData trabalha com a lista, então ela vira "cases" aqui mesmo.
@@ -1192,12 +1238,7 @@ async function loadData() {
       }
       if (_orphans.length) {
         const _ids = _orphans.map(c => c.id).filter(Boolean);
-        if (_ids.length)
-          fetch(`${A1.rest('a1_cases')}?id=in.(${_ids.join(',')})`, {
-            method: 'PATCH',
-            headers: A1.headers(),
-            body: JSON.stringify({ stage_id: _init.id, stage_name: _init.name })
-          }).catch(() => {});
+        gravarEmLotes(_ids, { stage_id: _init.id, stage_name: _init.name });
       }
     }
   }
@@ -1880,7 +1921,7 @@ function renderDonutChart(cases, sm) {
   const svgArcs = segs
     .map(
       a =>
-        `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${a.s.color}" stroke-width="${sw}"
+        `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${cor(a.s.color)}" stroke-width="${sw}"
       stroke-dasharray="${a.arcLen.toFixed(2)} ${(circ - a.arcLen).toFixed(2)}"
       stroke-dashoffset="${a.offset.toFixed(2)}"
       transform="rotate(-90 ${cx} ${cy})"/>`
@@ -1891,7 +1932,7 @@ function renderDonutChart(cases, sm) {
     .map(a => {
       const pct = Math.round((a.n / total) * 100);
       return `<div class="donut-leg-row">
-      <div class="donut-leg-dot" style="background:${a.s.color}"></div>
+      <div class="donut-leg-dot" style="background:${cor(a.s.color)}"></div>
       <div class="donut-leg-name" title="${esc(a.s.name)}">${esc(a.s.name)}</div>
       <div class="donut-leg-val">${a.n}</div>
       <div class="donut-leg-pct">${pct}%</div>
@@ -1937,10 +1978,10 @@ function renderFunilDetail(cases, sm) {
       const isPendente = s.is_pending && n > 0 && !isGargalo;
       return `<div class="funil-row2">
       <div class="funil-name-cell">
-        <div class="funil-stage-dot2" style="background:${s.color}"></div>
+        <div class="funil-stage-dot2" style="background:${cor(s.color)}"></div>
         <div class="funil-stage-name2" title="${esc(s.name)}">${esc(s.name)}</div>
       </div>
-      <div class="funil-bar-wrap"><div class="funil-bar" style="width:${Math.round((n / maxN) * 100)}%;background:${s.color}"></div></div>
+      <div class="funil-bar-wrap"><div class="funil-bar" style="width:${Math.round((n / maxN) * 100)}%;background:${cor(s.color)}"></div></div>
       <div class="funil-count2">${n}</div>
       <div class="funil-pct2">${pct}%</div>
       <div class="funil-time2">
@@ -2190,7 +2231,7 @@ function renderKanban() {
       const primeiros = lista.slice(0, K_LOTE);
       return `
     <div class="k-col">
-      <div class="k-col-header" style="background:${s.color}">
+      <div class="k-col-header" style="background:${cor(s.color)}">
         <span>${esc(s.name)}</span>
         <span class="k-col-count">${lista.length}</span>
       </div>
@@ -2232,7 +2273,7 @@ function renderCard(c, stage) {
     dc = caseIsFinal(c) ? '' : days > 14 ? 'alert' : days > 7 ? 'warn' : '';
   const ent = c.payload?.entrevista_status || 'pendente';
   const since = c.stage_entered_at || c.created_at;
-  return `<div class="k-card" style="border-left-color:${stage.color}"
+  return `<div class="k-card" style="border-left-color:${cor(stage.color)}"
     draggable="true" data-id="${c.id}"
     data-acao-dragstart="onDragStart" data-acao-dragend="soltouCartao"
     data-acao="openCard">
@@ -2256,7 +2297,7 @@ function renderCard(c, stage) {
       ${c.contract_value ? `<span class="chip chip-value">${fmtBRL(c.contract_value)}</span>` : ''}
     </div>
     <div class="kc-situacao">
-      <span class="kc-sit-dot" style="background:${stage.color}"></span>
+      <span class="kc-sit-dot" style="background:${cor(stage.color)}"></span>
       <div style="flex:1;min-width:0"><div class="kc-sit-name">${esc(stage.name)}</div><div class="kc-sit-since">desde ${fmtDT(since)}</div></div>
     </div>
     <div class="kc-entrevista" data-acao="pararPropagacao">
@@ -2438,11 +2479,14 @@ async function moveCard(caseId, stageId) {
     toast(await motivoDoErro(_res), 'error');
     return;
   }
-  await Promise.all([
+  // O cartão já mudou no banco: a tela não espera o registro no histórico, que é
+  // mais uma ida ao servidor.
+  Promise.all([
     fetch(A1.rest('a1_events'), {
       method: 'POST',
       headers: A1.headers(),
       body: JSON.stringify({
+        tenant_id: G.user.tenant_id,
         case_id: caseId,
         type: 'stage_change',
         description: `Movido para: ${stage.name}`,
@@ -2453,13 +2497,14 @@ async function moveCard(caseId, stageId) {
       method: 'POST',
       headers: A1.headers(),
       body: JSON.stringify({
+        tenant_id: G.user.tenant_id,
         case_id: caseId,
         stage_id: stageId,
         stage_name: stage.name,
         entered_at: new Date().toISOString()
       })
     })
-  ]);
+  ]).catch(() => {});
   const idx = G.cases.findIndex(c => c.id === caseId);
   if (idx > -1) {
     G.cases[idx].stage_id = stageId;
@@ -2492,7 +2537,7 @@ function openFluxo(e, caseId, stageId) {
     list
       .map(
         s =>
-          `<div class="fluxo-stage-opt" data-acao="moverPeloFluxo" data-case-id="${esc(caseId)}" data-stage-id="${esc(s.id)}"><div class="fluxo-dot" style="background:${s.color}"></div>${esc(s.name)}</div>`
+          `<div class="fluxo-stage-opt" data-acao="moverPeloFluxo" data-case-id="${esc(caseId)}" data-stage-id="${esc(s.id)}"><div class="fluxo-dot" style="background:${cor(s.color)}"></div>${esc(s.name)}</div>`
       )
       .join('');
   popup.classList.remove('hidden');
@@ -2979,7 +3024,7 @@ function renderModalDet() {
           ${['pendente', 'agendado', 'aprovado', 'reprovado'].map(s => `<option value="${s}" ${(p.entrevista_status || 'pendente') === s ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}
         </select>
       </div>
-      <div class="form-group"><label>Data/hora</label><input id="e-ent-date" type="datetime-local" value="${(p.agendamento_data || p.entrevista_data || '').slice(0, 16)}"></div>
+      <div class="form-group"><label>Data/hora</label><input id="e-ent-date" type="datetime-local" value="${esc(String(p.agendamento_data || p.entrevista_data || '').slice(0, 16))}"></div>
     </div>
     <div class="form-section-title">Observacoes</div>
     <div class="form-group full"><textarea id="e-obs" rows="4">${esc(c.observations || '')}</textarea></div>`;
@@ -3017,7 +3062,7 @@ function renderModalHist() {
           cls: 'stage',
           icon: 'E',
           desc: `Entrou na etapa <b>${esc(h.stage_name || '')}</b>`,
-          meta: [h.exited_at ? `saiu em ${fmtDT(h.exited_at)}` : 'etapa atual', a1AtorHistorico(h)]
+          meta: [h.exited_at ? `saiu em ${fmtDT(h.exited_at)}` : 'etapa atual', esc(a1AtorHistorico(h))]
             .filter(Boolean)
             .join(' · ')
         })
@@ -3176,6 +3221,7 @@ async function saveValores() {
       method: 'POST',
       headers: A1.headers(),
       body: JSON.stringify({
+        tenant_id: G.user.tenant_id,
         case_id: G.editingCaseId,
         type: 'edit',
         description: 'Valores de repasse atualizados',
@@ -3289,11 +3335,19 @@ async function deleteDocType(id) {
   toast('Tipo removido', 'info');
 }
 
+// O arquivo antigo vai embutido no processo (data:...), num campo de texto que
+// qualquer parceiro do processo pode gravar. Só PDF e imagem viram link.
+function linkArquivoAntigo(dado, nome) {
+  const href = arquivoEmbutido(dado);
+  return href
+    ? `<a href="${esc(href)}" download="${esc(nome || 'documento')}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Abrir</a>`
+    : '<span class="doc-type-lbl" title="O conteúdo gravado não é um PDF nem uma imagem">Arquivo inválido</span>';
+}
 function docRow(d) {
   // d.path = novo (Storage, signed URL sob demanda); d.data = legado (base64 antigo, ainda funciona)
   const openBtn = d.path
     ? `<button class="btn btn-ghost btn-sm" data-acao="openDoc" data-path="${esc(d.path)}">Abrir</button>`
-    : `<a href="${d.data}" download="${esc(d.name || 'documento')}" target="_blank" class="btn btn-ghost btn-sm">Abrir</a>`;
+    : linkArquivoAntigo(d.data, d.name);
   return `<div class="doc-row">
     <div style="flex:1"><div class="doc-name">${esc(d.name || 'Documento')}</div><div class="doc-type-lbl">${esc(d.type || 'Sem tipo')}${d.uploaded_at ? ' · ' + fmtDT(d.uploaded_at) : ''}</div></div>
     ${openBtn}
@@ -3307,7 +3361,7 @@ async function openDoc(path) {
     toast('Erro ao abrir documento. Tente novamente.', 'error');
     return;
   }
-  window.open(url, '_blank');
+  window.open(url, '_blank', 'noopener');
 }
 
 async function renderModalDocs() {
@@ -3342,7 +3396,7 @@ async function renderModalDocs() {
     ? types.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')
     : '<option value="">Nenhum tipo cadastrado</option>';
   const legacy = c.attachment_pdf
-    ? `<div class="doc-row"><div style="flex:1"><div class="doc-name">${esc(c.attachment_name || 'Documento.pdf')}</div><div class="doc-type-lbl">Anexo antigo</div></div><a href="${c.attachment_pdf}" target="_blank" class="btn btn-ghost btn-sm">Abrir</a></div>`
+    ? `<div class="doc-row"><div style="flex:1"><div class="doc-name">${esc(c.attachment_name || 'Documento.pdf')}</div><div class="doc-type-lbl">Anexo antigo</div></div>${linkArquivoAntigo(c.attachment_pdf, c.attachment_name || 'documento.pdf')}</div>`
     : '';
   body.innerHTML = `
     <div class="form-section-title">Anexar documento</div>
@@ -3433,45 +3487,8 @@ async function saveCase() {
     correspondente_id: v('e-usuario') || null,
     analista_id: v('e-manager') || null
   };
-  if (stageId !== oldStage) {
-    patch.stage_entered_at = new Date().toISOString();
-    Promise.all([
-      fetch(A1.rest('a1_stage_history'), {
-        method: 'POST',
-        headers: A1.headers(),
-        body: JSON.stringify({
-          case_id: id,
-          stage_id: stageId,
-          stage_name: stage?.name,
-          entered_at: new Date().toISOString()
-        })
-      }),
-      fetch(A1.rest('a1_events'), {
-        method: 'POST',
-        headers: A1.headers(),
-        body: JSON.stringify({
-          case_id: id,
-          type: 'stage_change',
-          description: `Movido para: ${stage?.name}`,
-          actor_name: G.user.name
-        })
-      })
-    ]);
-  }
-  const _oldEnt = G.editingCaseData.payload?.entrevista_status || 'pendente';
-  const _newEnt = document.getElementById('e-ent-status')?.value;
-  if (_newEnt && _newEnt !== _oldEnt) {
-    fetch(A1.rest('a1_events'), {
-      method: 'POST',
-      headers: A1.headers(),
-      body: JSON.stringify({
-        case_id: id,
-        type: 'interview',
-        description: `Status entrevista: ${_newEnt}`,
-        actor_name: G.user.name
-      })
-    }).catch(() => {});
-  }
+  const mudouEtapa = stageId !== oldStage;
+  if (mudouEtapa) patch.stage_entered_at = new Date().toISOString();
   const res = await fetch(`${A1.rest('a1_cases')}?id=eq.${id}`, {
     method: 'PATCH',
     headers: A1.headers(),
@@ -3480,10 +3497,55 @@ async function saveCase() {
   if (res.ok) {
     const idx = G.cases.findIndex(c => c.id === id);
     if (idx > -1) G.cases[idx] = { ...G.cases[idx], ...patch };
+    // O histórico só depois de o banco aceitar o processo. Antes era gravado
+    // junto: recusada a mudança (documento faltando, etapa com aprovação), a linha
+    // do tempo contava uma movimentação que não aconteceu.
+    if (mudouEtapa) {
+      Promise.all([
+        fetch(A1.rest('a1_stage_history'), {
+          method: 'POST',
+          headers: A1.headers(),
+          body: JSON.stringify({
+            tenant_id: G.user.tenant_id,
+            case_id: id,
+            stage_id: stageId,
+            stage_name: stage?.name,
+            entered_at: new Date().toISOString()
+          })
+        }),
+        fetch(A1.rest('a1_events'), {
+          method: 'POST',
+          headers: A1.headers(),
+          body: JSON.stringify({
+            tenant_id: G.user.tenant_id,
+            case_id: id,
+            type: 'stage_change',
+            description: `Movido para: ${stage?.name}`,
+            actor_name: G.user.name
+          })
+        })
+      ]).catch(() => {});
+    }
+    const _oldEnt = G.editingCaseData.payload?.entrevista_status || 'pendente';
+    const _newEnt = document.getElementById('e-ent-status')?.value;
+    if (_newEnt && _newEnt !== _oldEnt) {
+      fetch(A1.rest('a1_events'), {
+        method: 'POST',
+        headers: A1.headers(),
+        body: JSON.stringify({
+          tenant_id: G.user.tenant_id,
+          case_id: id,
+          type: 'interview',
+          description: `Status entrevista: ${_newEnt}`,
+          actor_name: G.user.name
+        })
+      }).catch(() => {});
+    }
     fetch(A1.rest('a1_events'), {
       method: 'POST',
       headers: A1.headers(),
       body: JSON.stringify({
+        tenant_id: G.user.tenant_id,
         case_id: id,
         type: 'edit',
         description: `Cadastro atualizado`,
@@ -3514,6 +3576,7 @@ async function unarchiveCase() {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: id,
       type: 'unarchived',
       description: 'Processo desarquivado',
@@ -3609,6 +3672,7 @@ async function archiveCase() {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: id,
       type: 'archived',
       description: 'Processo arquivado',
@@ -3651,6 +3715,7 @@ async function addComment() {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: G.editingCaseId,
       type: 'comment',
       description: text,
@@ -3729,11 +3794,7 @@ async function openNewCase() {
   }
 
   // imobiliárias — carrega de a1_partners type=imobiliaria
-  const imobs = await fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&order=name.asc`, {
-    headers: A1.headers()
-  })
-    .then(r => r.json())
-    .catch(() => []);
+  const imobs = await lerParceiros('type=eq.imobiliaria&order=name.asc', COLUNAS_IMOBILIARIA);
   // Guarda em G.imobs, e não só numa variável local: o filtro de corretor por
   // imobiliária precisa do id, e o seletor só carrega o nome. Sem isto o filtro
   // simplesmente não acontecia no formulário de processo novo — e não acontecer
@@ -3818,7 +3879,7 @@ async function onNovoRepasseEmpresaChange() {
 
   try {
     const res = await fetch(
-      `${A1.rest('a1_partners')}?type=eq.analista&empresa_id=eq.${empresa.id}&is_active=eq.true&order=name.asc`,
+      `${A1.rest('a1_partners')}?type=eq.analista&empresa_id=eq.${empresa.id}&is_active=eq.true&select=id,name&order=name.asc`,
       { headers: A1.headers() }
     );
     const analistas = res.ok ? await res.json().catch(() => []) : [];
@@ -3858,7 +3919,7 @@ function onEmprChange() {
   const blocks = [...new Set(dev.units.map(u => u.split('-')[0]))].sort();
   blockSel.innerHTML =
     '<option value="">Selecione o bloco...</option>' +
-    blocks.map(b => `<option value="${b}">${b}</option>`).join('');
+    blocks.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
   blockSel.disabled = false;
 }
 
@@ -3876,7 +3937,7 @@ function onBlocoChange() {
   const units = (dev.units || []).filter(u => u.startsWith(block + '-')).sort();
   unitSel.innerHTML =
     '<option value="">Selecione a unidade...</option>' +
-    units.map(u => `<option value="${u}">${u}</option>`).join('');
+    units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
   unitSel.disabled = false;
 }
 
@@ -3986,6 +4047,7 @@ async function createCase() {
           method: 'POST',
           headers: A1.headers(),
           body: JSON.stringify({
+            tenant_id: G.user.tenant_id,
             case_id: created.id,
             stage_id: stageId,
             stage_name: stage?.name,
@@ -4048,6 +4110,7 @@ async function confirmAgendamento() {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: caseId,
       type: 'agendamento',
       description: `Entrevista agendada para ${fmtDateHour(iso)}${obs ? ' — ' + obs : ''}`,
@@ -4069,6 +4132,7 @@ async function setEnt(caseId, status, e) {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: caseId,
       type: 'interview',
       description: `Status entrevista: ${status}`,
@@ -4421,20 +4485,25 @@ async function ensureVincLists() {
 }
 async function bulkPatch(patch) {
   const ids = [...(G.selCases || [])];
-  if (!ids.length) return;
-  await fetch(`${A1.rest('a1_cases')}?id=in.(${ids.join(',')})`, {
-    method: 'PATCH',
-    headers: A1.headers(),
-    body: JSON.stringify(patch)
-  }).catch(() => {});
+  if (!ids.length) return false;
+  const { gravados, recusa } = await gravarEmLotes(ids, patch);
   for (const c of G.cases) {
-    if (G.selCases.has(c.id)) Object.assign(c, patch);
+    if (gravados.has(c.id)) Object.assign(c, patch);
   }
   clearSelection();
   renderList();
   renderKanban();
   renderDashboard();
   populateFilterOptions();
+  // Antes a recusa sumia aqui, e a tela dizia "vinculado" sem ter gravado nada.
+  if (recusa)
+    toast(
+      gravados.size
+        ? `Só ${gravados.size} de ${ids.length} processos foram atualizados. Atualize a página e tente de novo.`
+        : 'O banco recusou a alteração. Nada foi mudado.',
+      'error'
+    );
+  return !recusa;
 }
 async function bulkVincEmpr() {
   const v = document.getElementById('bulk-empr').value;
@@ -4442,8 +4511,7 @@ async function bulkVincEmpr() {
     toast('Escolha um empreendimento', 'error');
     return;
   }
-  await bulkPatch({ development: v });
-  toast('Empreendimento vinculado', 'success');
+  if (await bulkPatch({ development: v })) toast('Empreendimento vinculado', 'success');
 }
 async function bulkVincCorr() {
   const v = document.getElementById('bulk-corr').value;
@@ -4451,8 +4519,7 @@ async function bulkVincCorr() {
     toast('Escolha um correspondente', 'error');
     return;
   }
-  await bulkPatch({ partner_name: v });
-  toast('Correspondente vinculado', 'success');
+  if (await bulkPatch({ partner_name: v })) toast('Correspondente vinculado', 'success');
 }
 function toggleDupView() {
   G.dupOnly = !G.dupOnly;
@@ -4484,22 +4551,20 @@ async function bulkArquivar() {
     )
   )
     return;
-  const res = await fetch(`${A1.rest('a1_cases')}?id=in.(${ids.join(',')})`, {
-    method: 'PATCH',
-    headers: A1.headers(),
-    body: JSON.stringify({ archived: true })
-  }).catch(() => null);
-  if (!res || !res.ok) {
-    toast(await motivoDoArquivar(res), 'error');
+  const { gravados, recusa } = await gravarEmLotes(ids, { archived: true });
+  if (!gravados.size) {
+    toast(await motivoDoArquivar(recusa && recusa.res), 'error');
     return;
   }
-  G.cases = G.cases.filter(c => !G.selCases.has(c.id));
+  G.cases = G.cases.filter(c => !gravados.has(c.id));
   clearSelection();
   renderList();
   renderKanban();
   renderDashboard();
   populateFilterOptions();
-  toast(`${ids.length} processo(s) arquivado(s).`, 'success');
+  if (recusa)
+    toast(`Só ${gravados.size} de ${ids.length} foram arquivados. Tente de novo com o restante.`, 'error');
+  else toast(`${ids.length} processo(s) arquivado(s).`, 'success');
 }
 
 function renderList() {
@@ -4546,10 +4611,10 @@ function renderList() {
       <td><span class="tbl-name">${esc(c.client_name)}</span>${c.is_new ? '<span class="badge-novo" style="margin-left:.4rem">NOVO</span>' : ''}</td>
       <td><span class="tbl-cpf">${fmtCpf(c.client_cpf || '')}</span></td>
       <td>${esc(c.development || '—')}${c.unit ? ` <span style="color:var(--t3)">Un ${esc(c.unit)}</span>` : ''}</td>
-      <td>${stage ? `<span class="tbl-stage-dot" style="background:${stage.color}"></span>${esc(stage.name)}` : '—'}</td>
+      <td>${stage ? `<span class="tbl-stage-dot" style="background:${cor(stage.color)}"></span>${esc(stage.name)}` : '—'}</td>
       <td>${esc(c.partner_name || '—')}</td>
       <td>${c.contract_value ? fmtBRL(c.contract_value) : '—'}</td>
-      <td><span class="status-pill ${pillCls}">${entSt}</span></td>
+      <td><span class="status-pill ${pillCls}">${esc(entSt)}</span></td>
       <td><span style="font-size:.7rem;font-family:'DM Mono',monospace;color:${dc}">${days}d</span></td>
       <td><button class="btn btn-ghost btn-xs" data-acao="openCard" data-id="${esc(c.id)}">Abrir</button></td>
     </tr>`;
@@ -4576,7 +4641,7 @@ function renderFlags() {
     ? G.flags
         .map(
           f =>
-            `<div class="tag-item"><span style="width:8px;height:8px;border-radius:50%;background:${f.color || '#0E8C7F'};display:inline-block"></span>${esc(f.name)}<span class="tag-rm" data-acao="removeFlag" data-id="${esc(f.id)}">x</span></div>`
+            `<div class="tag-item"><span style="width:8px;height:8px;border-radius:50%;background:${cor(f.color)};display:inline-block"></span>${esc(f.name)}<span class="tag-rm" data-acao="removeFlag" data-id="${esc(f.id)}">x</span></div>`
         )
         .join('')
     : '<span style="color:var(--t3);font-size:.77rem">Nenhuma flag cadastrada.</span>';
@@ -4626,9 +4691,7 @@ async function removeFlag(id) {
 // ─── Partners / Cadastros ─────────────────────────────────────────────────────
 async function loadPartners() {
   G.partnersLoaded = true;
-  G.partners = await fetch(`${A1.rest('a1_partners')}?type=eq.cca&order=name.asc`, { headers: A1.headers() })
-    .then(r => r.json())
-    .catch(() => []);
+  G.partners = await lerParceiros('type=eq.cca&order=name.asc');
   ptFilter();
   refreshCorrLimits();
 }
@@ -4856,9 +4919,9 @@ async function savePartner() {
   btn.textContent = 'Salvando...';
   try {
     if (G.editingPartnerId) {
-      const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.editingPartnerId}`, {
+      const res = await fetch(urlGravarParceiro(G.editingPartnerId), {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(res.status);
@@ -4866,7 +4929,7 @@ async function savePartner() {
       if (idx !== -1) G.partners[idx] = { ...G.partners[idx], ...payload };
       toast('Cadastro atualizado', 'success');
     } else {
-      const [created] = await fetch(A1.rest('a1_partners'), {
+      const [created] = await fetch(urlGravarParceiro(null), {
         method: 'POST',
         headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
@@ -5130,7 +5193,8 @@ async function loadEmpreendimentos() {
   const sel = document.getElementById('empr-f-regional');
   if (sel) {
     sel.innerHTML =
-      '<option value="">Selecione...</option>' + regs.map(r => `<option value="${r}">${r}</option>`).join('');
+      '<option value="">Selecione...</option>' +
+      regs.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
   }
 }
 
@@ -5147,8 +5211,8 @@ function renderEmprList() {
         d => `<tr>
       <td style="font-weight:600">${esc(d.name)}</td>
       <td>${esc(d.regional || '—')}</td>
-      <td><span class="pt-type" style="background:#e0f2fe;color:#0284c7">${d.tipo || 'blocos'}</span></td>
-      <td style="font-family:'DM Mono',monospace;font-size:.73rem">${d.unit_count || 0} unidades</td>
+      <td><span class="pt-type" style="background:#e0f2fe;color:#0284c7">${esc(d.tipo || 'blocos')}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:.73rem">${Number(d.unit_count) || 0} unidades</td>
       <td style="display:flex;gap:.35rem">
         <button class="pt-act" data-acao="editEmpreendimento" data-id="${esc(d.id)}">Editar</button>
         <button class="pt-act danger" data-acao="deleteEmpreendimento" data-id="${esc(d.id)}" data-name="${esc(d.name)}">Excluir</button>
@@ -5371,11 +5435,7 @@ async function deleteEmpreendimento(id, name) {
 // ─── Imobiliárias ────────────────────────────────────────────────────────────
 async function loadImobs() {
   G.imobsLoaded = true;
-  G.imobs = await fetch(`${A1.rest('a1_partners')}?type=eq.imobiliaria&order=name.asc`, {
-    headers: A1.headers()
-  })
-    .then(r => r.json())
-    .catch(() => []);
+  G.imobs = await lerParceiros('type=eq.imobiliaria&order=name.asc', COLUNAS_IMOBILIARIA);
   imobFilter();
 }
 
@@ -5476,9 +5536,9 @@ async function saveImob() {
   btn.textContent = 'Salvando...';
   try {
     if (G.editingImobId) {
-      const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.editingImobId}`, {
+      const res = await fetch(urlGravarParceiro(G.editingImobId), {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(res.status);
@@ -5486,7 +5546,7 @@ async function saveImob() {
       if (idx !== -1) G.imobs[idx] = { ...G.imobs[idx], ...payload };
       toast('Imobiliária atualizada', 'success');
     } else {
-      const res = await fetch(A1.rest('a1_partners'), {
+      const res = await fetch(urlGravarParceiro(null), {
         method: 'POST',
         headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
@@ -5521,11 +5581,7 @@ async function deleteImob(id, name) {
 // ─── Analistas de Crédito ────────────────────────────────────────────────────
 async function loadAnalistas() {
   G.analistasLoaded = true;
-  G.analistas = await fetch(`${A1.rest('a1_partners')}?type=eq.analista&order=name.asc`, {
-    headers: A1.headers()
-  })
-    .then(r => r.json())
-    .catch(() => []);
+  G.analistas = await lerParceiros('type=eq.analista&order=name.asc');
   analistaFilter();
 }
 
@@ -5634,9 +5690,9 @@ async function saveAnalista() {
   btn.textContent = 'Salvando...';
   try {
     if (G.editingAnalistaId) {
-      const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${G.editingAnalistaId}`, {
+      const res = await fetch(urlGravarParceiro(G.editingAnalistaId), {
         method: 'PATCH',
-        headers: A1.upsertHeaders(),
+        headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error();
@@ -5644,7 +5700,7 @@ async function saveAnalista() {
       if (idx !== -1) G.analistas[idx] = { ...G.analistas[idx], ...payload };
       toast('Analista atualizado', 'success');
     } else {
-      const res = await fetch(A1.rest('a1_partners'), {
+      const res = await fetch(urlGravarParceiro(null), {
         method: 'POST',
         headers: A1.returnHeaders(),
         body: JSON.stringify(payload)
@@ -5759,17 +5815,9 @@ async function handlePdfFile(file) {
   document.getElementById('pdf-zone').style.display = 'none';
   document.getElementById('pdf-processing').style.display = '';
   try {
-    if (typeof pdfjsLib === 'undefined') throw new Error('PDF.js nao carregado');
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const ab = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
-    let txt = '';
-    for (let i = 1; i <= Math.min(pdf.numPages, 5); i++) {
-      const page = await pdf.getPage(i);
-      const tc = await page.getTextContent();
-      txt += tc.items.map(x => x.str).join(' ') + '\n';
-    }
+    // A biblioteca de PDF só desce agora, e do próprio sistema.
+    const { textoDoPdf } = await import('../../shared/utils/pdf-texto.js');
+    const txt = await textoDoPdf(await file.arrayBuffer());
     const isCvcrm = G.pdfMode === 'cvcrm';
     G.pdfData = isCvcrm ? parseCvcrm(txt) : parsePdf(txt);
     document.getElementById('pdf-processing').style.display = 'none';
@@ -6007,6 +6055,7 @@ async function importCvcrmCase() {
           method: 'POST',
           headers: A1.headers(),
           body: JSON.stringify({
+            tenant_id: G.user.tenant_id,
             case_id: created.id,
             stage_id: stage.id,
             stage_name: stage.name,
@@ -6017,6 +6066,7 @@ async function importCvcrmCase() {
           method: 'POST',
           headers: A1.headers(),
           body: JSON.stringify({
+            tenant_id: G.user.tenant_id,
             case_id: created.id,
             type: 'edit',
             description: 'Cliente importado da Ficha de Pré-cadastro CVCRM',
@@ -6052,6 +6102,11 @@ async function attachDoc(file) {
     );
     return;
   }
+  const recusa = recusaDoDocumento(file);
+  if (recusa) {
+    toast(recusa, 'error');
+    return;
+  }
   const type = document.getElementById('doc-type-sel')?.value || '';
   const docId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const safeName = (file.name || 'documento').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -6083,6 +6138,7 @@ async function attachDoc(file) {
       method: 'POST',
       headers: A1.headers(),
       body: JSON.stringify({
+        tenant_id: G.user.tenant_id,
         case_id: G.editingCaseId,
         type: 'document',
         description: `Documento anexado: ${type || 'sem tipo'} — ${file.name}`,
@@ -6397,11 +6453,6 @@ function closeModal(id) {
 // Exporta exatamente o que os filtros estão mostrando. CSV com ponto e vírgula
 // e BOM, que é o que o Excel em português abre direto, sem assistente de
 // importação e sem quebrar acentos.
-function csvCampo(v) {
-  if (v === null || v === undefined) return '';
-  const t = String(v).replace(/"/g, '""');
-  return /[";\n\r]/.test(t) ? `"${t}"` : t;
-}
 function dataBR(d) {
   if (!d) return '';
   const x = new Date(d);
@@ -6455,12 +6506,12 @@ function exportarPlanilha() {
   ];
 
   const corpo = [
-    colunas.map(x => csvCampo(x[0])).join(';'),
+    colunas.map(x => campoCsv(x[0])).join(';'),
     ...linhas.map(c =>
       colunas
         .map(x => {
           try {
-            return csvCampo(x[1](c));
+            return campoCsv(x[1](c));
           } catch {
             return '';
           }
@@ -6570,7 +6621,7 @@ init();
 // registro com planilha. Mostra um trecho e copia o valor inteiro no clique.
 function idChip(id) {
   if (!id) return '<span style="color:var(--t3)">—</span>';
-  return `<code data-acao="copiarId" data-id="${esc(id)}" title="Clique para copiar: ${id}"
+  return `<code data-acao="copiarId" data-id="${esc(id)}" title="Clique para copiar: ${esc(id)}"
     style="cursor:pointer;font-size:.7rem;background:var(--bg);border:1px solid var(--border);
            border-radius:4px;padding:.1rem .35rem;color:var(--t2)">${esc(String(id).slice(0, 8))}…</code>`;
 }
@@ -6874,15 +6925,11 @@ async function saveCartorio() {
 }
 
 // Volta para a aba do navegador: busca de novo (alguém pode ter mexido em outra
-// aba, no workflow, no celular), mas a tela fica como a pessoa deixou. Antes,
-// cada volta redesenhava tudo: a etapa escolhida voltava para "Todas" e o quadro
-// e a lista voltavam para o começo (THE CRED, 27/10). Agora só se redesenha o que
-// mudou de fato, e com a rolagem devolvida ao lugar.
-// Volta para a aba do navegador: busca de novo (alguém pode ter mexido em outra
 // aba, no workflow, no celular), mas a tela fica como a pessoa deixou. Só se
 // redesenha o que mudou de fato, e com a rolagem devolvida ao lugar.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !G.user) return;
+  if (Date.now() - carregadoEm < VOLTA_RECENTE_MS) return;
   const antes = A1.impressaoTela(G.cases, G.stages);
   loadData().then(() => {
     if (A1.impressaoTela(G.cases, G.stages) === antes) return;

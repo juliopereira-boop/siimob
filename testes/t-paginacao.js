@@ -51,7 +51,20 @@ function servidor(linhas, opc = {}) {
     const de = Number(faixa[1]),
       ate = Number(faixa[2]);
 
+    // Entre linhas com o mesmo carimbo, o banco só devolve por id se a ordem
+    // PEDIR id. Sem o desempate ele devolve como quiser (aqui, ao contrário). O
+    // servidor de antes entregava sempre a ordem boa e escondia o defeito: a tela
+    // perdia linhas em produção com este teste verde.
     let base = linhas;
+    if (!/[?&]order=created_at\.desc,id\.desc(&|$)/.test(url))
+      base = [...linhas].sort((a, b) =>
+        a.created_at !== b.created_at ? (a.created_at < b.created_at ? 1 : -1) : a.id < b.id ? -1 : 1
+      );
+    const teto = /[?&]created_at=lte\.([^&]+)/.exec(url);
+    if (teto) {
+      estado.usouTeto = (estado.usouTeto || 0) + 1;
+      base = base.filter(l => l.created_at <= decodeURIComponent(teto[1]));
+    }
     const m = /[?&]or=\(([^&]+)\)/.exec(url);
     if (m) {
       if (opc.recusaChave) {
@@ -72,7 +85,7 @@ function servidor(linhas, opc = {}) {
       const pc = /created_at\.lt\.([^,]+),and\(created_at\.eq\.[^,]+,id\.lt\.([^)]+)\)/.exec(cru);
       if (!pc) throw new Error('filtro de chave em formato inesperado: ' + cru);
       const [, valor, id] = pc;
-      base = linhas.filter(l => l.created_at < valor || (l.created_at === valor && l.id < id));
+      base = base.filter(l => l.created_at < valor || (l.created_at === valor && l.id < id));
     } else if (de > 0) {
       estado.usouSalto++;
     }
@@ -141,6 +154,11 @@ function gerar(n, empates = 0) {
       estado.usouChave === 4 && estado.usouSalto === 0,
       'chave=' + estado.usouChave + ' salto=' + estado.usouSalto
     );
+    checa(
+      'e com o limite simples que deixa o índice entrar direto no ponto',
+      estado.usouTeto === 4,
+      'teto=' + estado.usouTeto
+    );
   }
 
   console.log('\n== CARIMBOS EMPATADOS NÃO SOMEM NEM DUPLICAM ==');
@@ -150,7 +168,7 @@ function gerar(n, empates = 0) {
     // pularia ou repetiria — erro que só aparece em importação e carga em lote,
     // e que ninguém consegue reproduzir depois.
     const linhas = gerar(1200, 500);
-    const { fetchFalso } = servidor(linhas);
+    const { fetchFalso, estado } = servidor(linhas);
     const A1 = carregarA1(fetchFalso);
     const r = await A1.buscarTudo(URL_ORD);
 
@@ -160,6 +178,10 @@ function gerar(n, empates = 0) {
       'sem repetir nenhuma',
       new Set(ids).size === 1200,
       'repetidas: ' + (ids.length - new Set(ids).size)
+    );
+    checa(
+      'e a leitura pede o desempate por id na ordem',
+      /order=created_at\.desc,id\.desc/.test(estado.pedidos[0])
     );
     checa(
       'e sem perder nenhuma do bloco empatado',

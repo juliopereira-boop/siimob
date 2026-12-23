@@ -18,6 +18,7 @@
 // um teste passar mentindo.
 const { chromium } = require('playwright');
 const {
+  cumprir,
   responder,
   liberarModulos,
   usarExtras,
@@ -66,16 +67,11 @@ async function abrirDevagar(pag, modulos, atrasarCss) {
     }
     let d;
     try {
-      d = responder(url, r.request().method(), r.request().postData());
+      d = responder(url, r.request().method(), r.request().postData(), r.request().headers());
     } catch (e) {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   if (atrasarCss) {
     // Rede lenta para o estilo: é aí que a marca sem tamanho aparecia.

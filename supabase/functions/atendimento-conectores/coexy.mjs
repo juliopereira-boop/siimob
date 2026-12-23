@@ -26,8 +26,13 @@ const ID = /^[0-9]{5,30}$/;
 const UUID = /^[0-9a-f-]{36}$/;
 const NOME_MODELO = /^[a-z0-9_]{1,512}$/;
 
-/** Classifica a resposta de erro do meta-proxy (ou da Meta, repassada). */
-export function classificar(status, body) {
+/**
+ * Classifica a resposta de erro do meta-proxy (ou da Meta, repassada).
+ * `envio`: a chamada era o envio da mensagem. Só nela um tempo esgotado deixa
+ * dúvida se a mensagem saiu ("sem_confirmacao"): sem reserva, para a pessoa não
+ * receber a mesma mensagem duas vezes.
+ */
+export function classificar(status, body, envio = false) {
   const b = body && typeof body === 'object' ? body : {};
   const metaErro = b.error && typeof b.error === 'object' ? b.error : null;
   const code = metaErro ? Number(metaErro.code) : NaN;
@@ -38,6 +43,8 @@ export function classificar(status, body) {
   );
   const r = (motivo, reserva) => new ErroCoexy(motivo, status, reserva, detalhe);
 
+  if (envio && (status === 504 || (status === 409 && /idempotency_in_progress/.test(coexyCode))))
+    return r('sem_confirmacao', false);
   if (code === 133010 || coexyCode === 'PHONE_NOT_REGISTERED') return r('numero_desconectado', true);
   if (code === 131047) return r('fora_da_janela', true);
   if (code === 131026) return r('nao_entregavel', false);
@@ -150,11 +157,15 @@ export function normalizarModelo(t) {
 export function criarCoexy({ chave, fetch: f = fetch, espera = 15000, base = BASE }) {
   const configurado = typeof chave === 'string' && chave.length >= 10;
 
-  async function chamar(url, init) {
+  async function chamar(url, init, envio = false, prazo = espera) {
     let r;
     try {
-      r = await f(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(espera) });
-    } catch {
+      r = await f(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(prazo) });
+    } catch (e) {
+      // Tempo esgotado no envio não quer dizer que falhou: a Coexy pode ter
+      // recebido e entregado. Outro erro de rede (não conectou) quer.
+      if (envio && e && (e.name === 'TimeoutError' || e.name === 'AbortError'))
+        throw new ErroCoexy('sem_confirmacao', 0, false);
       throw new ErroCoexy('sem_resposta', 0, true);
     }
     const txt = await r.text().catch(() => '');
@@ -194,19 +205,24 @@ export function criarCoexy({ chave, fetch: f = fetch, espera = 15000, base = BAS
   }
 
   // meta-proxy (Bearer channel_token)
-  async function proxy(token, metodo, caminho, corpo) {
+  async function proxy(token, metodo, caminho, corpo, envio = false, prazo = espera) {
     if (typeof token !== 'string' || token.length < 10) throw new ErroCoexy('token_canal', 401, true);
     const form = typeof FormData !== 'undefined' && corpo instanceof FormData;
-    const { r, body } = await chamar(`${base}/meta-proxy${caminho}`, {
-      method: metodo,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-        ...(corpo && !form ? { 'Content-Type': 'application/json' } : {})
+    const { r, body } = await chamar(
+      `${base}/meta-proxy${caminho}`,
+      {
+        method: metodo,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+          ...(corpo && !form ? { 'Content-Type': 'application/json' } : {})
+        },
+        body: corpo ? (form ? corpo : JSON.stringify(corpo)) : undefined
       },
-      body: corpo ? (form ? corpo : JSON.stringify(corpo)) : undefined
-    });
-    if (!r.ok) throw classificar(r.status, body);
+      envio,
+      prazo
+    );
+    if (!r.ok) throw classificar(r.status, body, envio);
     return body;
   }
 
@@ -222,14 +238,32 @@ export function criarCoexy({ chave, fetch: f = fetch, espera = 15000, base = BAS
     const id = b && Array.isArray(b.messages) && b.messages[0] && b.messages[0].id;
     return typeof id === 'string' ? id.slice(0, 120) : null;
   };
+  // idempotency_key: a Coexy guarda por 7 dias e tira do corpo antes de passar à
+  // Meta. O mesmo pedido com a mesma chave devolve a resposta do primeiro, sem
+  // mandar de novo (docs.coexy.com.br, meta-proxy).
   async function enviar(phoneId, token, corpo, idem) {
-    const b = await proxy(token, 'POST', `/${pnid(phoneId)}/messages`, {
+    const caminho = `/${pnid(phoneId)}/messages`;
+    const pedido = {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
       ...corpo,
       ...(idem ? { idempotency_key: String(idem).slice(0, 120) } : {})
-    });
-    return { id: wamid(b) };
+    };
+    try {
+      return { id: wamid(await proxy(token, 'POST', caminho, pedido, true)) };
+    } catch (e) {
+      if (!idem || !(e instanceof ErroCoexy) || e.motivo !== 'sem_confirmacao') throw e;
+    }
+    // Sem confirmação: pergunta de novo com a mesma chave. Se a primeira saiu,
+    // volta o id dela; se não chegou, sai agora. Prazo menor: a tela da Central
+    // desiste em 30 s.
+    try {
+      return { id: wamid(await proxy(token, 'POST', caminho, pedido, true, Math.min(espera, 9000))) };
+    } catch (e) {
+      // A primeira ainda pode ter saído: nada que levaria para a reserva serve.
+      if (e instanceof ErroCoexy && e.reserva) throw new ErroCoexy('sem_confirmacao', e.status, false);
+      throw e;
+    }
   }
 
   return {

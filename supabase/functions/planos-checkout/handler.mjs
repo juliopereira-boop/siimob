@@ -5,9 +5,11 @@
 //              celular: o banco calcula o preço oficial e grava o pedido; aqui
 //              cria o cliente no Asaas e a cobrança da 1ª mensalidade (Pix,
 //              boleto ou cartão), que devolve o lead para /cadastro?pedido=...
-//              depois de pagar. Limite de 8 pedidos por hora por origem.
+//              depois de pagar. Limite de 8 pedidos por hora por origem e de 60
+//              por hora no total.
 //   conferir   "Já paguei": consulta a cobrança no Asaas e marca o pedido
-//              (o webhook normalmente já marcou).
+//              (o webhook normalmente já marcou). Limite de 30 por hora por
+//              pedido; passou disso, responde o que o banco sabe.
 //   cadastrar  com o pedido pago, o banco cria o cliente, o dono e as licenças;
 //              aqui a assinatura mensal é criada no Asaas a partir do mês
 //              seguinte e ligada na cobrança do SIIMOB.
@@ -32,6 +34,18 @@ const ORIGENS_PADRAO = [
   'http://127.0.0.1:8099'
 ];
 const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
+// Nome, e-mail, documento e módulos cabem com folga: a função é pública.
+const MAX_CORPO = 32 * 1024;
+
+/**
+ * De onde veio o pedido, para o limite. cf-connecting-ip primeiro: quem escreve
+ * é a Cloudflare, na frente do Supabase, por cima do que o cliente mandar. O
+ * x-forwarded-for começa pelo que o cliente quiser: trocando o valor a cada
+ * pedido, o limite por origem não valia.
+ */
+export function ipDe(headers) {
+  return (headers.get('cf-connecting-ip') || headers.get('x-forwarded-for') || '').split(',')[0].trim();
+}
 
 /** Mesmo dia do mês seguinte (ou o último dia, se o mês for mais curto). */
 export function mesSeguinte(iso) {
@@ -50,7 +64,8 @@ class Recusa extends Error {
 
 /**
  * @param {{asaas:any, site:string, hoje:()=>string, origem:(req:Request)=>Promise<string>,
- *          tentativa:(chave:string)=>Promise<boolean>, pedidoCriar:(p:any)=>Promise<any>,
+ *          tentativa:(chave:string)=>Promise<boolean>, consulta?:(token:string)=>Promise<boolean>,
+ *          pedidoCriar:(p:any)=>Promise<any>,
  *          pedidoAsaas:(id:string, cus:string, pag:string, link:string)=>Promise<any>,
  *          pedidoLer:(token:string)=>Promise<any>, pagamento:(id:string, pag:any)=>Promise<any>,
  *          cadastrar:(token:string, dados:any)=>Promise<any>,
@@ -156,6 +171,9 @@ export function createHandler(d) {
       const p = await d.pedidoLer(token);
       if (!p) throw new Recusa('pedido_invalido', 404);
       if (p.status !== 'aguardando_pagamento' || !p.asaas_payment_id) return { ok: true, situacao: p.status };
+      // Clique demais: não consulta o Asaas de novo. Não é erro para a tela; o
+      // webhook marca o pedido como pago do mesmo jeito.
+      if (d.consulta && !(await d.consulta(token))) return { ok: true, situacao: p.status, pago: false };
       const pag = await d.asaas.cobrancaLer(p.asaas_payment_id);
       const status = await d.pagamento(p.id, pag);
       return { ok: true, situacao: status || p.status, pago: PAGO.includes(pag && pag.status) };
@@ -211,7 +229,16 @@ export function createHandler(d) {
   return async function handler(req) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     if (req.method !== 'POST') return json(req, { erro: 'metodo' }, 405);
-    const b = await req.json().catch(() => null);
+    if (Number(req.headers.get('content-length') || 0) > MAX_CORPO)
+      return json(req, { erro: 'corpo_invalido' }, 413);
+    const txt = await req.text().catch(() => '');
+    if (txt.length > MAX_CORPO) return json(req, { erro: 'corpo_invalido' }, 413);
+    let b = null;
+    try {
+      b = JSON.parse(txt);
+    } catch {
+      /* cai na recusa abaixo */
+    }
     if (!b || typeof b !== 'object') return json(req, { erro: 'corpo_invalido' }, 400);
     const f = Object.prototype.hasOwnProperty.call(acoes, b.acao) ? acoes[b.acao] : null;
     if (!f) return json(req, { erro: 'acao_desconhecida' }, 400);

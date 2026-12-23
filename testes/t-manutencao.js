@@ -12,7 +12,7 @@
 // não rodado), não podem tirar o sistema do ar sozinhos. Por isso metade dos
 // testes abaixo é sobre o sistema continuar de pé.
 const { chromium } = require('playwright');
-const { responder } = require('./fake');
+const { cumprir, responder } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -56,16 +56,11 @@ async function abrirCom(pag, modo, estado) {
     }
     let d;
     try {
-      d = responder(u, r.request().method(), r.request().postData());
+      d = responder(u, r.request().method(), r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   await p.goto(BASE + '/' + pag, { waitUntil: 'load' });
   await p.waitForTimeout(1600);
@@ -235,16 +230,11 @@ const temAviso = p => p.evaluate(() => !!document.getElementById('a1-manutencao'
       }
       let d;
       try {
-        d = responder(u, m, r.request().postData());
+        d = responder(u, m, r.request().postData(), r.request().headers());
       } catch {
         d = [];
       }
-      r.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'content-range': '0-1/2' },
-        body: JSON.stringify(d)
-      });
+      cumprir(r, d);
     });
     await p.goto(BASE + '/superadmin.html', { waitUntil: 'load' });
     await p.fill('#sa-key-input', 'chave-de-servico');

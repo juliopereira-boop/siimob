@@ -20,6 +20,10 @@ async function sairEVoltar(p, mudarDado) {
     // lá fora. (Antes o teste trocava window.loadData; num módulo ES a tela chama
     // a própria função, e a troca não seria vista.)
     if (mudar && G.cases[0]) G.cases[0].updated_at = 'antes-' + Date.now();
+    // Quem ficou menos de 30 s fora volta com o que já está na tela. A ausência
+    // de um minuto é o relógio andando.
+    const real = Date.now;
+    Date.now = () => real() + 60_000;
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
   }, mudarDado);
@@ -113,6 +117,23 @@ async function sairEVoltar(p, mudarDado) {
       `(${depois} vs ${antes})`
     );
     todosErros.push(...erros.map(e => 'andamento.html: ' + e));
+    await b.close();
+  }
+
+  // ── Alternar entre abas não relê a carteira ──────────────────────────────
+  for (const pag of ['andamento.html', 'registro.html']) {
+    console.log(`\n${pag} (volta em poucos segundos)`);
+    const { b, p, erros } = await abrir(pag, { filtros: false });
+    let leituras = 0;
+    p.on('request', r => {
+      if (/\/rest\/v1\/a1_cases\?/.test(r.url())) leituras++;
+    });
+    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await p.waitForTimeout(700);
+    checa('voltar em seguida não busca tudo de novo', leituras === 0, `(${leituras} leituras)`);
+    await sairEVoltar(p, false);
+    checa('depois de um minuto fora, busca', leituras > 0);
+    todosErros.push(...erros.map(e => pag + ': ' + e));
     await b.close();
   }
 

@@ -51,4 +51,30 @@ function reescrever(caminho, rotas) {
   return regra ? regra.destino : caminho;
 }
 
-module.exports = { carregarRotas, carregarRedirecionamentos, redirecionar, reescrever, RAIZ };
+// Os cabeçalhos de resposta (cache e segurança). A suíte serve o sistema com
+// eles: política de segurança que só vale em produção quebra tela em produção.
+function carregarCabecalhos(raiz = RAIZ) {
+  const conf = JSON.parse(fs.readFileSync(path.join(raiz, 'vercel.json'), 'utf8'));
+  return (conf.headers || []).map((/** @type {any} */ r) => ({
+    re: new RegExp('^' + r.source + '$'),
+    lista: r.headers
+  }));
+}
+
+/** Os cabeçalhos do caminho pedido (antes da reescrita, como na Vercel). */
+function cabecalhosDe(/** @type {string} */ caminho, /** @type {any[]} */ regras) {
+  /** @type {Record<string, string>} */
+  const h = {};
+  for (const r of regras) if (r.re.test(caminho)) for (const { key, value } of r.lista) h[key] = value;
+  return h;
+}
+
+module.exports = {
+  carregarCabecalhos,
+  cabecalhosDe,
+  carregarRotas,
+  carregarRedirecionamentos,
+  redirecionar,
+  reescrever,
+  RAIZ
+};

@@ -6,6 +6,8 @@ const c = (n, v, x = '') => {
   v ? (ok++, console.log('  ✓ ' + n)) : (bad++, console.log('  ✗ ' + n + '  ' + x));
 };
 const enviados = [];
+// Resposta sem o link do painel, quando o caso pede.
+let SEM_TOKEN = null;
 async function pag(url, viewport) {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport });
@@ -25,7 +27,7 @@ async function pag(url, viewport) {
       return r.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ ok: true, token: 'tok123', nome: 'Maria Silva' })
+        body: JSON.stringify(SEM_TOKEN || { ok: true, token: 'tok123', nome: 'Maria Silva' })
       });
     }
     if (u.includes('a1_indica_painel'))
@@ -294,6 +296,32 @@ async function pag(url, viewport) {
     c('mostra o sucesso', await p.locator('#v-ok').isVisible());
     c('entrega o link do painel', (await p.inputValue('#ok-link')).includes('t=tok123'));
     c('sem erro no console', erros.length === 0, erros[0] || '');
+
+    // CPF já cadastrado, com e-mail e telefone que não conferem: o banco registra
+    // e NÃO devolve o link, que abriria o painel de outra pessoa.
+    for (const resposta of [
+      { ok: true, nome: null },
+      { error: 'ja_indicada', token: null }
+    ]) {
+      SEM_TOKEN = resposta;
+      await p.click('[data-acao="outra"]');
+      await p.fill('#f-empresa', 'Construtora Beta');
+      await p.click('#btn');
+      await p.waitForTimeout(700);
+      const t = await p.textContent('#v-ok');
+      c('sem token, diz por onde acompanhar', /use o link que você recebeu na primeira indicação/.test(t));
+      c(
+        'e não monta link nenhum',
+        !(await p.locator('#ok-link').isVisible()) && !(await p.locator('#ir-painel').isVisible())
+      );
+      c('nem fala em "undefined"', !/undefined|null/.test(t + (await p.inputValue('#ok-link'))));
+    }
+    SEM_TOKEN = null;
+    await p.click('[data-acao="outra"]');
+    await p.fill('#f-empresa', 'Construtora Gama');
+    await p.click('#btn');
+    await p.waitForTimeout(700);
+    c('na indicação seguinte, com token, o link volta', await p.locator('#ok-link').isVisible());
     await b.close();
   }
   console.log(bad ? `\n>>> FALHAS: ${bad} (${ok} ok)` : `\n>>> tudo passou (${ok} verificações)`);

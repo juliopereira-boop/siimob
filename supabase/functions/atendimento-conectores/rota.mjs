@@ -7,6 +7,8 @@
 //        Evolution se a reserva estiver ligada, senão pede um modelo.
 //      - o oficial recusou por motivo de canal (caiu, token, pagamento,
 //        limite da Meta, fora da janela): tenta a Evolution, se houver reserva.
+//        Tempo esgotado no envio (sem_confirmacao) NÃO vai: a mensagem pode ter
+//        saído, e a reserva mandaria a segunda.
 //        Recusa que a Evolution também teria (número sem WhatsApp, modelo
 //        inválido) não vai para a reserva.
 //   2. Sem oficial ativo: a Evolution é o canal (com os limites anti-bloqueio
@@ -45,7 +47,8 @@ export function oficialPronto(o, coexy) {
  *          falha:(canal:string)=>Promise<any>, log?:(m:string)=>void}} d
  * @param {{numero:string, tipo:'resposta'|'iniciado'|'campanha', janela:boolean,
  *          texto?:string, anexo?:any, modelo?:{nome:string, idioma:string, parametros:string[], texto:string}|null,
- *          atraso?:number, agora?:number, chave?:string}} p
+ *          atraso?:number, agora?:number, chave?:string}} p  chave: a mesma para o mesmo
+ *          envio; com ela a Coexy não manda duas vezes a mensagem repetida
  * @returns {Promise<{canal:'oficial'|'evolution', id:string|null, alerta:boolean, reserva:boolean, motivo_oficial:string|null}>}
  */
 export async function enviarWhatsapp(d, p) {

@@ -12,7 +12,7 @@
 // ainda está desenhando o fluxo é o tipo de erro que só aparece depois que já
 // criou registro em outro módulo.
 const { chromium } = require('playwright');
-const { responder, liberarModulos } = require('./fake');
+const { cumprir, responder, liberarModulos } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -61,16 +61,11 @@ async function abrirConfig({ modulos = [], papel = 'owner' } = {}) {
     pedidos.push(r.request().method() + ' ' + r.request().url());
     let d;
     try {
-      d = responder(r.request().url(), r.request().method(), r.request().postData());
+      d = responder(r.request().url(), r.request().method(), r.request().postData(), r.request().headers());
     } catch (e) {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   await p.goto(BASE + '/configuracoes.html', { waitUntil: 'load' });
   await p.waitForTimeout(1600);

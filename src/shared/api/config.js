@@ -123,7 +123,20 @@ export const A1 = {
     if (partes.length !== 1) return null; // ordem composta: fora do escopo
     const [col, dir] = partes[0].split('.');
     if (!col || /\./.test(col)) return null;
+    // O desempate é por id: sem a coluna na resposta não há de onde tirá-lo.
+    const sel = /[?&]select=([^&]+)/.exec(url);
+    if (sel && !/(^|,)(id|\*)(,|$)/.test(decodeURIComponent(sel[1]).replace(/\s/g, ''))) return null;
     return { col, desc: (dir || 'asc').toLowerCase().startsWith('desc') };
+  },
+
+  // O MESMO DESEMPATE NA ORDEM PEDIDA AO BANCO.
+  // O filtro da página seguinte já desempatava por id, mas o `order` enviado era
+  // só a coluna de data. Entre linhas com o mesmo carimbo o banco devolvia a
+  // ordem que quisesse, e o filtro "id menor que o último" pulava as que tinham
+  // ficado para trás: 1.500 linhas viravam 1.319, com `completo: true`.
+  _comDesempate(url, chave) {
+    if (chave.col === 'id') return url;
+    return url.replace(/([?&]order=[^&]+)/, `$1,id.${chave.desc ? 'desc' : 'asc'}`);
   },
 
   // Ler por uma LISTA de ids, sem estourar a URL.
@@ -175,6 +188,8 @@ export const A1 = {
       marco = null,
       semChave = false;
     const chaveDaOrdem = opcoes.chave === false ? null : this._chaveDeOrdem(url);
+    const urlSemDesempate = url;
+    if (chaveDaOrdem) url = this._comDesempate(url, chaveDaOrdem);
 
     for (;;) {
       // Com chave, a faixa é sempre a primeira: quem anda é o filtro, não o
@@ -189,7 +204,12 @@ export const A1 = {
         const op = chaveDaOrdem.desc ? 'lt' : 'gt';
         // "veio depois deste carimbo, OU tem o mesmo carimbo e vem depois no id"
         const c = chaveDaOrdem.col;
+        // O `or=` sozinho não vira condição de índice: o Postgres percorria o
+        // índice desde o começo, descartando tudo que já tinha sido lido (35 mil
+        // linhas na página 36). O limite simples ao lado dele é redundante no
+        // resultado e é o que faz o índice entrar direto no ponto.
         alvo +=
+          `&${c}=${chaveDaOrdem.desc ? 'lte' : 'gte'}.${encodeURIComponent(marco.valor)}` +
           `&or=(${c}.${op}.${encodeURIComponent(marco.valor)},` +
           `and(${c}.eq.${encodeURIComponent(marco.valor)},id.${op}.${encodeURIComponent(marco.id)}))`;
       }
@@ -204,6 +224,13 @@ export const A1 = {
         if (marco) {
           inicio = linhas.length;
           marco = null;
+          semChave = true;
+          continue;
+        }
+        // Tabela sem coluna `id`: o banco recusa a ordem com desempate. Volta à
+        // consulta como foi pedida, que era o que esta leitura sempre fez.
+        if (res.status === 400 && url !== urlSemDesempate && !linhas.length) {
+          url = urlSemDesempate;
           semChave = true;
           continue;
         }

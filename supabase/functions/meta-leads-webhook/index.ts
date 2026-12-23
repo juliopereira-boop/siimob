@@ -3,15 +3,25 @@
 // Aqui só se ligam o banco (chave de serviço) e a Graph API.
 import { createHandler } from './handler.mjs';
 import { criarGraph, criarProcessador, criarSincronizador } from './processa.mjs';
+import { criarFilaAvisos, criarRegistro, sincronizarTodas } from './avisos.mjs';
 
 const base = Deno.env.get('SUPABASE_URL') || '';
 const chave = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-const cab = (extra: Record<string, string> = {}) => ({ apikey: chave, Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json', ...extra });
+const cab = (extra: Record<string, string> = {}) => ({
+  apikey: chave,
+  Authorization: `Bearer ${chave}`,
+  'Content-Type': 'application/json',
+  ...extra
+});
 
 async function rest(caminho: string, init: RequestInit = {}) {
   if (!base || !chave) throw new Error('Database unavailable');
-  const r = await fetch(`${base}/rest/v1/${caminho}`, { ...init, headers: cab((init.headers as Record<string, string>) || {}) });
-  if (!r.ok) throw new Error(`database ${r.status}`);
+  const r = await fetch(`${base}/rest/v1/${caminho}`, {
+    ...init,
+    headers: cab((init.headers as Record<string, string>) || {}),
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!r.ok) throw Object.assign(new Error(`database ${r.status}`), { status: r.status });
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
@@ -24,23 +34,28 @@ const q = (v: Record<string, string>) => {
 const db = {
   async pagina(pageId: string) {
     // '*': funciona antes e depois da coluna todos_formularios existir.
-    const p = q({ page_id: pageId }); p.set('select', '*');
+    const p = q({ page_id: pageId });
+    p.set('select', '*');
     return (await rest(`siimob_meta_pages?${p}`))?.[0] || null;
   },
   async formulario(tenantId: string, pageId: string, formId: string) {
-    const p = q({ tenant_id: tenantId, page_id: pageId, form_id: formId }); p.set('select', 'selected,funil,form_name');
+    const p = q({ tenant_id: tenantId, page_id: pageId, form_id: formId });
+    p.set('select', 'selected,funil,form_name');
     return (await rest(`siimob_meta_forms?${p}`))?.[0] || null;
   },
   async conexao(tenantId: string) {
-    const p = q({ tenant_id: tenantId }); p.set('select', '*'); // idem para "ativo"; nada daqui sai do servidor
+    const p = q({ tenant_id: tenantId });
+    p.set('select', '*'); // idem para "ativo"; nada daqui sai do servidor
     return (await rest(`siimob_meta_connections?${p}`))?.[0] || null;
   },
   async paginasDaEmpresa(tenantId: string) {
-    const p = q({ tenant_id: tenantId }); p.set('select', '*');
+    const p = q({ tenant_id: tenantId });
+    p.set('select', '*');
     return (await rest(`siimob_meta_pages?${p}`)) || [];
   },
   async formulariosMarcados(tenantId: string) {
-    const p = q({ tenant_id: tenantId, selected: 'true' }); p.set('select', 'page_id,form_id');
+    const p = q({ tenant_id: tenantId, selected: 'true' });
+    p.set('select', 'page_id,form_id');
     return (await rest(`siimob_meta_forms?${p}`)) || [];
   },
   async criarLead(args: Record<string, unknown>) {
@@ -52,7 +67,11 @@ const graph = criarGraph();
 const processar = criarProcessador({ db, graph });
 const sincronizar = criarSincronizador({ db, graph });
 
-async function marcar(ev: { page_id: string; leadgen_id: string }, r: Record<string, unknown>, tentativas: number) {
+async function marcar(
+  ev: { page_id: string; leadgen_id: string },
+  r: Record<string, unknown>,
+  tentativas: number
+) {
   const p = q({ page_id: ev.page_id, leadgen_id: ev.leadgen_id });
   await rest(`siimob_meta_webhook_events?${p}`, {
     method: 'PATCH',
@@ -68,7 +87,9 @@ async function marcar(ev: { page_id: string; leadgen_id: string }, r: Record<str
   });
 }
 
-async function processarLista(eventos: Array<{ page_id: string; leadgen_id: string; form_id: string; tentativas?: number }>) {
+async function processarLista(
+  eventos: Array<{ page_id: string; leadgen_id: string; form_id: string; tentativas?: number }>
+) {
   const resumo: Record<string, number> = {};
   for (const ev of eventos) {
     let r: Record<string, unknown>;
@@ -78,7 +99,9 @@ async function processarLista(eventos: Array<{ page_id: string; leadgen_id: stri
       r = { status: 'erro', detalhe: 'falha_interna' };
     }
     resumo[String(r.status)] = (resumo[String(r.status)] || 0) + 1;
-    console.warn(`meta webhook: lead=${ev.leadgen_id} page=${ev.page_id} form=${ev.form_id} -> ${String(r.status)}${r.detalhe ? ' (' + String(r.detalhe) + ')' : ''}`);
+    console.warn(
+      `meta webhook: lead=${ev.leadgen_id} page=${ev.page_id} form=${ev.form_id} -> ${String(r.status)}${r.detalhe ? ' (' + String(r.detalhe) + ')' : ''}`
+    );
     try {
       await marcar(ev, r, (ev.tentativas || 0) + 1);
     } catch {
@@ -94,29 +117,51 @@ async function guardarAvisos(events: Array<{ page_id: string; leadgen_id: string
   const res = await fetch(url, {
     method: 'POST',
     headers: cab({ Prefer: 'resolution=ignore-duplicates,return=minimal' }),
-    body: JSON.stringify(events)
+    body: JSON.stringify(events),
+    signal: AbortSignal.timeout(12000)
   });
   if (!res.ok) throw new Error('Event storage failed');
 }
 
-async function processarAvisos(events: Array<{ page_id: string; leadgen_id: string; form_id: string }>) {
-  // Só os que ainda não viraram lead (a Meta pode reenviar o mesmo aviso, e a
-  // busca direta traz de novo os já conhecidos).
-  const pendentes = [];
-  for (const ev of events) {
-    const p = q({ page_id: ev.page_id, leadgen_id: ev.leadgen_id }); p.set('select', 'page_id,leadgen_id,form_id,status,tentativas');
-    const row = (await rest(`siimob_meta_webhook_events?${p}`))?.[0];
-    if (row && ['recebido', 'erro'].includes(row.status) && (row.tentativas || 0) < 5) pendentes.push(row);
-  }
-  return processarLista(pendentes);
-}
+// A Meta pode reenviar o mesmo aviso, e a busca direta traz de novo os já
+// conhecidos: só os que ainda não viraram lead seguem (avisos.mjs).
+const fila = criarFilaAvisos({
+  async consultar(pagina: string, leads: string[]) {
+    const p = q({ page_id: pagina });
+    p.set('leadgen_id', `in.(${leads.join(',')})`); // só dígitos, conferidos na entrada
+    p.set('select', 'page_id,leadgen_id,form_id,status,tentativas');
+    return (await rest(`siimob_meta_webhook_events?${p}`)) || [];
+  },
+  gravar: guardarAvisos,
+  processar: processarLista
+});
+const registrar = criarRegistro((m: string) => console.warn(m));
 
 async function sincronizarEmpresa(tenantId: string) {
   const { avisos, falhas = [], detalhe } = await sincronizar(tenantId);
-  if (avisos.length) await guardarAvisos(avisos);
-  const resumo = avisos.length ? await processarAvisos(avisos) : {};
-  console.warn(`meta sincronizar tenant=${tenantId}: ${avisos.length} lead(s) na Meta, processados=${JSON.stringify(resumo)}${detalhe ? ' (' + detalhe + ')' : ''}${falhas.length ? ' falhas=' + falhas.join(',') : ''}`);
+  const resumo = await fila.receberDaBusca(avisos);
+  registrar(tenantId, { encontrados: avisos.length, resumo, falhas, detalhe });
   return { encontrados: avisos.length, resumo, falhas: falhas.length, detalhe: detalhe || null };
+}
+
+// Trava contra rodadas sobrepostas. Vale 110 s: cobre o prazo da rodada (50 s)
+// com a última empresa terminando, e vence antes da próxima (a cada 120 s) se
+// esta função cair no meio.
+async function travar(): Promise<string | null> {
+  try {
+    return await rest('rpc/siimob_meta_sync_travar', {
+      method: 'POST',
+      body: JSON.stringify({ p_segundos: 110 })
+    });
+  } catch (e) {
+    // 404: a função ainda não existe neste banco; segue sem trava, como era.
+    if ((e as { status?: number })?.status === 404) return 'sem-trava';
+    throw e;
+  }
+}
+async function soltar(dono: string) {
+  if (dono !== 'sem-trava')
+    await rest('rpc/siimob_meta_sync_soltar', { method: 'POST', body: JSON.stringify({ p_dono: dono }) });
 }
 
 const handler = createHandler({
@@ -124,29 +169,38 @@ const handler = createHandler({
   // A busca agendada (pg_cron) manda um token guardado no Vault do banco;
   // quem confere é o próprio banco, e só a chave de serviço pode perguntar.
   async cronOk(token: string) {
-    return (await rest('rpc/siimob_meta_cron_valido', { method: 'POST', body: JSON.stringify({ p_token: token }) })) === true;
+    return (
+      (await rest('rpc/siimob_meta_cron_valido', {
+        method: 'POST',
+        body: JSON.stringify({ p_token: token })
+      })) === true
+    );
   },
-  async syncAll() {
-    const empresas = (await rest('siimob_meta_connections?select=tenant_id')) || [];
-    const total: Record<string, unknown> = {};
-    for (const e of empresas) {
-      try { total[e.tenant_id] = await sincronizarEmpresa(e.tenant_id); } catch { total[e.tenant_id] = { erro: true }; }
-    }
-    return total;
-  },
+  syncAll: () =>
+    sincronizarTodas({
+      travar,
+      soltar,
+      listar: async () =>
+        ((await rest('siimob_meta_connections?select=tenant_id&order=tenant_id')) || []).map(
+          (e: { tenant_id: string }) => e.tenant_id
+        ),
+      sincronizar: sincronizarEmpresa
+    }),
   verifyToken: Deno.env.get('SIIMOB_META_VERIFY_TOKEN') || '',
   appSecret: Deno.env.get('SIIMOB_META_APP_SECRET') || '',
   internalKey: chave,
   // Só ids numéricos e motivos fixos (ver handler.mjs).
   log: (m: string) => console.warn(m),
   saveEvents: guardarAvisos,
-  processEvents: processarAvisos,
+  processEvents: fila.processarAvisos,
   async retryPending(tenantId: string) {
     // Avisos da empresa que falharam, e os sem empresa ainda (página escolhida
     // depois do aviso), dos últimos 7 dias, até 5 tentativas cada.
     const desde = new Date(Date.now() - 7 * 86400000).toISOString();
     const paginas = await rest(`siimob_meta_pages?tenant_id=eq.${tenantId}&select=page_id`);
-    const ids = (paginas || []).map((p: { page_id: string }) => p.page_id).filter((x: string) => /^\d{1,32}$/.test(x));
+    const ids = (paginas || [])
+      .map((p: { page_id: string }) => p.page_id)
+      .filter((x: string) => /^\d{1,32}$/.test(x));
     if (!ids.length) return {};
     const p = new URLSearchParams();
     p.set('page_id', `in.(${ids.join(',')})`);

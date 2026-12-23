@@ -157,7 +157,7 @@ export function filtrosConciliacao() {
     )
     .join('')}</select></label>
     <label>Situação <select id="fn-f-ext" data-acao-change="fnFiltrar">${F.opcoes({ pendente: 'Pendentes', conciliado: 'Conciliadas', ignorado: 'Ignoradas', todas: 'Todas' }, F.G.filtro.ext || 'pendente')}</select></label>
-    <input type="search" id="fn-f-busca" placeholder="Buscar descrição ou valor" value="${esc(F.G.filtro.busca)}" data-acao-input="fnFiltrar">`;
+    <input type="search" id="fn-f-busca" placeholder="Buscar descrição ou valor" value="${esc(F.G.filtro.busca)}" data-espera data-acao-input="fnFiltrar">`;
 }
 
 export function vistaConciliacao() {

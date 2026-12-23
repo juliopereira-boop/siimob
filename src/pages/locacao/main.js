@@ -203,10 +203,10 @@ function desenhar() {
       <label>Situação <select id="lc-f-status" data-acao-change="lcFiltrar">${opcoes({ todas: 'Todas', aberta: 'Em aberto', atrasada: 'Atrasadas', paga: 'Pagas', cancelada: 'Canceladas' }, G.filtro.status)}</select></label>`,
     repasses: `<label>Situação <select id="lc-f-status" data-acao-change="lcFiltrar">${opcoes({ todas: 'Todos', pendente: 'Pendentes', pago: 'Pagos' }, G.filtro.status === 'todas' || ['pendente', 'pago'].includes(G.filtro.status) ? G.filtro.status : 'todas')}</select></label>`,
     contratos: `<label>Competência das ações <input type="month" id="lc-f-comp" value="${esc(G.filtro.competencia)}" data-acao-change="lcFiltrar"></label>
-      <input type="search" id="lc-f-busca" placeholder="Buscar ID, inquilino ou endereço" value="${esc(G.filtro.busca)}" data-acao-input="lcFiltrar">`,
-    vistorias: `<input type="search" id="lc-f-busca" placeholder="Buscar imóvel" value="${esc(G.filtro.busca)}" data-acao-input="lcFiltrar">`,
-    imoveis: `<input type="search" id="lc-f-busca" placeholder="Buscar ID ou endereço" value="${esc(G.filtro.busca)}" data-acao-input="lcFiltrar">`,
-    pessoas: `<input type="search" id="lc-f-busca" placeholder="Buscar nome" value="${esc(G.filtro.busca)}" data-acao-input="lcFiltrar">`
+      <input type="search" id="lc-f-busca" placeholder="Buscar ID, inquilino ou endereço" value="${esc(G.filtro.busca)}" data-espera data-acao-input="lcFiltrar">`,
+    vistorias: `<input type="search" id="lc-f-busca" placeholder="Buscar imóvel" value="${esc(G.filtro.busca)}" data-espera data-acao-input="lcFiltrar">`,
+    imoveis: `<input type="search" id="lc-f-busca" placeholder="Buscar ID ou endereço" value="${esc(G.filtro.busca)}" data-espera data-acao-input="lcFiltrar">`,
+    pessoas: `<input type="search" id="lc-f-busca" placeholder="Buscar nome" value="${esc(G.filtro.busca)}" data-espera data-acao-input="lcFiltrar">`
   };
   $('lc-filtros').innerHTML = /** @type {any} */ (filtros)[G.vista] || '';
   desenharConteudo();

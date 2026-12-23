@@ -1,5 +1,6 @@
 import { A1 } from '../../shared/api/config.js';
 import { esc } from '../../shared/utils/texto.js';
+import { ACEITA_DOC, recusaDoDocumento } from '../../shared/utils/documento.js';
 import {
   a1RefreshPartnerPerms,
   a1RequireAuth,
@@ -13,6 +14,7 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { emLotes } from '../../shared/ui/quadro-em-lotes.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -569,8 +571,10 @@ function renderVistas() {
   document.getElementById('fila-contagem').textContent =
     `${linhas.length} de ${G.lista.length} negócio${G.lista.length === 1 ? '' : 's'}`;
   renderKpis();
-  renderListagem(linhas);
-  renderAndamento(linhas);
+  // Só a vista do endereço: a outra é outra página, e montar as duas a cada
+  // filtro dobrava o trabalho.
+  if (G.vista === 'listagem') renderListagem(linhas);
+  else if (G.vista !== 'dashboard') renderAndamento(linhas);
 }
 
 // Sem esteira as duas vistas dizem a MESMA coisa. O Andamento é a vista que
@@ -644,7 +648,7 @@ function renderAndamento(linhas) {
       <div class="k-col-body" data-situacao-id="${esc(s.id)}"
            data-acao-dragover="coDragOver" data-acao-dragleave="coDragLeave" data-acao-drop="coDrop"
         >${
-          dela.map(cartao).join('') ||
+          emLotes('co:' + s.id, dela, cartao) ||
           '<div style="font-size:.7rem;color:var(--t3);text-align:center;padding:.8rem">vazio</div>'
         }</div>
     </div>`;
@@ -1194,7 +1198,7 @@ function dosContrato() {
           </select></div>
         <div class="fg"><label>Provedor de assinatura</label>
           <input id="ct-prov" placeholder="ex.: Clicksign, D4Sign"></div>
-        <div class="fg full"><label>Arquivo (opcional)</label><input type="file" id="ct-arq"></div>
+        <div class="fg full"><label>Arquivo (opcional)</label><input type="file" id="ct-arq" accept="${ACEITA_DOC}"></div>
       </div>
       <div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" id="btn-ct" data-acao="criarContrato">Registrar contrato</button></div>`
         : ''
@@ -1216,7 +1220,8 @@ async function criarContrato() {
     const arq = document.getElementById('ct-arq').files[0];
     let chave = null;
     if (arq) {
-      if (arq.size > 20 * 1024 * 1024) throw new Error('Arquivo acima de 20 MB.');
+      const recusa = recusaDoDocumento(arq);
+      if (recusa) throw new Error(recusa);
       const limpo = arq.name.replace(/[^\w.\-]+/g, '_').slice(-80);
       chave = `${G.user.tenant_id}/comercial/${G.atual.id}/${Date.now()}_${limpo}`;
       if (!(await A1.storageUpload('case-documents', chave, arq)))

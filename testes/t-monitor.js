@@ -199,7 +199,7 @@ async function abrir() {
   });
   await p.goto(BASE + '/superadmin.html', { waitUntil: 'load' });
   // destrava o portão da chave de serviço
-  await p.fill('#sa-url-input', 'https://x.supabase.co');
+  await p.fill('#sa-url-input', '');
   await p.fill('#sa-key-input', 'chave-de-servico-de-mentira');
   await p.click('button:has-text("Entrar como Superadmin")');
   await p.waitForTimeout(1200);

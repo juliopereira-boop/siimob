@@ -8,7 +8,14 @@ const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const { carregarRotas, carregarRedirecionamentos, redirecionar, reescrever } = require('../tools/rotas');
+const {
+  cabecalhosDe,
+  carregarCabecalhos,
+  carregarRotas,
+  carregarRedirecionamentos,
+  redirecionar,
+  reescrever
+} = require('../tools/rotas');
 
 const PROJETO = path.join(__dirname, '..');
 // A suíte roda contra o BUILD (dist/), não contra a fonte: é o dist que a
@@ -21,6 +28,7 @@ const filtro = process.argv[2] || '';
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
@@ -39,6 +47,9 @@ const TIPOS = {
 // tools/rotas.js — o mesmo leitor do servidor de desenvolvimento.
 const REGRAS = carregarRotas(PROJETO);
 const DESVIOS = carregarRedirecionamentos(PROJETO);
+// A política de segurança também: sem os cabeçalhos aqui, um script embutido
+// passaria pela suíte inteira e só quebraria no navegador do cliente.
+const CABECALHOS = carregarCabecalhos(PROJETO);
 
 // SEM_BUILD=1 pula o build (útil quando você acabou de rodar `npm run build`).
 function construir() {
@@ -75,7 +86,10 @@ function servir() {
           res.writeHead(404).end('não encontrado');
           return;
         }
-        res.writeHead(200, { 'Content-Type': TIPOS[path.extname(alvo)] || 'application/octet-stream' });
+        res.writeHead(200, {
+          ...cabecalhosDe(caminho, CABECALHOS),
+          'Content-Type': TIPOS[path.extname(alvo)] || 'application/octet-stream'
+        });
         res.end(dados);
       });
     });

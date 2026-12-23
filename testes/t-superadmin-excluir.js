@@ -43,9 +43,9 @@ async function abrir(resposta) {
   await p.route(/supabase\.co/, async r => {
     const u = r.request().url();
     const m = r.request().method();
-    // a1_cob_sa_lista é leitura (rpc vai por POST): a contagem para o bloqueio
+    // a1_cob_sa_lista e a1_sa_totp_status são leitura (rpc vai por POST): a contagem para o bloqueio
     // na lista de clientes. Não é chamada de exclusão.
-    if (m !== 'GET' && !/rpc\/a1_cob_sa_lista$/.test(u))
+    if (m !== 'GET' && !/rpc\/(a1_cob_sa_lista|a1_sa_totp_status)$/.test(u))
       chamadas.push({ u, m, corpo: r.request().postData() });
     if (u.includes('rpc/a1_sa_excluir_cliente'))
       return r.fulfill({
@@ -58,7 +58,7 @@ async function abrir(resposta) {
     return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
   });
   await p.goto(BASE + '/superadmin.html', { waitUntil: 'load' });
-  await p.fill('#sa-url-input', 'https://x.supabase.co');
+  await p.fill('#sa-url-input', '');
   await p.fill('#sa-key-input', 'chave');
   await p.click('button:has-text("Entrar como Superadmin")');
   await p.waitForTimeout(1200);

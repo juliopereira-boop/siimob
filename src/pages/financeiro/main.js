@@ -601,7 +601,7 @@ function desenhar() {
   });
   $('lc-cab-acoes').innerHTML = botoes[G.vista] || '';
   const busca = (/** @type {string} */ ph) =>
-    `<input type="search" id="fn-f-busca" placeholder="${esc(ph)}" value="${esc(G.filtro.busca)}" data-acao-input="fnFiltrar">`;
+    `<input type="search" id="fn-f-busca" placeholder="${esc(ph)}" value="${esc(G.filtro.busca)}" data-espera data-acao-input="fnFiltrar">`;
   const mesF = `<label>Mês <input type="month" id="fn-f-mes" value="${esc(G.filtro.mes)}" data-acao-change="fnFiltrar"></label>`;
   const filtros = /** @type {Record<string,string>} */ ({
     negocios: busca('Buscar ID, cliente, empreendimento ou participante'),

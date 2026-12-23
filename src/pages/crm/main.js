@@ -1,5 +1,7 @@
 import { A1 } from '../../shared/api/config.js';
-import { esc } from '../../shared/utils/texto.js';
+import { cor, esc } from '../../shared/utils/texto.js';
+import { lerParceiros } from '../../shared/api/parceiros.js';
+import { campoCsv } from '../../shared/utils/csv.js';
 import { hojeISO } from '../../shared/utils/datas.js';
 import { a1HasModule, a1RequireAuth, a1RequireModule, a1StartHeartbeat } from '../../shared/auth/auth.js';
 import { a1AtorHistorico, a1MontarShell, a1ShellVista, a1Svg } from '../../shared/ui/modulo-shell.js';
@@ -7,6 +9,7 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { emLotes } from '../../shared/ui/quadro-em-lotes.js';
 import { seloCanalDoLead } from '../../shared/ui/canal-origem.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
@@ -163,6 +166,11 @@ async function init() {
     return;
   }
   G.slug = A1.slug;
+  // Licença conferida: tudo que a tela lê sai agora, numa onda só. Eram até seis
+  // esperas em fila (minha imobiliária, imobiliárias, corretores, etapas...), cada
+  // uma com ~130 ms só de viagem, antes do primeiro cartão.
+  const _dados = buscarDados();
+  const _cadastros = carregarCadastros();
   // O casco e a barra de modulos vem de src/shared/ui/modulo-shell.js. As quatro vistas
   // de Leads sao abas DESTA pagina — trocam de div, nao de endereco —, entao
   // vao na sub-barra como acao e nao como link.
@@ -197,23 +205,11 @@ async function init() {
   G.temPreAnalise = await a1HasModule('PRE_ANALISE')
     .then(r => r === true)
     .catch(() => false);
-  await carregarMinhaImobiliaria();
-  G.imobiliarias = await fetch(
-    `${A1.rest('a1_partners')}?type=eq.imobiliaria&select=id,name&order=name.asc`,
-    { headers: A1.headers() }
-  )
-    .then(r => (r.ok ? r.json() : []))
-    .catch(() => []);
-  if (!Array.isArray(G.imobiliarias)) G.imobiliarias = [];
-  G.corretores = await fetch(
-    `${A1.rest('a1_partners')}?type=eq.corretor&is_active=is.true&approved=is.true&select=id,name,extra&order=name.asc`,
-    { headers: A1.headers() }
-  )
-    .then(r => (r.ok ? r.json() : []))
-    .catch(() => []);
-  if (!Array.isArray(G.corretores)) G.corretores = [];
+  await _cadastros;
   a1StartHeartbeat('crm');
-  await loadData();
+  // Entrando pela Listagem ou pelo Dashboard, o quadro nem chega a ser montado.
+  if (_v !== 'funil') document.getElementById('tab-funil').style.display = 'none';
+  await loadData(_dados);
   if (_v !== 'funil') switchTab(_v);
   // A paleta (Ctrl+K) leva ao lead por ?abrir=<id>.
   const _abrir = new URLSearchParams(location.search).get('abrir');
@@ -278,12 +274,8 @@ function redesenharAoVivo() {
   }
   redesenhoPendente = false;
   renderFunil();
-  const visivel = id => {
-    const n = document.getElementById(id);
-    return !!n && n.style.display !== 'none';
-  };
-  if (visivel('tab-lista')) renderLista();
-  if (visivel('tab-dash')) renderDash();
+  if (estaVisivel('tab-lista')) renderLista();
+  if (estaVisivel('tab-dash')) renderDash();
 }
 
 function ligarAoVivo() {
@@ -298,12 +290,23 @@ function ligarAoVivo() {
 const COLUNAS_LEAD =
   'id,tenant_id,module_key,stage_id,stage_name,stage_entered_at,client_name,client_cpf,client_email,client_phone,development,unit,contract_value,partner_name,broker_name,real_estate_name,payload,observations,archived,created_at,updated_at';
 
-async function loadData() {
+// Imobiliárias e corretores dos seletores, e a imobiliária de quem está logado.
+async function carregarCadastros() {
+  [G.imobiliarias, G.corretores] = await Promise.all([
+    lerParceiros('type=eq.imobiliaria&order=name.asc', 'id,name'),
+    lerParceiros('type=eq.corretor&is_active=is.true&approved=is.true&order=name.asc', 'id,name,extra'),
+    carregarMinhaImobiliaria()
+  ]);
+}
+
+function buscarDados() {
   // stages, leads e cadastros (origens/corretores) são independentes — busca tudo em paralelo
-  const [stagesRaw, leads, agenda] = await Promise.all([
+  return Promise.all([
+    // null = não consegui ler. É diferente de "não há etapa": sem a distinção, uma
+    // falha de rede semeava um SEGUNDO funil por cima do que já existe.
     fetch(`${A1.rest('a1_stages')}?module_key=eq.crm&order=position.asc`, { headers: A1.headers() })
-      .then(r => r.json())
-      .catch(() => []),
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null),
     // `select=` explicito e A1.buscarTudo nao sao zelo: sem o select, o
     // PostgREST manda TODAS as colunas, e a1_cases guarda PDF em base64
     // (attachment_pdf, attachment_doc2, legacy_docs) — um processo com dois
@@ -314,15 +317,26 @@ async function loadData() {
       .then(r => r.linhas || [])
       .catch(() => []),
     A1.buscarTudo(
-      `${A1.rest('a1_agenda')}?tipo=eq.tarefa&caso_id=not.is.null&concluido_em=is.null&select=id,caso_id,titulo,descricao,data,hora_inicio,concluido_em`
+      `${A1.rest('a1_agenda')}?tipo=eq.tarefa&caso_id=not.is.null&concluido_em=is.null&select=id,caso_id,titulo,descricao,data,hora_inicio,concluido_em&order=id.asc`
     )
       .then(r => r.linhas || [])
       .catch(() => []),
     loadCad('origens'),
     carregarVisitas()
   ]);
+}
+
+// Quem pode mexer no desenho do funil: o gestor e o parceiro com 'gerente'. Para
+// os demais o banco recusa a gravação de etapa, então a tela nem tenta.
+function podeSemearFunil() {
+  return G.user.role !== 'partner' || !!(G.user.permissions && G.user.permissions.gerente);
+}
+
+async function loadData(dados = buscarDados()) {
+  const [stagesRaw, leads, agenda] = await dados;
   let stages = stagesRaw;
-  if (!Array.isArray(stages) || !stages.length) stages = await seedPipelines();
+  if (Array.isArray(stages) && !stages.length && podeSemearFunil()) stages = await seedPipelines();
+  if (!Array.isArray(stages)) stages = [];
   G.stages = stages || [];
   G.leads = Array.isArray(leads) ? leads : [];
   marcarUltimoLead();
@@ -546,7 +560,16 @@ function taskState(l) {
   };
 }
 
+const estaVisivel = id => {
+  const n = document.getElementById(id);
+  return !!n && n.style.display !== 'none';
+};
+
+// O quadro só é desenhado com a aba dele à vista: na Listagem e no Dashboard,
+// montar milhares de cartões escondidos travava a tela por nada. Quem volta para
+// o Andamento passa por switchTab, que desenha com o que houver de mais novo.
 function renderFunil() {
+  if (!estaVisivel('tab-funil')) return;
   const board = document.getElementById('kanban');
   const sts = pipeStages(G.pipe);
   if (!sts.length) {
@@ -565,10 +588,10 @@ function renderFunil() {
       const list = byStage[s.id] || [];
       const val = list.reduce((a, l) => a + (Number(l.contract_value) || 0), 0);
       return `<div class="k-col">
-      <div class="k-col-header" style="background:${s.color}"><span>${esc(s.name)}${s.selo && SELO_ROTULO[s.selo] ? `<span class="k-col-selo">${esc(SELO_ROTULO[s.selo])}</span>` : ''}</span><span class="k-col-count">${list.length}</span></div>
+      <div class="k-col-header" style="background:${cor(s.color)}"><span>${esc(s.name)}${s.selo && SELO_ROTULO[s.selo] ? `<span class="k-col-selo">${esc(SELO_ROTULO[s.selo])}</span>` : ''}</span><span class="k-col-count">${list.length}</span></div>
       <div class="k-col-fin"><span>Valor</span><b>${fmtBRL(val)}</b></div>
       <div class="k-col-body" data-stage="${s.id}" data-acao-dragover="dOver" data-acao-drop="dDrop" data-acao-dragleave="saiuDaColuna">
-        ${list.map(leadCard).join('')}
+        ${emLotes('crm:' + s.id, list, leadCard)}
       </div></div>`;
     })
     .join('');
@@ -591,7 +614,7 @@ function leadCard(l) {
   const tp = leadTemp(sc);
   const ts = taskState(l);
   const phone = (l.client_phone || '').replace(/\D/g, '');
-  return `<div class="lead-card${novosAoVivo.has(l.id) ? ' lead-novo' : ''}" draggable="true" data-id="${l.id}" style="border-left-color:${sm ? sm.color : '#6B827D'}"
+  return `<div class="lead-card${novosAoVivo.has(l.id) ? ' lead-novo' : ''}" draggable="true" data-id="${l.id}" style="border-left-color:${cor(sm && sm.color, '#6B827D')}"
     data-acao-dragstart="dStart" data-acao-dragend="soltouCartao" data-acao="openLead">
     <div class="lead-top"><div class="lead-name">${seloCanalDoLead(l, 18)}<span>${esc(l.client_name || 'Sem nome')}</span></div><span class="temp" style="background:${tp.c}" title="Score ${sc}/100">${tp.k} ${sc}</span></div>
     ${l.client_phone ? `<div class="lead-line">📞 ${esc(l.client_phone)}</div>` : ''}
@@ -647,6 +670,12 @@ async function moveLead(id, stageId) {
     }
   }
   const prev = stageMap()[l.stage_id];
+  const antes = {
+    stage_id: l.stage_id,
+    stage_name: l.stage_name,
+    stage_entered_at: l.stage_entered_at,
+    payload: l.payload
+  };
   l.stage_id = stageId;
   l.stage_name = st.name;
   l.stage_entered_at = new Date().toISOString();
@@ -657,15 +686,24 @@ async function moveLead(id, stageId) {
     corpo.payload = l.payload;
   }
   renderFunil();
-  await fetch(`${A1.rest('a1_cases')}?id=eq.${id}`, {
+  const gravou = await fetch(`${A1.rest('a1_cases')}?id=eq.${id}`, {
     method: 'PATCH',
     headers: A1.headers(),
     body: JSON.stringify(corpo)
-  });
+  }).catch(() => null);
+  // Mudança recusada não entra no histórico (a linha do tempo contaria uma
+  // movimentação que não aconteceu), e o cartão volta para onde o lead está.
+  if (!gravou || !gravou.ok) {
+    Object.assign(l, antes);
+    renderFunil();
+    toast('O banco recusou a mudança de etapa. O lead continua onde estava.', 'error');
+    return false;
+  }
   fetch(A1.rest('a1_stage_history'), {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: id,
       stage_id: stageId,
       stage_name: st.name,
@@ -676,6 +714,7 @@ async function moveLead(id, stageId) {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: id,
       type: 'stage_change',
       description:
@@ -854,12 +893,13 @@ function waTo(phone, id) {
     return;
   }
   const num = digits.length <= 11 ? '55' + digits : digits;
-  window.open(`https://wa.me/${num}`, '_blank');
+  window.open(`https://wa.me/${num}`, '_blank', 'noopener');
   if (id)
     fetch(A1.rest('a1_events'), {
       method: 'POST',
       headers: A1.headers(),
       body: JSON.stringify({
+        tenant_id: G.user.tenant_id,
         case_id: id,
         type: 'interaction',
         description: '[WhatsApp] conversa iniciada',
@@ -1096,6 +1136,7 @@ async function createLead() {
         method: 'POST',
         headers: A1.headers(),
         body: JSON.stringify({
+          tenant_id: G.user.tenant_id,
           case_id: created.id,
           stage_id: stageId,
           stage_name: st ? st.name : null,
@@ -1205,7 +1246,7 @@ function renderLeadDados() {
       <div class="fg"><label>Imobiliária</label>
         <select id="e-imob" ${souCorretor() ? 'disabled title="Vem do seu cadastro. Quem altera é o gestor."' : ''}>${crmOpcoes(G.imobiliarias, refs.imobiliaria_id, l.real_estate_name || '', '— sem imobiliária —')}</select></div>
       <div class="fg full"><label>Interesse (empreendimento/imóvel)</label><input id="e-interest" value="${esc(l.development || '')}"></div>
-      <div class="fg"><label>Valor do negócio (R$)</label><input id="e-value" type="number" step="0.01" value="${l.contract_value || ''}"></div>
+      <div class="fg"><label>Valor do negócio (R$)</label><input id="e-value" type="number" step="0.01" value="${esc(l.contract_value || '')}"></div>
       <div class="fg full"><label>Observações</label><textarea id="e-obs" rows="3">${esc(l.observations || '')}</textarea></div>
     </div>`;
 }
@@ -1229,7 +1270,7 @@ function renderLeadProp() {
   const p = (G.editingData && G.editingData.payload && G.editingData.payload.proposta) || {};
   document.getElementById('ml-body').innerHTML = `
     <div class="fgrid">
-      <div class="fg"><label>Valor ofertado (R$)</label><input id="p-valor" type="number" step="0.01" value="${p.valor || ''}"></div>
+      <div class="fg"><label>Valor ofertado (R$)</label><input id="p-valor" type="number" step="0.01" value="${esc(p.valor || '')}"></div>
       <div class="fg"><label>Forma de pagamento</label><select id="p-forma"><option value="">—</option>${['À vista', 'Financiamento', 'FGTS + Financiamento', 'Permuta', 'Misto'].map(o => `<option ${p.forma === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
       <div class="fg"><label>Validade da proposta</label><input id="p-validade" type="date" value="${esc(p.validade || '')}"></div>
       <div class="fg"><label>Status</label><select id="p-status"><option value="">—</option>${['Enviada', 'Em análise', 'Aceita', 'Recusada', 'Contraproposta'].map(o => `<option ${p.status === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
@@ -1321,16 +1362,23 @@ async function addInteraction() {
     toast('Descreva a interação', 'error');
     return;
   }
-  await fetch(A1.rest('a1_events'), {
+  const res = await fetch(A1.rest('a1_events'), {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
       case_id: G.editingId,
       type: 'interaction',
       description: `[${INTERACTIONS[type]}] ${desc}`,
       actor_name: G.user.name
     })
-  }).catch(() => {});
+  }).catch(() => null);
+  // O banco recusava esta gravação e a tela dizia "registrada": o texto sumia do
+  // campo e não ficava em lugar nenhum.
+  if (!res || !res.ok) {
+    toast('Não foi possível registrar a interação. Tente de novo.', 'error');
+    return;
+  }
   document.getElementById('i-desc').value = '';
   loadInteractions();
   toast('Interação registrada', 'success');
@@ -1355,7 +1403,13 @@ async function patchLead(patch, eventDesc) {
     fetch(A1.rest('a1_events'), {
       method: 'POST',
       headers: A1.headers(),
-      body: JSON.stringify({ case_id: id, type: 'edit', description: eventDesc, actor_name: G.user.name })
+      body: JSON.stringify({
+        tenant_id: G.user.tenant_id,
+        case_id: id,
+        type: 'edit',
+        description: eventDesc,
+        actor_name: G.user.name
+      })
     }).catch(() => {});
   return true;
 }
@@ -1703,7 +1757,7 @@ function renderLista() {
           <div style="font-size:.69rem;color:var(--t3)">${
             [l.client_phone, l.client_email].filter(Boolean).map(esc).join(' · ') || '—'
           }</div></td>
-        <td><span class="chip" style="background:${esc(st.color || '#6B827D')}22;color:${esc(st.color || '#6B827D')}">${esc(st.name || '—')}</span>
+        <td><span class="chip" style="background:${cor(st.color, '#6B827D')}22;color:${cor(st.color, '#6B827D')}">${esc(st.name || '—')}</span>
           ${ts ? `<div style="font-size:.66rem;color:${ts.over ? 'var(--red)' : 'var(--t3)'}">⏰ ${ts.over ? 'tarefa atrasada' : fmtDate(ts.date)}</div>` : ''}</td>
         <td><span class="temp" style="background:${tp.c}">${tp.k} ${sc}</span></td>
         <td style="white-space:nowrap">${l.contract_value ? `<b>${fmtBRL(l.contract_value)}</b>` : '—'}</td>
@@ -1742,7 +1796,6 @@ function exportarLeads() {
     'Corretor',
     'Entrou em'
   ];
-  const escCsv = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const corpo = linhas.map(l => {
     const sc = leadScore(l);
     return [
@@ -1757,12 +1810,12 @@ function exportarLeads() {
       l.broker_name,
       fmtDate(l.created_at)
     ]
-      .map(escCsv)
+      .map(campoCsv)
       .join(';');
   });
   // BOM na frente: sem ele o Excel em portugues abre acento como caractere
   // quebrado, e o gestor conclui que o sistema gravou errado.
-  const csv = '\ufeff' + [cols.map(escCsv).join(';')].concat(corpo).join('\r\n');
+  const csv = '\ufeff' + [cols.map(campoCsv).join(';')].concat(corpo).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `leads-${hojeISO()}.csv`;
@@ -2610,7 +2663,7 @@ function renderCadList() {
     ${cols
       .map(f =>
         f.type === 'color'
-          ? `<td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${esc(it.color || '#ccc')};vertical-align:middle;margin-right:.35rem"></span>${esc(it.name || '')}</td>`
+          ? `<td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${cor(it.color, '#cccccc')};vertical-align:middle;margin-right:.35rem"></span>${esc(it.name || '')}</td>`
           : `<td>${esc(it[f.k] || '') || '—'}</td>`
       )
       .join('')}
@@ -2700,8 +2753,8 @@ function renderStageList() {
   box.innerHTML = list
     .map(
       (s, i) => `
-    <div style="display:flex;align-items:center;gap:.55rem;background:var(--card);border:1px solid var(--border);border-left:4px solid ${s.color || '#64748b'};border-radius:10px;padding:.55rem .7rem;margin-bottom:.5rem">
-      <input type="color" value="${s.color || '#64748b'}" data-acao-change="updateStage" data-id="${esc(s.id)}" data-field="color" style="width:32px;height:32px;border:none;background:none;cursor:pointer;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:.55rem;background:var(--card);border:1px solid var(--border);border-left:4px solid ${cor(s.color, '#64748b')};border-radius:10px;padding:.55rem .7rem;margin-bottom:.5rem">
+      <input type="color" value="${cor(s.color, '#64748b')}" data-acao-change="updateStage" data-id="${esc(s.id)}" data-field="color" style="width:32px;height:32px;border:none;background:none;cursor:pointer;flex-shrink:0">
       <input value="${esc(s.name)}" data-acao-blur="updateStage" data-id="${esc(s.id)}" data-field="name" style="flex:1;min-width:120px;padding:.45rem .6rem;border:1px solid var(--border);border-radius:8px;font-size:.84rem;font-weight:600">
       <label style="font-size:.7rem;font-weight:700;color:var(--t2);display:flex;align-items:center;gap:.25rem"><input type="checkbox" ${s.is_initial ? 'checked' : ''} data-acao-change="updateStage" data-id="${esc(s.id)}" data-field="is_initial">Inicial</label>
       <label style="font-size:.7rem;font-weight:700;color:var(--t2);display:flex;align-items:center;gap:.25rem"><input type="checkbox" ${s.is_final ? 'checked' : ''} data-acao-change="updateStage" data-id="${esc(s.id)}" data-field="is_final">Final</label>
@@ -2807,7 +2860,8 @@ function switchTab(tab, el) {
     const n = document.getElementById('tab-' + t);
     if (n) n.style.display = t === tab ? '' : 'none';
   });
-  if (tab === 'dash') renderDash();
+  if (tab === 'funil') renderFunil();
+  else if (tab === 'dash') renderDash();
   else if (tab === 'config') renderConfig();
   else if (tab === 'lista') {
     popularFiltrosLista();

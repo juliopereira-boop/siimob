@@ -133,23 +133,73 @@ const COLUNAS_CONVERSA =
 const COLUNAS_LEAD =
   'id,client_name,client_phone,client_email,client_cpf,development,partner_name,stage_name,broker_name,real_estate_name,observations,payload,created_at';
 
-async function lerConversas() {
-  const r = await A1.buscarTudo(
-    `${A1.rest('a1_atendimentos')}?select=${COLUNAS_CONVERSA}&order=ultima_em.desc`
-  );
-  const lista = (r && r.linhas) || [];
-  const faltam = [...new Set(lista.map(c => c.case_id))].filter(Boolean);
-  // Lê os leads de 100 em 100: um in.(...) gigante estoura o limite de URL.
-  for (let i = 0; i < faltam.length; i += 100) {
-    const ids = faltam.slice(i, i + 100).join(',');
-    const leads = await fetch(`${A1.rest('a1_cases')}?id=in.(${ids})&select=${COLUNAS_LEAD}`, {
-      headers: A1.headers()
-    })
-      .then(x => (x.ok ? x.json() : []))
-      .catch(() => []);
-    for (const l of Array.isArray(leads) ? leads : []) G.leads[l.id] = l;
+// A cada 8 segundos esta tela relia TODAS as conversas e TODOS os leads delas, de
+// 100 em 100, um lote esperando o outro. Com 300 conversas eram cinco idas ao
+// banco por ciclo, em cada aba aberta, para quase sempre descobrir que nada
+// mudou. Agora o ciclo pergunta só pelo que mexeu desde a última resposta, e lê
+// lead novo apenas quando aparece uma conversa que ele não conhece (ou que
+// mudou). A leitura inteira continua existindo: ao abrir, depois de uma ação
+// daqui, ao voltar para a aba e a cada cinco minutos. É ela que tira da lista o
+// que deixou de ser visível para a pessoa.
+const RELER_TUDO_MS = 5 * 60_000;
+// O relógio do banco e a gravação fora de ordem: olha cinco minutos para trás.
+const MARGEM_MS = 5 * 60_000;
+let ultimaLeituraInteira = 0;
+
+const impressao = (/** @type {any[]} */ l) =>
+  l.map(c => COLUNAS_CONVERSA.split(',').map(k => c[k])).join('|');
+
+/** Devolve true quando algo mudou na lista. */
+async function lerConversas(tudo = true) {
+  const base = `${A1.rest('a1_atendimentos')}?select=${COLUNAS_CONVERSA}&order=ultima_em.desc`;
+  let recentes = '';
+  if (!tudo && G.conversas.length) {
+    const ultima = G.conversas.reduce((m, c) => (c.ultima_em > m ? c.ultima_em : m), '');
+    const desde = encodeURIComponent(new Date(new Date(ultima).getTime() - MARGEM_MS).toISOString());
+    // A conversa aberta vem sempre: outra pessoa pode ter salvo a qualificação
+    // dela, e isso não mexe na data da última mensagem.
+    recentes = G.aberta
+      ? `&or=(ultima_em.gte.${desde},id.eq.${encodeURIComponent(G.aberta)})`
+      : `&ultima_em=gte.${desde}`;
   }
+  const r = await A1.buscarTudo(base + recentes).catch(() => null);
+  // Falhou: fica o que está na tela. Esvaziar a fila por uma queda de rede faria
+  // a pessoa achar que não há ninguém esperando.
+  if (!r || (r.erro && !r.linhas.length)) return false;
+  const conhecidas = new Map(G.conversas.map(c => [c.id, c]));
+  let lista = r.linhas;
+  if (recentes) {
+    const novas = new Map(lista.map(c => [c.id, c]));
+    lista = [...lista, ...G.conversas.filter(c => !novas.has(c.id))].sort((a, b) =>
+      a.ultima_em < b.ultima_em ? 1 : a.ultima_em > b.ultima_em ? -1 : 0
+    );
+  } else ultimaLeituraInteira = Date.now();
+
+  const faltam = r.linhas
+    .filter(c => {
+      if (!G.leads[c.case_id]) return true;
+      if (!recentes) return true;
+      const antes = conhecidas.get(c.id);
+      return !antes || antes.versao !== c.versao;
+    })
+    .map(c => c.case_id);
+  const leads = await A1.buscarPorIds(`${A1.rest('a1_cases')}?select=${COLUNAS_LEAD}`, 'id', faltam);
+  for (const l of leads) G.leads[l.id] = l;
+  const mudou = leads.length > 0 || impressao(lista) !== impressao(G.conversas);
   G.conversas = lista;
+  return mudou;
+}
+
+// Troca de corretor ou de atendente (humano ou EliA) nem sempre mexe na data da
+// última mensagem, e o ciclo curto não a veria. De tempos em tempos confere só
+// id e versão: diferente do que está na tela, a leitura inteira roda na hora.
+async function listaEnvelheceu() {
+  const r = await A1.buscarTudo(
+    `${A1.rest('a1_atendimentos')}?select=id,versao,ultima_em&order=ultima_em.desc`
+  ).catch(() => null);
+  if (!r || r.erro) return false;
+  const aqui = new Map(G.conversas.map(c => [c.id, c.versao]));
+  return r.linhas.length !== aqui.size || r.linhas.some(c => aqui.get(c.id) !== c.versao);
 }
 
 async function lerMensagens(id) {
@@ -1034,11 +1084,14 @@ function aviso(/** @type {string} */ msg, tipo = 'ok') {
 }
 
 // ─── Ao vivo ─────────────────────────────────────────────────────────────────
-async function atualizar() {
+async function atualizar(tudo = true) {
   const anterior = conversaAberta();
   const eliaAnterior = anterior && Boolean(anterior.elia_ativa);
   const antes = new Set(G.conversas.filter(c => c.status === 'aberta').map(c => c.id));
-  await Promise.all([lerConversas(), lerProximo()]);
+  if (tudo) await Promise.all([lerConversas(), lerProximo()]);
+  // Nada mudou: não há o que redesenhar, e a roleta também não andou.
+  else if (!(await lerConversas(false))) return false;
+  else await lerProximo();
   const atual = conversaAberta();
   if (atual && anterior && Boolean(atual.elia_ativa) !== eliaAnterior) {
     G.modo = atual.elia_ativa ? 'elia' : 'humano';
@@ -1060,19 +1113,28 @@ async function atualizar() {
     if (!G.desqualificando && !G.qualDirty && !editando) desenharLead();
     escolherTipo(G.tipo);
   }
+  return true;
 }
 
 let tiques = 0;
-async function tique() {
+async function tique(tudo = false) {
   if (document.hidden) return;
-  await atualizar().catch(() => {});
+  tiques++;
+  const inteira =
+    tudo === true ||
+    Date.now() - ultimaLeituraInteira >= RELER_TUDO_MS ||
+    (tiques % 5 === 0 && (await listaEnvelheceu()));
+  const mudou = await atualizar(inteira).catch(() => false);
+  // "há 3 min" envelhece sozinho: a lista é redesenhada de tempos em tempos.
+  if (!mudou && tiques % 8 === 0) desenharLista();
   // o estado do WhatsApp (ligado, pausa) muda pouco: confere a cada ~40 s
-  if (++tiques % 5 === 0) {
+  if (tiques % 5 === 0) {
     const antes = JSON.stringify(G.wa);
     await lerWhatsapp();
     if (JSON.stringify(G.wa) !== antes && G.aberta) escolherTipo(G.tipo);
   }
-  if (G.aberta) {
+  // Mensagem nova mexe na conversa; as demais voltas não precisam perguntar.
+  if (G.aberta && (mudou || tiques % 5 === 0)) {
     const id = G.aberta;
     const msgs = await lerMensagens(id);
     if (G.aberta === id && msgs.length !== G.msgs.length) {
@@ -1115,9 +1177,9 @@ async function init() {
     G.modo = G.conversas.find(c => c.id === pedido).elia_ativa ? 'elia' : 'humano';
     abrirConversa(pedido);
   }
-  setInterval(tique, AO_VIVO_MS);
+  setInterval(() => tique(), AO_VIVO_MS);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) tique();
+    if (!document.hidden) tique(true);
   });
 }
 

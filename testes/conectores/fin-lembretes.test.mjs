@@ -75,7 +75,10 @@ function cenario(over = {}) {
     pausar: async () => {},
     falha: async (tn, canal) => st.falhas.push([tn, canal]),
     envioOk: async (...a) => st.ok.push(a),
-    registrar: async (...a) => st.reg.push(a),
+    registrar: async (...a) => {
+      if (over.registrar) await over.registrar(...a);
+      st.reg.push(a);
+    },
     now: over.now || (() => Date.parse('2026-11-26T12:13:00Z') + (t += 10)),
     prazo: over.prazo,
     log: () => {}
@@ -206,4 +209,53 @@ test('passou do prazo da rodada: para, não registra o que sobrou', async () => 
   const r = await (await pedir(h)).json();
   assert.ok(r.sobra >= 1);
   assert.equal(st.reg.length, r.enviados);
+});
+
+test('uma empresa com muitas parcelas não toma a rodada das outras', async () => {
+  // 50 da T1 vêm na frente; o prazo só dá para poucas.
+  let t = 0;
+  const { h, st } = cenario({
+    lista: [...Array.from({ length: 50 }, () => linha()), linha({ tenant_id: T2 }), linha({ tenant_id: T2 })],
+    now: () => (t += 10),
+    prazo: 100
+  });
+  const r = await (await pedir(h)).json();
+  assert.ok(r.sobra > 0, 'o prazo cortou a rodada');
+  assert.equal(st.reg.filter(x => x[0] === T2).length, 2, 'a T2 foi atendida inteira');
+});
+
+test('cada lembrete leva a sua chave: a mesma parcela no mesmo gatilho não sai de novo', async () => {
+  const l = linha({ parcela_id: 'parcela-1', gatilho: 'D+2' });
+  const { h, st } = cenario({ lista: [l] });
+  await pedir(h);
+  assert.equal(st.of[0][6], 'fin-parcela-1-D+2');
+});
+
+test('demora da Coexy: não manda pela reserva, e registra para não repetir', async () => {
+  const { h, st } = cenario({ erroOficial: new ErroCoexy('sem_confirmacao', 0, false) });
+  await pedir(h);
+  assert.equal(st.evo.length, 0);
+  assert.deepEqual(st.reg[0].slice(3), [null, false, 'falha_oficial: sem_confirmacao']);
+});
+
+test('banco falhou numa empresa: tenta registrar de novo, para aquela e segue as outras', async () => {
+  let vezes = 0;
+  const { h, st } = cenario({
+    lista: [linha(), linha(), linha({ tenant_id: T2 })],
+    registrar: async tn => {
+      if (tn === T1) {
+        vezes++;
+        throw new Error('banco');
+      }
+    }
+  });
+  const res = await pedir(h);
+  assert.equal(res.status, 200, 'antes a rodada inteira caía');
+  const r = await res.json();
+  assert.equal(vezes, 2);
+  assert.deepEqual([r.erros, r.pulados], [1, 1]);
+  assert.deepEqual(
+    st.reg.map(x => x[0]),
+    [T2]
+  );
 });

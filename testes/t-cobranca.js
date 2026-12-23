@@ -1,7 +1,7 @@
 // Cobrança: o giro de três estados no superadmin e a tarja que o cliente vê
 // quando tem mês em atraso.
 const { chromium } = require('playwright');
-const { responder } = require('./fake');
+const { cumprir, responder } = require('./fake');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
 let ok = 0,
@@ -54,7 +54,7 @@ async function abrirSuper(billing) {
     return j([]);
   });
   await p.goto(BASE + '/superadmin.html', { waitUntil: 'load' });
-  await p.fill('#sa-url-input', 'https://x.supabase.co');
+  await p.fill('#sa-url-input', '');
   await p.fill('#sa-key-input', 'chave');
   await p.click('button:has-text("Entrar como Superadmin")');
   await p.waitForTimeout(1000);
@@ -171,11 +171,11 @@ const ultimoBilling = g => {
       if (/a1_config\?key=eq\.billing/.test(u)) return j(billing ? [{ value: billing }] : []);
       let d;
       try {
-        d = responder(u, r.request().method());
+        d = responder(u, r.request().method(), r.request().postData(), r.request().headers());
       } catch {
         d = [];
       }
-      return j(d);
+      return cumprir(r, d);
     });
     await p.goto(BASE + '/repasse.html', { waitUntil: 'load' });
     await p.waitForTimeout(2200);

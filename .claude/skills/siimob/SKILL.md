@@ -152,6 +152,29 @@ disto primeiro.**
   só muda por gestor. Isso é imposto por gatilho
   (`a1_partners_trava_poder`), não por tela.
 
+### O que a revisão de 23/12 passou a exigir
+
+- **Todo insert leva `tenant_id`.** As tabelas têm `a1_tenant()` como valor
+  padrão, mas a tela manda assim mesmo. Sem ele o RLS recusava (401) a linha do
+  tempo e a presença inteiras, e nenhuma tela via: `.catch(() => {})` esconde
+  recusa do banco. O `fake.js` agora recusa igual.
+- **`a1_partners.password_hash` não é legível pela API.** Leitura e gravação com
+  retorno pedem colunas (`src/shared/api/parceiros.js`). Coluna nova em
+  `a1_partners` precisa de `grant select (coluna)` para `anon` e `authenticated`,
+  senão a leitura inteira dá "permission denied".
+- **Cadastro de configuração só muda por gestor** (etapas, config, bancos,
+  cartórios, metas...): há uma segunda política, restritiva, com
+  `a1_perm('gerente')`. Tela aberta por parceiro não tenta gravar nelas.
+- **O nome do parceiro é chave da carteira.** Só o gestor muda, e não pode haver
+  dois corretores ativos com o mesmo nome.
+- **Documento do Storage segue a visibilidade do processo** (`a1_doc_visivel`).
+- **Login trava**: 10 erros em 15 min por pessoa e origem
+  (`muitas_tentativas`).
+- **Módulos e permissões da tela vêm de `a1_acessos_tela`**, numa ida só.
+- **CSP em `vercel.json`**: script de fora, `<script>` embutido e outro projeto
+  Supabase são bloqueados. A suíte roda com ela.
+- **Leitura paginada pede `id` e uma ordem**, senão linhas somem acima de mil.
+
 ## O orquestrador mora no Postgres
 
 **Não existe worker.** A esteira dos módulos novos é executada dentro do banco:
@@ -405,8 +428,6 @@ não num documento separado.
   2) fim das cópias e 3) módulos ES com ações por delegação estão feitas; falta
   4) tipos em JSDoc com checagem (`acoes.js` já tem `// @ts-check`). Durante a reestruturação a `main`
   fica congelada; correção urgente passa pelo Claude, que aplica nos dois lados.
-- **`a1_has_module` (a porta da tela) não honra `expires_at`.** O RLS honra. Uma
-  licença vencida ainda desenha a aba, mas não entrega dado.
 - **A paleta é azul `#3D5CC8`**, não a verde-azulada da marca.
 - **`docs/Manual-SIIMOB.pdf` está desatualizado** em relação aos módulos novos e
   aos Perfis.

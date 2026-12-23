@@ -28,6 +28,7 @@
     "vite": "6.3.5"
   },
   "dependencies": {
+    "pdfjs-dist": "6.5.438",
     "qrcode-generator": "2.0.4"
   }
 }

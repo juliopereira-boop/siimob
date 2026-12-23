@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 const {
   responder,
+  cumprir,
   usarExtras,
   liberarModulos,
   negarModulos,
@@ -24,7 +25,13 @@ async function abrir(pag, opc = {}) {
   // Regras da pré-análise: abrir('pre-analise.html', {regrasPA:{exige_conjuge:true}}).
   usarRegrasPA(opc.regrasPA);
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1400, height: 950 } });
+  // A suíte roda sob a política de segurança de produção (os cabeçalhos saem de
+  // vercel.json). Quem quer provar que o ESCAPE segura sozinho, sem a política
+  // por trás, passa {semCsp:true}.
+  const p = await b.newPage({
+    viewport: opc.viewport || { width: 1400, height: 950 },
+    bypassCSP: opc.semCsp === true
+  });
   const erros = [];
   p.on('pageerror', e => erros.push('JS: ' + e.message));
   p.on('console', m => {
@@ -44,6 +51,11 @@ async function abrir(pag, opc = {}) {
       );
       if (cfg.superadmin) sessionStorage.setItem('a1_sa_mode', '1');
       window.__XSS = 0;
+      // Com a política ligada, o script plantado não roda: ele é RECUSADO, e
+      // __XSS continuaria em zero com a tela furada. A recusa conta igual.
+      document.addEventListener('securitypolicyviolation', e => {
+        if (e.blockedURI === 'inline' && /^script/.test(e.effectiveDirective)) window.__XSS++;
+      });
       window.confirm = () => true; // aceita confirmações
       window.__POSTS = [];
       const f = window.fetch;
@@ -66,18 +78,12 @@ async function abrir(pag, opc = {}) {
       d =
         proprio !== undefined
           ? proprio
-          : responder(r.request().url(), r.request().method(), r.request().postData());
+          : responder(r.request().url(), r.request().method(), r.request().postData(), r.request().headers());
     } catch (e) {
       d = [];
     }
     // Resposta com outro status: {__status: 429, corpo: {...}}.
-    const outro = d && typeof d === 'object' && !Array.isArray(d) && d.__status;
-    r.fulfill({
-      status: outro ? d.__status : 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(outro ? d.corpo : d)
-    });
+    cumprir(r, d);
   });
   await p.goto(BASE + '/' + pag, { waitUntil: 'load' });
   await p.waitForTimeout(1600);

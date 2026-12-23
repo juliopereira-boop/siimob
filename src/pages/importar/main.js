@@ -509,8 +509,10 @@ async function buscar(caminho) {
     return [];
   }
 }
-async function criar(tabela, corpo) {
-  const r = await fetch(A1.rest(tabela), {
+// `colunas`: só o que a importação usa de volta. Sem `select=`, o banco teria de
+// devolver a linha inteira, e a do parceiro tem a coluna da senha.
+async function criar(tabela, corpo, colunas = 'id') {
+  const r = await fetch(`${A1.rest(tabela)}?select=${colunas}`, {
     method: 'POST',
     headers: A1.returnHeaders(),
     body: JSON.stringify(corpo)
@@ -576,14 +578,18 @@ async function importar() {
         continue;
       }
       try {
-        const novo = await criar('a1_partners', {
-          tenant_id: t,
-          type: 'agencia',
-          name: a.nome,
-          is_active: true,
-          approved: true,
-          extra: { numero: a.numero, origem: 'importacao' }
-        });
+        const novo = await criar(
+          'a1_partners',
+          {
+            tenant_id: t,
+            type: 'agencia',
+            name: a.nome,
+            is_active: true,
+            approved: true,
+            extra: { numero: a.numero, origem: 'importacao' }
+          },
+          'id,name,extra'
+        );
         mapaAg[a.bruto] = novo;
         reg(`+ agência: ${esc(a.numero)} — ${esc(a.nome)}`, 'ok');
       } catch (e) {

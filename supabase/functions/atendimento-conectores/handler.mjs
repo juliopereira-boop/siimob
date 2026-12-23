@@ -14,15 +14,15 @@ import { avaliar, faseAquecimento, MOTIVO_TEXTO, TETOS } from './limites.mjs';
 import { ErroEvolution } from './evolution.mjs';
 import { ErroCoexy, preencher, variaveis } from './coexy.mjs';
 import { enviarWhatsapp, ErroEnvio } from './rota.mjs';
+import { MODELOS_PLATAFORMA, modeloPermitido, PREFERIDOS } from './modelos.mjs';
 
 const origem = 'https://siimob.com';
 const CHAVE_OPENAI = /^sk-[A-Za-z0-9_-]{16,250}$/;
 const MODELO = /^[a-zA-Z0-9._:-]{2,60}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// Modelos preferidos, em ordem: o primeiro que a conta tiver vira o padrão.
-const PREFERIDOS = ['gpt-4.1-mini', 'gpt-4o-mini', 'gpt-5-mini', 'gpt-4.1', 'gpt-4o'];
 const NOME_MODELO = /^[a-z0-9_]{1,60}$/;
 const IDIOMA = /^[a-z]{2}(_[A-Z]{2})?$/;
+const CHAVE_ENVIO = /^[A-Za-z0-9_-]{8,64}$/;
 // Avisos que o SIIMOB assina na Coexy (um webhook para a plataforma inteira).
 export const EVENTOS_COEXY = [
   'messages',
@@ -38,6 +38,11 @@ const STATUS_ENVIO = {
   limite: 429,
   falha_oficial: 502,
   falha_envio: 502
+};
+
+// Motivos que a tela mostra como vieram, e que precisam dizer o que fazer.
+const MOTIVO_ENVIO = {
+  sem_confirmacao: 'sem confirmação: veja na conversa do WhatsApp se ela saiu antes de mandar de novo'
 };
 
 const MIME_ANEXO = new Set([
@@ -95,7 +100,7 @@ export function createHandler(d) {
       propria,
       plataforma_disponivel: !!d.chavePlataforma,
       final: propria ? String(r.chave).slice(-4) : null,
-      modelo: (r && r.modelo) || PREFERIDOS[0],
+      modelo: modeloPermitido(r && r.modelo, propria),
       teste_ok: r ? r.teste_ok : null,
       testado_em: r ? r.testado_em : null
     };
@@ -278,7 +283,7 @@ export function createHandler(d) {
     return json(
       {
         error: e.codigo,
-        ...(x.motivo ? { motivo: String(x.motivo) } : {}),
+        ...(x.motivo ? { motivo: MOTIVO_ENVIO[x.motivo] || String(x.motivo) } : {}),
         ...(x.volta_em ? { volta_em: x.volta_em } : {})
       },
       STATUS_ENVIO[e.codigo] || 502
@@ -287,7 +292,8 @@ export function createHandler(d) {
 
   async function testarIa(tenant) {
     const r = await d.iaLer(tenant);
-    const chave = (r && r.chave) || d.chavePlataforma;
+    const propria = !!(r && r.chave);
+    const chave = propria ? r.chave : d.chavePlataforma;
     if (!chave) return { ok: false, erro: 'sem_chave' };
     let modelos;
     try {
@@ -302,7 +308,9 @@ export function createHandler(d) {
     const chat = modelos
       .filter(
         m =>
-          /^(gpt-|o\d|chatgpt-)/.test(m) && !/(audio|realtime|transcribe|tts|image|search|embedding)/.test(m)
+          /^(gpt-|o\d|chatgpt-)/.test(m) &&
+          !/(audio|realtime|transcribe|tts|image|search|embedding)/.test(m) &&
+          (propria || MODELOS_PLATAFORMA.includes(m))
       )
       .sort();
     await d.iaMarcarTeste(tenant, true);
@@ -346,6 +354,11 @@ export function createHandler(d) {
         const anexo = acao === 'wa_anexo' ? validarAnexo(body.anexo) : null;
         if (acao === 'wa_anexo' && !anexo) return json({ error: 'anexo_invalido' }, 400);
         const texto = typeof body.texto === 'string' ? body.texto.trim() : '';
+        // A tela pode mandar a chave do envio (a mesma ao tentar de novo): a
+        // Coexy não repete a mensagem. Anexo não: cada tentativa sobe o arquivo
+        // outra vez, e a mesma chave com outro conteúdo é recusada.
+        const envio = !anexo && CHAVE_ENVIO.test(String(body.chave || '')) ? body.chave : crypto.randomUUID();
+        const chaveEnvio = `central-${String(body.atendimento_id).slice(0, 36)}-${envio}`;
         const m = acao === 'wa_modelo' && body.modelo && typeof body.modelo === 'object' ? body.modelo : null;
         const params = Array.isArray(body.parametros) ? body.parametros : [];
         if (
@@ -386,7 +399,10 @@ export function createHandler(d) {
               await enviarPelaRota(
                 tenant,
                 alvo,
-                { modelo: { nome: t.nome, idioma: t.idioma, parametros: valores, texto: corpo } },
+                {
+                  modelo: { nome: t.nome, idioma: t.idioma, parametros: valores, texto: corpo },
+                  chave: chaveEnvio
+                },
                 corpo
               )
             );
@@ -395,7 +411,7 @@ export function createHandler(d) {
             await enviarPelaRota(
               tenant,
               alvo,
-              { texto, anexo },
+              { texto, anexo, chave: chaveEnvio },
               anexo ? [`📎 ${anexo.nome}`, texto].filter(Boolean).join('\n') : texto
             )
           );
@@ -582,7 +598,7 @@ export function createHandler(d) {
         }
         await d.iaSalvar(tenant, {
           chave,
-          modelo: modelo || (atual && atual.modelo) || PREFERIDOS[0],
+          modelo: modeloPermitido(modelo || (atual && atual.modelo), !!chave),
           user: user.user_id,
           teste_ok: body.chave ? true : atual ? atual.teste_ok : null
         });

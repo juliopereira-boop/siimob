@@ -20,7 +20,7 @@ const TODOS = ['repasse', 'PRE_ANALISE', 'COMERCIAL', 'crm', 'registro'];
 // `abrir` comum entra sempre como gestor, e gestor vê painel — com ele, a
 // prova abaixo passaria sem tocar na regra.
 const { chromium } = require('playwright');
-const { responder, liberarModulos, negarModulos } = require('./fake');
+const { cumprir, responder, liberarModulos, negarModulos } = require('./fake');
 async function abrirComoCorretor() {
   liberarModulos([]);
   negarModulos(['registro']);
@@ -51,16 +51,11 @@ async function abrirComoCorretor() {
   await p.route(/supabase\.co/, r => {
     let d;
     try {
-      d = responder(r.request().url(), r.request().method(), r.request().postData());
+      d = responder(r.request().url(), r.request().method(), r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   await p.goto('http://localhost:' + (process.env.PORTA_TESTE || 8099) + '/geral.html', {
     waitUntil: 'load'

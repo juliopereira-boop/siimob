@@ -696,7 +696,7 @@ function prepararEsteiras() {
   const cur = sel.value;
   sel.innerHTML =
     '<option value="">Selecione um cliente...</option>' +
-    TENANTS.map(t => `<option value="${t.id}">${esc(t.name)} (${t.slug})</option>`).join('');
+    TENANTS.map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.slug)})</option>`).join('');
   if (cur) {
     sel.value = cur;
     carregarEsteira();
@@ -2185,7 +2185,7 @@ function populateTenantSelect() {
   const cur = sel.value;
   sel.innerHTML =
     '<option value="">Selecione um cliente...</option>' +
-    TENANTS.map(t => `<option value="${t.id}">${esc(t.name)} (${t.slug})</option>`).join('');
+    TENANTS.map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.slug)})</option>`).join('');
   if (cur) sel.value = cur;
 }
 
@@ -2907,11 +2907,33 @@ async function acessarComo(tenantId, slug, tenantName, userId, papel, nome) {
     // `extra.type` já foi lido de a1_partners logo acima, nesta mesma função —
     // é o tipo REAL da pessoa, e não um palpite a partir da lista da tela.
     const _home = extra && extra.type === 'despachante' ? 'registro' : 'geral';
-    window.open(`/${slug}/${_home}`, '_blank');
+    abrirSemSessaoSa(`/${slug}/${_home}`);
     toast(`Sessão aberta como ${nome} (${tenantName}).`, 'success');
   } catch (e) {
     toast('Erro ao acessar cliente: ' + (e.message || 'desconhecido'), 'error');
   }
+}
+
+// Abre a aba do cliente SEM a sessão do superadmin. O navegador copia o
+// sessionStorage inteiro para a aba que nasce de window.open, e o token do
+// superadmin ia junto: qualquer script plantado nos dados do cliente
+// (`sessionStorage.a1_sa_sessao`) virava superadmin de todos os clientes. A
+// chave sai antes da cópia e volta logo depois; esta aba não percebe.
+//
+// `noopener` não serve: a aba nova não herdaria nada, nem o a1_sa_mode, e a
+// sessão de suporte seria barrada como um usuário comum. Por isso o opener é
+// cortado à mão, logo depois de abrir.
+function abrirSemSessaoSa(endereco) {
+  const sessao = sessionStorage.getItem('a1_sa_sessao');
+  sessionStorage.removeItem('a1_sa_sessao');
+  let w = null;
+  try {
+    w = window.open(endereco, '_blank');
+    if (w) w.opener = null;
+  } finally {
+    if (sessao !== null) sessionStorage.setItem('a1_sa_sessao', sessao);
+  }
+  return w;
 }
 
 function setEl(id, v) {
@@ -3274,11 +3296,11 @@ async function loadFeedback() {
   list.innerHTML = data
     .map(
       f => `
-    <div class="fb-card" id="fb-card-${f.id}">
+    <div class="fb-card" id="fb-card-${esc(f.id)}">
       <div style="flex:1;min-width:0">
         <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.25rem;flex-wrap:wrap">
           <div class="fb-card-title">${esc(f.title)}</div>
-          <span class="fb-badge ${f.status}">${STATUS_LABELS[f.status] || f.status}</span>
+          <span class="fb-badge ${esc(f.status)}">${esc(STATUS_LABELS[f.status] || f.status)}</span>
         </div>
         ${f.description ? `<div class="fb-card-desc">${esc(f.description)}</div>` : ''}
         <div class="fb-card-meta">
@@ -3453,6 +3475,13 @@ function gerarContratoPDF() {
   }
   w.document.write(html);
   w.document.close();
+  // Quem manda imprimir é esta tela: a folha não leva script dentro, e a política
+  // de segurança (CSP) recusaria se levasse.
+  setTimeout(() => {
+    if (w.closed) return;
+    w.focus();
+    w.print();
+  }, 300);
   toast('Contrato gerado! Use Ctrl+P → "Salvar como PDF".', 'success');
 }
 
@@ -3496,7 +3525,15 @@ function numExtenso(n) {
   return n.toString();
 }
 
-function geraHtmlContrato(d) {
+function geraHtmlContrato(dados) {
+  // Nome, endereço e e-mail vêm do cadastro do cliente e dos campos do contrato.
+  // A folha abre na origem do superadmin, com a sessão dele ao lado: tudo que é
+  // texto entra escapado, de uma vez só, em vez de lembrar em cada ${...}.
+  /** @type {Record<string, any>} */
+  const d = Object.fromEntries(
+    Object.entries(dados).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v])
+  );
+  d.maxUsers = Number(d.maxUsers) || 0;
   const cliQualif = [
     `<strong>${d.cliName}</strong>`,
     d.cliCnpj ? `, inscrita no CNPJ/MF sob o nº <strong>${d.cliCnpj}</strong>` : '',
@@ -3661,8 +3698,6 @@ ${
 </div>
 
 <div class="footer-note">Documento gerado em ${d.today} pela plataforma SIIMOB. Este instrumento tem validade jurídica nos termos da legislação brasileira vigente.</div>
-
-<script>window.onload = () => { window.focus(); window.print(); }<\/script>
 </body>
 </html>`;
 }

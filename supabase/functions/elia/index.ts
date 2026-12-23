@@ -2,8 +2,12 @@ import { intervaloCampanha } from '../atendimento-conectores/limites.mjs';
 import { criarEvolution } from '../atendimento-conectores/evolution.mjs';
 import { criarCoexy, preencher } from '../atendimento-conectores/coexy.mjs';
 import { enviarWhatsapp, ErroEnvio } from '../atendimento-conectores/rota.mjs';
+import { modeloPermitido } from '../atendimento-conectores/modelos.mjs';
+import { iguais } from '../asaas-webhook/handler.mjs';
 import { runFlow, validateFlow, qualificationFields } from './flow.mjs';
 import { validarQualificacao } from './qualificacao.mjs';
+import { processarFila } from './fila.mjs';
+import { destinoDaVolta, lerState, montarState, seloDaSessao } from './oauth.mjs';
 import { authorization, calendar, digest, exchange, googleConfigured } from './google.ts';
 
 const env = (name: string) => Deno.env.get(name) || '';
@@ -30,7 +34,7 @@ async function service(path: string, init: RequestInit = {}) {
     headers: { ...headers, ...init.headers },
     signal: AbortSignal.timeout(12000)
   });
-  if (!result.ok) throw Error('O banco recusou a operação.');
+  if (!result.ok) throw Object.assign(Error('O banco recusou a operação.'), { status: result.status });
   const body = await result.text();
   return body ? JSON.parse(body) : null;
 }
@@ -75,10 +79,27 @@ async function signed(file: any) {
   return base + '/storage/v1' + data.signedURL;
 }
 
-async function generate(tenant: string, config: any, input: string) {
+// Teto do dia para a simulação na chave da plataforma: é a única geração que
+// alguém dispara à vontade, clicando. 100 dá para testar um fluxo inteiro.
+const TETO_SIMULACAO = 100;
+async function contarSimulacao(tenant: string) {
+  let pode = true;
+  try {
+    pode = (await rpc('a1_ia_consumir', { p_tenant: tenant, p_teto: TETO_SIMULACAO })) === true;
+  } catch (error) {
+    // 404: a função ainda não existe neste banco (publicação em etapas); segue
+    // sem teto, como era. Qualquer outro erro não libera gasto.
+    if ((error as any)?.status !== 404) throw error;
+  }
+  if (!pode)
+    throw Error('Limite de simulações de hoje atingido. Conecte a OpenAI da empresa nas Integrações.');
+}
+
+async function generate(tenant: string, config: any, input: string, simulacao = false) {
   const row = await first('a1_ia_conexoes?' + tenantFilter(tenant) + '&select=chave,modelo,ativo');
   const secret = row?.chave || env('SIIMOB_OPENAI_API_KEY');
   if (!secret || row?.ativo === false) throw Error('Configure a OpenAI nas Integrações.');
+  if (simulacao && !row?.chave) await contarSimulacao(tenant);
   const knowledge = [
     config.treinamentos,
     config.produtos,
@@ -97,7 +118,7 @@ async function generate(tenant: string, config: any, input: string) {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: row?.modelo || 'gpt-4o-mini',
+      model: modeloPermitido(row?.modelo, Boolean(row?.chave), 'gpt-4o-mini'),
       instructions,
       input,
       store: false,
@@ -169,8 +190,10 @@ const done = (id: string, status: string, detail = '') =>
 const retryAt = (id: string, time: string, payload?: unknown) =>
   updateJob(id, { status: 'queued', run_at: time, ...(payload ? { payload } : {}) });
 class Deferred extends Error {
-  constructor(public until: string) {
+  until: string;
+  constructor(until: string) {
     super('Envio adiado.');
+    this.until = until;
   }
 }
 // Recusa definitiva, com o motivo que vai para o histórico da fila.
@@ -217,6 +240,10 @@ async function send(
   const number = String(lead.client_phone || '').replace(/\D/g, '');
   const formatted = /^\d{10,11}$/.test(number || '') ? '55' + number : number;
   if (!formatted || !(modelo || text.trim())) throw new Recusado('Mensagem ou telefone inválido.');
+  // Uma chave por mensagem desta execução: com ela a Coexy não manda duas vezes
+  // o mesmo envio (coexy.mjs repete quando a resposta demora). O run_at entra
+  // porque o mesmo job volta depois de uma espera do fluxo, com outra mensagem.
+  job.envios = (job.envios || 0) + 1;
   let sent;
   try {
     sent = await enviarWhatsapp(
@@ -243,7 +270,8 @@ async function send(
         janela: type === 'resposta' || (await janelaAberta(tenant, lead.id)),
         texto: file ? text.slice(0, 900) : text.slice(0, 4000),
         anexo: file ? { url: await signed(file), mime: file.mime, nome: file.name } : null,
-        modelo: modelo || null
+        modelo: modelo || null,
+        chave: `elia-${job.id}-${+new Date(job.run_at) || 0}-${job.envios}`
       }
     );
   } catch (error) {
@@ -256,6 +284,8 @@ async function send(
       throw new Recusado(
         'Fora da janela de 24 h do WhatsApp oficial: escolha um modelo aprovado ou ligue a reserva.'
       );
+    if (error.extra.motivo === 'sem_confirmacao')
+      throw new Recusado('O WhatsApp não confirmou o envio. Veja na conversa se a mensagem saiu.');
     throw new Recusado('O WhatsApp não aceitou a mensagem.');
   }
   await rpc('a1_wa_envio_ok', {
@@ -533,12 +563,7 @@ async function work(job: any) {
   if (!waiting) await done(job.id, 'sent');
 }
 
-async function tick(request: Request) {
-  const secret = env('SIIMOB_ELIA_WORKER_SECRET');
-  if (!secret || request.headers.get('authorization') !== 'Bearer ' + secret)
-    return json({ error: 'unauthorized' }, 401);
-  const job = (await rpc('a1_elia_claim'))?.[0];
-  if (!job) return json({ processed: false });
+async function execute(job: any) {
   try {
     await work(job);
   } catch (error) {
@@ -557,6 +582,25 @@ async function tick(request: Request) {
       );
     }
   }
+}
+
+const claim = async () => (await rpc('a1_elia_claim'))?.[0];
+async function tick(request: Request) {
+  const secret = env('SIIMOB_ELIA_WORKER_SECRET');
+  if (!secret || !iguais(request.headers.get('authorization') || '', 'Bearer ' + secret))
+    return json({ error: 'unauthorized' }, 401);
+  const job = await claim();
+  if (!job) return json({ processed: false });
+  // O agendador (pg_net) espera só 3 s: responde e continua em segundo plano.
+  const fila = processarFila({
+    pegar: claim,
+    executar: execute,
+    primeiro: job,
+    log: (m: string) => console.error(m)
+  });
+  const runtime = (globalThis as any).EdgeRuntime;
+  if (typeof runtime?.waitUntil === 'function') runtime.waitUntil(fila);
+  else await fila;
   return json({ processed: true });
 }
 
@@ -591,41 +635,11 @@ function profile(input: any, tenant: string) {
   };
 }
 
-async function confirmGoogle(url: URL) {
-  const state = url.searchParams.get('state') || '';
-  const code = url.searchParams.get('code') || '';
-  const target = new URL('/', origin);
-  try {
-    if (!uuid(state)) throw Error('Autorização cancelada.');
-    const hash = await digest(state);
-    const rows = await write(
-      'a1_elia_config?google_nonce=eq.' + hash + '&google_nonce_until=gt.' + eq(new Date().toISOString()),
-      'PATCH',
-      { google_nonce: null, google_nonce_until: null },
-      'return=representation'
-    );
-    if (
-      !rows?.[0] ||
-      !(await rpc('a1_tenant_tem_modulo', { p_tenant: rows[0].tenant_id, p_modulo: 'ATENDIMENTO' }))
-    )
-      throw Error('Autorização expirada.');
-    const company = await first('a1_tenants?id=eq.' + eq(rows[0].tenant_id) + '&select=slug');
-    if (!/^[a-z0-9-]{1,100}$/.test(company?.slug || '')) throw Error('Empresa inválida.');
-    target.pathname = '/' + company.slug + '/configuracoes';
-    target.hash = 'integracoes';
-    if (!code) throw Error('Autorização cancelada.');
-    await saveConfig(rows[0].tenant_id, { google_refresh: await exchange(code) });
-    target.searchParams.set('elia_google', 'conectado');
-  } catch {
-    target.searchParams.set('elia_google', 'erro');
-  }
-  return Response.redirect(target, 303);
-}
-
 Deno.serve(async request => {
   const url = new URL(request.url);
   try {
-    if (request.method === 'GET') return await confirmGoogle(url);
+    // A volta do Google: só leva o navegador para a tela da ELIA (oauth.mjs).
+    if (request.method === 'GET') return Response.redirect(destinoDaVolta(url, origin), 303);
     if (request.method === 'POST' && url.searchParams.get('worker') === '1') return await tick(request);
     if (request.headers.get('origin') !== origin) return json({ error: 'Origem inválida.' }, 403);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -697,7 +711,7 @@ Deno.serve(async request => {
           },
           {
             ai: async (task: string) =>
-              generate(tenant, profile(body.profile || {}, tenant), JSON.stringify({ task, input })),
+              generate(tenant, profile(body.profile || {}, tenant), JSON.stringify({ task, input }), true),
             send: (value: string) => trace.push('WhatsApp: ' + value),
             agenda: (value: string) => {
               trace.push('Agenda: ' + value);
@@ -857,13 +871,38 @@ Deno.serve(async request => {
         );
       }
       case 'googleConnect': {
+        // Só a tela que sabe concluir (googleComplete) manda este aviso. A antiga
+        // iria ao Google e voltaria sem ninguém para terminar a conexão.
+        if (body.retorno !== 'tela') throw Error('Atualize a página para conectar o Google Agenda.');
         const nonce = crypto.randomUUID();
-        const link = authorization(nonce);
+        const link = authorization(montarState(nonce, user.slug));
         await saveConfig(tenant, {
-          google_nonce: await digest(nonce),
+          google_nonce: await seloDaSessao(digest, nonce, token),
           google_nonce_until: new Date(Date.now() + 600000).toISOString()
         });
         return json({ url: link });
+      }
+      case 'googleComplete': {
+        const state = lerState(body.state);
+        if (!state || typeof body.code !== 'string' || !body.code || body.code.length > 4096)
+          throw Error('A volta do Google veio incompleta. Conecte de novo.');
+        // Usa e apaga o código no mesmo comando: não serve duas vezes.
+        const used = await write(
+          'a1_elia_config?' +
+            scope +
+            '&google_nonce=eq.' +
+            (await seloDaSessao(digest, state.nonce, token)) +
+            '&google_nonce_until=gt.' +
+            eq(new Date().toISOString()) +
+            '&select=tenant_id',
+          'PATCH',
+          { google_nonce: null, google_nonce_until: null },
+          'return=representation'
+        );
+        if (!used?.length)
+          throw Error('A autorização expirou ou começou em outra sessão. Conecte de novo por aqui.');
+        await saveConfig(tenant, { google_refresh: await exchange(body.code) });
+        return json({ ok: true });
       }
       case 'googleDisconnect':
         await saveConfig(tenant, { google_refresh: null, google_nonce: null, google_nonce_until: null });

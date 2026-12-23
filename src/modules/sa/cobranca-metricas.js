@@ -7,6 +7,8 @@
 // (database/migrations/2026-12-15_cobranca_asaas.sql): só PENDING e OVERDUE
 // são "em aberto"; cobrança removida não entra em conta nenhuma.
 
+import { campoCsv } from '../../shared/utils/csv.js';
+
 export const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH', 'DUNNING_RECEIVED'];
 export const ABERTO = ['PENDING', 'OVERDUE'];
 export const ESTORNO = ['REFUNDED', 'REFUND_REQUESTED', 'REFUND_IN_PROGRESS'];
@@ -227,12 +229,7 @@ export function situacaoFatura(f, hoje) {
 
 /** CSV (separador ;, decimal com vírgula, como o Excel brasileiro abre). */
 export function csvFaturas(faturas, nomes, hoje) {
-  const q = s => {
-    const t = String(s == null ? '' : s);
-    // Fórmula no começo vira texto no Excel (injeção de CSV).
-    const seguro = /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
-    return '"' + seguro.replace(/"/g, '""') + '"';
-  };
+  const q = campoCsv; // fórmula no começo vira texto no Excel
   const n = x => (x == null || x === '' ? '' : Number(x).toFixed(2).replace('.', ','));
   const linhas = [
     ['Cliente', 'Referente', 'Vencimento', 'Valor', 'Líquido', 'Situação', 'Forma', 'Pago em', 'Id Asaas']

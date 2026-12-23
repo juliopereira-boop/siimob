@@ -41,8 +41,8 @@ checa(
   /a1MotivoSessaoEncerrada/.test(auth) && /conta_suspensa/.test(auth)
 );
 checa(
-  'frontend bloqueia tenant suspenso mesmo antes da migration',
-  /a1TenantStatusAtual/.test(auth) && /status !== 'suspended' && status !== 'cancelled'/.test(auth)
+  'a queda por suspensao chega com o motivo certo, mesmo antes da migration',
+  /await a1TenantStatusAtual\(\)\) === 'suspended'\) return 'conta_suspensa'/.test(auth)
 );
 checa(
   'Superadmin confirma que o PATCH realmente suspendeu',

@@ -33,7 +33,7 @@
 // quase tudo aqui roda em `repasse.html`, `andamento.html` e `listagem.html` —
 // correção em uma esquece as outras, e foi assim que este defeito sobreviveu.
 const { chromium } = require('playwright');
-const { responder, D, XSS } = require('./fake');
+const { cumprir, responder, D, XSS } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 const PAGINAS = ['repasse.html', 'andamento.html', 'listagem.html'];
@@ -160,16 +160,11 @@ async function abrir(pag, { falharPatch = false } = {}) {
 
     let d;
     try {
-      d = responder(u, m, corpo);
+      d = responder(u, m, corpo, r.request().headers());
     } catch {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
 
   await p.goto(BASE + '/' + pag, { waitUntil: 'load' });

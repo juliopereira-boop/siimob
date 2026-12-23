@@ -1185,6 +1185,13 @@ a.sb-kpi:hover {
   border-color: var(--sb-mar);
   box-shadow: 0 0 0 3px rgba(14, 140, 127, 0.14);
 }
+/* A marca que puxa o próximo lote de cartões (quadro-em-lotes.js). */
+.k-col-mais {
+  padding: 0.45rem 0 0.2rem;
+  text-align: center;
+  font-size: 0.68rem;
+  color: var(--t3, #6b827d);
+}
 .k-card.dragging,
 .co-card.arrastando,
 .pa-card.dragging {

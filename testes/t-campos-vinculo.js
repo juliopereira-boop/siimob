@@ -28,7 +28,7 @@
 // trava desligada, e o teste liga a trava pela mesma função que o roteamento vai
 // ligar um dia. Sem isso, "deixei preparado" seria uma frase, não um fato.
 const { chromium } = require('playwright');
-const { responder, liberarModulos, negarModulos } = require('./fake');
+const { cumprir, responder, liberarModulos, negarModulos } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -204,11 +204,11 @@ async function abrirRegistro(opc = {}) {
 
     let d;
     try {
-      d = responder(u, metodo, req.postData());
+      d = responder(u, metodo, req.postData(), req.headers());
     } catch {
       d = [];
     }
-    return devolve(d);
+    return cumprir(r, d);
   });
   await p.goto(BASE + '/' + (opc.pagina || 'registro.html'), { waitUntil: 'load' });
   await p.waitForTimeout(1400);
@@ -267,11 +267,11 @@ async function abrirVenda(opc = {}) {
     if (req.method() === 'PATCH' && u.includes('a1_comerciais')) return devolve([{ id: 'co1' }]);
     let d;
     try {
-      d = responder(u, req.method(), req.postData());
+      d = responder(u, req.method(), req.postData(), req.headers());
     } catch {
       d = [];
     }
-    return devolve(d);
+    return cumprir(r, d);
   });
   await p.goto(BASE + '/comercial.html', { waitUntil: 'load' });
   await p.waitForTimeout(1500);

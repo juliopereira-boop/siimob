@@ -11,7 +11,7 @@
 // é TODO parceiro de hoje, continua enxergando a Pré-análise inteira. Sem essa
 // regra, publicar isto tiraria o módulo de todos eles de uma vez.
 const { chromium } = require('playwright');
-const { responder, liberarModulos } = require('./fake');
+const { cumprir, responder, liberarModulos } = require('./fake');
 const { abrir, checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -56,16 +56,11 @@ async function abrirComoParceiro(pag, permissoes, modulos) {
       });
     let d;
     try {
-      d = responder(u, r.request().method(), r.request().postData());
+      d = responder(u, r.request().method(), r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'content-range': '0-1/2' },
-      body: JSON.stringify(d)
-    });
+    cumprir(r, d);
   });
   await p.goto(BASE + '/' + pag, { waitUntil: 'load' });
   await p.waitForTimeout(1800);

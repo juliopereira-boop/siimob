@@ -32,7 +32,7 @@
 // versao_desatualizada, transicao_nao_permitida, contrato_nao_assinado) e
 // gravando de verdade a situação e a versão.
 const { chromium } = require('playwright');
-const { responder, liberarModulos } = require('./fake');
+const { cumprir, responder, liberarModulos } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -193,11 +193,11 @@ async function abrir(opc = {}) {
 
     let d;
     try {
-      d = responder(u, req.method(), req.postData());
+      d = responder(u, req.method(), req.postData(), req.headers());
     } catch {
       d = [];
     }
-    return devolve(d);
+    return cumprir(r, d);
   });
   await p.goto(BASE + '/comercial.html', { waitUntil: 'load' });
   await p.waitForTimeout(1600);

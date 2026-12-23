@@ -462,6 +462,11 @@ export async function a1PainelPreAnalise(alvo) {
   pnDesenharPA(alvo);
 }
 
+// TODA LEITURA PAGINADA AQUI PEDE `id` E UMA ORDEM. Sem os dois, buscarTudo pula
+// de mil em mil por deslocamento, e o banco não promete a mesma ordem entre uma
+// página e outra: acima de mil linhas, umas se repetem, outras somem, e o painel
+// erra o número sem dizer nada. Do mais antigo para o mais novo, porque mais
+// abaixo há mapa em que o último vence.
 export async function pnCarregarPA() {
   const h = { headers: A1.headers() };
   // A Venda é outro módulo e outra licença: sem ele, a conversão para o
@@ -479,20 +484,20 @@ export async function pnCarregarPA() {
       `${A1.rest('a1_pre_analises')}?select=id,codigo,unidade,criado_em,situacao_id,situacao_em,vence_em,empreendimento_id,corretor_id,imobiliaria_id,empresa_id,correspondente_id,analista_id&order=criado_em.desc`
     ),
     A1.buscarTudo(
-      `${A1.rest('a1_pa_analises_credito')}?select=pre_analise_id,versao,status,criado_em,decidido_em`
+      `${A1.rest('a1_pa_analises_credito')}?select=id,pre_analise_id,versao,status,criado_em,decidido_em&order=criado_em.asc`
     ),
     // criado_em e analisado_em entram para o tempo de conferência documental —
     // o SLA do analista, que é diário e não aparecia em lugar nenhum.
     A1.buscarTudo(
-      `${A1.rest('a1_pa_documentos')}?select=pre_analise_id,tipo,status,versao,criado_em,analisado_em`
+      `${A1.rest('a1_pa_documentos')}?select=id,pre_analise_id,tipo,status,versao,criado_em,analisado_em&order=criado_em.asc`
     ),
     // Só o vínculo: pessoa_id e renda ficam de fora porque isto é tela executiva.
-    A1.buscarTudo(`${A1.rest('a1_pa_participantes')}?papel=eq.TITULAR&select=pre_analise_id`),
+    A1.buscarTudo(`${A1.rest('a1_pa_participantes')}?papel=eq.TITULAR&select=id,pre_analise_id&order=id.asc`),
     fetch(`${A1.rest('a1_developments')}?select=id,name`, h)
       .then(r => r.json())
       .catch(() => []),
-    A1.buscarTudo(`${A1.rest('a1_partners')}?select=id,name,type,extra`),
-    A1.buscarTudo(`${A1.rest('a1_corr_empresas')}?select=id,name`),
+    A1.buscarTudo(`${A1.rest('a1_partners')}?select=id,name,type,extra&order=id.asc`),
+    A1.buscarTudo(`${A1.rest('a1_corr_empresas')}?select=id,name&order=id.asc`),
     // O catálogo de tipos de documento. O comentário do topo deste arquivo dizia
     // que ele não existia — passou a existir em 2026-09-09_documento_obrigatorio,
     // e sem esta leitura a completude do dossiê continuava impressa como traço
@@ -504,8 +509,12 @@ export async function pnCarregarPA() {
   // Estes dois entram DEPOIS do catálogo, que é a posição 8. Trocar a ordem aqui
   // desalinharia a leitura de r[] lá embaixo em silêncio.
   if (temCo) {
-    pedidos.push(A1.buscarTudo(`${A1.rest('a1_comerciais')}?select=id,pre_analise_id,criado_em`));
-    pedidos.push(A1.buscarTudo(`${A1.rest('a1_co_eventos')}?select=comercial_id,evento,criado_em`));
+    pedidos.push(
+      A1.buscarTudo(`${A1.rest('a1_comerciais')}?select=id,pre_analise_id,criado_em&order=criado_em.asc`)
+    );
+    pedidos.push(
+      A1.buscarTudo(`${A1.rest('a1_co_eventos')}?select=id,comercial_id,evento,criado_em&order=criado_em.asc`)
+    );
   }
   const r = await Promise.all(pedidos);
   // O índice do catálogo é FIXO no começo da lista opcional: os dois pedidos de
@@ -1598,15 +1607,19 @@ export async function pnCarregarCO() {
     A1.buscarTudo(
       `${A1.rest('a1_comerciais')}?select=id,codigo,criado_em,situacao_id,situacao_em,proposta,repasse_case_id,empreendimento_id,unidade,pre_analise_id,corretor_id,imobiliaria_id,empresa_id,correspondente_id,analista_id,credito:origem_snapshot->credito&order=criado_em.desc`
     ),
-    A1.buscarTudo(`${A1.rest('a1_co_contratos')}?select=comercial_id,versao,status,assinado_em,criado_em`),
-    A1.buscarTudo(`${A1.rest('a1_co_eventos')}?select=comercial_id,evento,para_situacao,criado_em`),
+    A1.buscarTudo(
+      `${A1.rest('a1_co_contratos')}?select=id,comercial_id,versao,status,assinado_em,criado_em&order=criado_em.asc`
+    ),
+    A1.buscarTudo(
+      `${A1.rest('a1_co_eventos')}?select=id,comercial_id,evento,para_situacao,criado_em&order=criado_em.asc`
+    ),
     fetch(`${A1.rest('a1_co_transicoes')}?ativo=is.true&select=para_id,acao`, h)
       .then(x => x.json())
       .catch(() => []),
     fetch(`${A1.rest('a1_developments')}?select=id,name`, h)
       .then(x => x.json())
       .catch(() => []),
-    A1.buscarTudo(`${A1.rest('a1_partners')}?select=id,name,type,extra`)
+    A1.buscarTudo(`${A1.rest('a1_partners')}?select=id,name,type,extra&order=id.asc`)
   ]);
   return {
     situacoes: pnLinhas(r[0]),

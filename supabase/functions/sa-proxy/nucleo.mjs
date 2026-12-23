@@ -88,7 +88,8 @@ export function criarTratador(cfg) {
     const r = await buscar(`${base}/rest/v1/rpc/${nome}`, {
       method: 'POST',
       headers: { apikey: chave, Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(corpo || {})
+      body: JSON.stringify(corpo || {}),
+      signal: AbortSignal.timeout(15000)
     });
     if (!r.ok) throw new Error(`rpc ${nome}: HTTP ${r.status}`);
     // Função void: o PostgREST responde 204 sem corpo.
@@ -152,10 +153,15 @@ export function criarTratador(cfg) {
         if (v) h[k] = v;
       });
       const temCorpo = !['GET', 'HEAD'].includes(req.method);
+      const corpo = temCorpo ? await req.arrayBuffer() : undefined;
       const r = await buscar(`${base}${rota}${u.search}`, {
         method: req.method,
         headers: h,
-        body: temCorpo ? await req.arrayBuffer() : undefined
+        body: corpo,
+        // Arquivo demora mais que consulta. O prazo cobre também a resposta
+        // chegar inteira (o corpo é lido aqui embaixo). Fica abaixo do limite
+        // da função (150 s) para o painel receber um erro, e não silêncio.
+        signal: AbortSignal.timeout(rota.startsWith('/storage/') ? 140000 : 60000)
       });
       /** @type {Record<string,string>} */
       const volta = { ...cors(req) };

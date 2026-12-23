@@ -543,7 +543,7 @@ function desenharFila() {
       const tom = dias < 0 ? 'atraso' : dias <= 3 ? 'atento' : 'info';
       const quando = dias < 0 ? `vencida há ${-dias}d` : dias === 0 ? 'vence hoje' : `em ${dias}d`;
       const onde = [c.development, c.unit].filter(Boolean).join(' · ');
-      return `<a class="fila-linha" href="/${esc(G.slug)}/andamento?caso=${encodeURIComponent(c.id)}">
+      return `<a class="fila-linha" href="/${esc(G.slug)}/andamento?abrir=${encodeURIComponent(c.id)}">
       <div style="min-width:0">
         <div class="fila-tit">${esc(c.client_name || 'Sem nome')}</div>
         <div class="fila-sub">${esc(c.stage_name || '—')}${onde ? ' · ' + esc(onde) : ''}</div>
@@ -618,7 +618,7 @@ function abrirDiaAgendaGeral(ev, dia) {
           const sub = i.sub || rotuloAgendaReal(tipo);
           const hora = i.hora ? `<span class="sb-item-q">${esc(i.hora)}</span>` : '';
           if (!i.agendaId && i.id) {
-            return `<a class="sb-item" href="/${esc(G.slug)}/andamento?caso=${encodeURIComponent(i.id)}">
+            return `<a class="sb-item" href="/${esc(G.slug)}/andamento?abrir=${encodeURIComponent(i.id)}">
         <span class="sb-item-pt" style="background:${corAgendaReal(tipo)}"></span>
         <span class="sb-item-tx"><span class="sb-item-t">${esc(i.titulo || 'Sem título')}</span>
           <span class="sb-item-s">${esc(sub)}${i.etapa ? ' · ' + esc(i.etapa) : ''}</span></span>${hora}</a>`;

@@ -162,9 +162,15 @@ export async function eliaMontar(panel) {
   const title = panel.querySelector('[data-el-title]');
   const description = panel.querySelector('[data-el-description]');
   const enabledIndicator = panel.querySelector('[data-el-enabled]');
-  const google = new URLSearchParams(location.search).get('elia_google');
+  // O Google devolve o código no #: ele só vira conexão aqui, com a sessão de
+  // quem começou. Sai da barra de endereço antes de tudo.
+  const volta = new URLSearchParams(location.hash.slice(1));
+  const googleCode = volta.get('google_code');
+  let google = new URLSearchParams(location.search).get('elia_google');
+  let googleErro = 'A conexão com o Google não foi concluída.';
+  if (googleCode) history.replaceState(null, '', location.pathname);
   let state;
-  let tab = google ? 'agenda' : 'perfil';
+  let tab = google || googleCode ? 'agenda' : 'perfil';
   let selectedNode = '';
   let linking = null;
   let contacts = [];
@@ -910,7 +916,7 @@ export async function eliaMontar(panel) {
         '</ul>';
     }),
     eliaGoogleConectar: rodar(async () => {
-      location.assign((await api('googleConnect')).url);
+      location.assign((await api('googleConnect', { retorno: 'tela' })).url);
     }),
     eliaGoogleDesconectar: rodar(async () => {
       await api('googleDisconnect');
@@ -936,15 +942,20 @@ export async function eliaMontar(panel) {
     })
   };
 
+  if (googleCode) {
+    try {
+      await api('googleComplete', { code: googleCode, state: volta.get('google_state') });
+      google = 'conectado';
+    } catch (error) {
+      google = 'erro';
+      googleErro = error.message;
+    }
+  }
   await reload();
   showAgentStatus();
   render();
   tell(
-    google === 'conectado'
-      ? 'Google Agenda conectado.'
-      : google === 'erro'
-        ? 'A conexão com o Google não foi concluída.'
-        : '',
+    google === 'conectado' ? 'Google Agenda conectado.' : google === 'erro' ? googleErro : '',
     google === 'erro'
   );
 }

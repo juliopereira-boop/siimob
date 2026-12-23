@@ -30,7 +30,7 @@
       <select id="dg-empr" data-acao-change="applyDashFilter"><option value="">Todos empreendimentos</option></select>
       <select id="dg-banco" data-acao-change="applyDashFilter"><option value="">Todos os bancos</option></select>
       <select id="dg-cartorio" data-acao-change="applyDashFilter"><option value="">Todos os cartórios</option></select>
-      <input id="dg-search" type="text" placeholder="Buscar cliente / CPF..." data-acao-input="applyDashFilter">
+      <input id="dg-search" type="text" placeholder="Buscar cliente / CPF..." data-espera data-acao-input="applyDashFilter">
       <button class="btn btn-ghost btn-sm" data-acao="clearDashFilters">Limpar</button>
     </div>
 
@@ -88,7 +88,7 @@
   <!-- ══════════ KANBAN ══════════ -->
   <div id="tab-kanban" style="display:none">
     <div class="filter-bar">
-      <input id="rg-search" type="text" placeholder="Buscar cliente, CPF, unidade..." data-acao-input="applyFilter">
+      <input id="rg-search" type="text" placeholder="Buscar cliente, CPF, unidade..." data-espera data-acao-input="applyFilter">
       <select id="rg-filter-empr" data-acao-change="applyFilter"><option value="">Todos os empreendimentos</option></select>
       <select id="rg-filter-banco" data-acao-change="applyFilter"><option value="">Todos os bancos</option></select>
       <select id="rg-filter-itbi" data-acao-change="applyFilter">
@@ -105,7 +105,7 @@
   <!-- ══════════ LISTAGEM ══════════ -->
   <div id="tab-lista" style="display:none">
     <div class="filter-bar" style="margin-bottom:.75rem">
-      <input id="rg-list-search" type="text" placeholder="Buscar cliente, CPF..." data-acao-input="applyListFilter">
+      <input id="rg-list-search" type="text" placeholder="Buscar cliente, CPF..." data-espera data-acao-input="applyListFilter">
       <select id="rg-list-stage" data-acao-change="applyListFilter"><option value="">Todas as etapas</option></select>
       <select id="rg-list-itbi" data-acao-change="applyListFilter">
         <option value="">ITBI — Todos</option>

@@ -21,7 +21,7 @@
 // compartilhado responde {ok:true} para qualquer /rpc/. Um teste que dependesse
 // disso estaria provando o dublê, não a tela.
 const { chromium } = require('playwright');
-const { responder, liberarModulos, D } = require('./fake');
+const { cumprir, responder, liberarModulos, D } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
@@ -119,11 +119,11 @@ async function abrir(opc = {}) {
     }
     let d;
     try {
-      d = responder(u, r.request().method(), r.request().postData());
+      d = responder(u, r.request().method(), r.request().postData(), r.request().headers());
     } catch {
       d = [];
     }
-    responde(200, d);
+    return cumprir(r, d);
   });
   await p.goto(BASE + '/pre-analise.html', { waitUntil: 'load' });
   await p.waitForTimeout(1700);

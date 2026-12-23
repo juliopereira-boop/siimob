@@ -22,7 +22,7 @@ import { a1Login, a1ManutencaoEstado, a1MsgManutencao, a1PartnerLogin } from '..
 import { mostrarPagamentoNoLogin } from '../../shared/auth/cobranca-bloqueio.js';
 import { PANELS_DEF, destinoDepoisDoLogin } from '../../shared/auth/paineis.js';
 import { acoes } from '../../shared/ui/acoes.js';
-import { esc } from '../../shared/utils/texto.js';
+import { cor, esc } from '../../shared/utils/texto.js';
 import { expor } from '../../shared/utils/expor.js';
 import { marcaSvg } from '../../modules/site/marca.js';
 
@@ -189,7 +189,7 @@ function desenharPerfis() {
   const visiveis = PANELS_DEF.filter(p => !p.module || estado.modulos.includes(p.module));
   $('en-perfis').innerHTML = visiveis
     .map(
-      p => `<button type="button" class="en-perfil" role="listitem" data-acao="enPerfil" data-key="${esc(p.key)}" style="--cor:${esc(p.color)}">
+      p => `<button type="button" class="en-perfil" role="listitem" data-acao="enPerfil" data-key="${esc(p.key)}" style="--cor:${cor(p.color)}">
         <span class="en-perfil-ico">${p.icon}</span>
         <span class="en-perfil-txt"><b>${esc(p.label)}</b><small>${esc(p.sub)}</small></span>
         <span class="en-seta" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>

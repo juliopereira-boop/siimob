@@ -10,7 +10,8 @@ async function rpc(fn: string, args: unknown) {
   const r = await fetch(`${base}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(args)
+    body: JSON.stringify(args),
+    signal: AbortSignal.timeout(12000)
   });
   if (!r.ok) throw new Error(`database error ${r.status}`);
   const t = await r.text();
@@ -19,8 +20,16 @@ async function rpc(fn: string, args: unknown) {
 
 Deno.serve(
   createHandler({
-    tenantDo: (instancia: string, token: string) => rpc('a1_wa_webhook_tenant', { p_instancia: instancia, p_token: token }),
-    receber: (m: { tenant: string; numero: string; nome: string | null; texto: string; externo: string; deMim: boolean }) =>
+    tenantDo: (instancia: string, token: string) =>
+      rpc('a1_wa_webhook_tenant', { p_instancia: instancia, p_token: token }),
+    receber: (m: {
+      tenant: string;
+      numero: string;
+      nome: string | null;
+      texto: string;
+      externo: string;
+      deMim: boolean;
+    }) =>
       rpc('a1_wa_receber', {
         p_tenant: m.tenant,
         p_numero: m.numero,

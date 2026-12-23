@@ -2,7 +2,7 @@
 //   supabase/functions/planos-checkout/handler.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandler, mesSeguinte } from '../../supabase/functions/planos-checkout/handler.mjs';
+import { createHandler, ipDe, mesSeguinte } from '../../supabase/functions/planos-checkout/handler.mjs';
 import { ErroAsaas } from '../../supabase/functions/cobranca/asaas.mjs';
 
 const TOKEN = 'f'.repeat(48);
@@ -42,6 +42,7 @@ function montar(o = {}) {
     hoje: () => '2026-12-16',
     origem: async () => 'ip-hash',
     tentativa: async () => o.limite !== true,
+    consulta: async t => ((banco.consultas ||= []).push(t), o.consulta !== false),
     pedidoCriar: async p => {
       banco.pedido = p;
       if (o.bancoRecusa) throw new Error(o.bancoRecusa);
@@ -199,4 +200,27 @@ test('CORS só para o site; ação desconhecida e GET recusados', async () => {
   assert.equal(ruim.headers.get('access-control-allow-origin'), null);
   assert.equal((await h(pedido({ acao: 'constructor' }))).status, 400);
   assert.equal((await h(new Request('https://x', { method: 'GET' }))).status, 405);
+});
+
+test('origem do limite: o endereço que a Cloudflare viu, não o que o cliente escreveu', () => {
+  const h = o => new Headers(o);
+  assert.equal(ipDe(h({ 'x-forwarded-for': '1.1.1.1, 9.9.9.9', 'cf-connecting-ip': '9.9.9.9' })), '9.9.9.9');
+  assert.equal(ipDe(h({ 'x-forwarded-for': '1.1.1.1, 9.9.9.9' })), '1.1.1.1');
+  assert.equal(ipDe(h({})), '');
+});
+
+test('conferir demais: responde o que o banco sabe e não consulta o Asaas', async () => {
+  const { h, ch, banco } = montar({ consulta: false });
+  const r = await corpo(await h(pedido({ acao: 'conferir', token: TOKEN })));
+  assert.deepEqual(r, { status: 200, ok: true, situacao: 'aguardando_pagamento', pago: false });
+  assert.deepEqual(banco.consultas, [TOKEN]);
+  assert.equal(ch.length, 0);
+});
+
+test('corpo enorme é recusado antes de qualquer coisa', async () => {
+  const { h, banco } = montar();
+  const r = await h(pedido({ acao: 'criar', nome: 'x'.repeat(40000) }));
+  assert.equal(r.status, 413);
+  assert.equal(banco.pedido, undefined);
+  assert.equal((await h(new Request('https://x', { method: 'POST', body: '{' }))).status, 400);
 });
