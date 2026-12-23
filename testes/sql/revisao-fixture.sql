@@ -114,3 +114,9 @@ create table if not exists a1_precad_links (
   created_at timestamptz not null default now());
 insert into a1_precad_links (token, tenant_id, expires_at)
   values ('tk-precad', '11111111-1111-1111-1111-111111111111', now() + interval '1 day') on conflict do nothing;
+
+-- A assinatura que está em produção (com valores padrão). "create or replace" não
+-- pode tirá-los: o arquivo da revisão foi recusado lá por isso, e passava aqui.
+create or replace function a1_atualizar_meu_perfil(p_nome text, p_email text default null,
+  p_telefone text default null, p_senha text default null)
+returns boolean language sql as $$ select false $$;

@@ -347,7 +347,8 @@ end $$;
 -- ── 7. Nome do parceiro: só o gestor muda, e corretor ativo não se repete ───
 -- A carteira é ligada pelo nome (broker_name). Trocar o próprio nome dava a
 -- carteira do colega; e, sem má-fé, fazia a pessoa perder a dela.
-create or replace function a1_atualizar_meu_perfil(p_nome text, p_email text, p_telefone text, p_senha text)
+-- Os valores padrão são os de produção: sem eles o Postgres recusa a troca.
+create or replace function a1_atualizar_meu_perfil(p_nome text, p_email text default null, p_telefone text default null, p_senha text default null)
 returns boolean language plpgsql security definer
 set search_path = public, extensions, pg_temp as $$
 declare
