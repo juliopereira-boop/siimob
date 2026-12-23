@@ -3,6 +3,7 @@ import { cor, esc } from '../../shared/utils/texto.js';
 import { lerParceiros } from '../../shared/api/parceiros.js';
 import { campoCsv } from '../../shared/utils/csv.js';
 import { hojeISO } from '../../shared/utils/datas.js';
+import { chipPrazo, duracao, envelhecerChips, lerPrazos } from '../../modules/leads/prazo.js';
 import { a1HasModule, a1RequireAuth, a1RequireModule, a1StartHeartbeat } from '../../shared/auth/auth.js';
 import { a1AtorHistorico, a1MontarShell, a1ShellVista, a1Svg } from '../../shared/ui/modulo-shell.js';
 import '../../shared/ui/avisos.js';
@@ -99,6 +100,8 @@ const G = {
   cadCur: null,
   // A próxima visita de cada lead (selo Agendamento), para o chip do cartão.
   visitas: {},
+  // Prazo do primeiro atendimento em aberto, por lead (só com a Central).
+  prazos: {},
   corretores: [],
   imobiliarias: [],
   agendaTasks: {}
@@ -181,6 +184,7 @@ async function init() {
     { listagem: 'lista', dashboard: 'dash' }[new URLSearchParams(location.search).get('vista')] ||
     (new URLSearchParams(location.search).get('tab') === 'dash' ? 'dash' : 'funil');
   const temCentral = (await a1HasModule('ATENDIMENTO').catch(() => null)) === true;
+  G.temCentral = temCentral;
   await a1MontarShell(document.getElementById('sb-casco'), {
     ativo: 'crm',
     sub: [
@@ -209,8 +213,10 @@ async function init() {
   a1StartHeartbeat('crm');
   // Entrando pela Listagem ou pelo Dashboard, o quadro nem chega a ser montado.
   if (_v !== 'funil') document.getElementById('tab-funil').style.display = 'none';
+  const _prazos = temCentral ? lerPrazos() : null;
   await loadData(_dados);
   if (_v !== 'funil') switchTab(_v);
+  if (_prazos) aplicarPrazos(await _prazos, false);
   // A paleta (Ctrl+K) leva ao lead por ?abrir=<id>.
   const _abrir = new URLSearchParams(location.search).get('abrir');
   if (_abrir) openLead(_abrir);
@@ -267,6 +273,57 @@ async function buscarLeadsNovos() {
   );
 }
 
+// ─── Prazo do primeiro atendimento (só com a Central) ────────────────────────
+//
+// O cartão mostra quanto falta para o corretor falar com o lead. Quando o prazo
+// vence, o banco passa o lead para outro: quem recebeu precisa vê-lo aparecer
+// (a busca ao vivo só pega lead recém-criado, e este é antigo) e quem perdeu
+// precisa vê-lo sair.
+async function aplicarPrazos(lidos, avisar = true) {
+  if (!lidos) return;
+  const antes = Object.values(G.prazos);
+  const agora = Object.fromEntries(lidos.map(d => [d.case_id, d]));
+  const marca = l =>
+    l
+      .map(d => d.case_id + d.prazo_em + d.estado)
+      .sort()
+      .join();
+  const mudou = marca(antes) !== marca(lidos);
+  G.prazos = agora;
+  if (!mudou) return;
+  DASH.lido = {};
+  if (G.user.role === 'partner') {
+    const naTela = new Set(G.leads.map(l => l.id));
+    const faltam = lidos.filter(d => !naTela.has(d.case_id)).map(d => d.case_id);
+    const sairam = antes.filter(d => !agora[d.case_id] && naTela.has(d.case_id)).map(d => d.case_id);
+    const conferir = [...faltam, ...sairam];
+    if (conferir.length) {
+      // Lido com um fetch só, e não por buscarPorIds: ela devolve menos linhas
+      // quando falha, e aqui "não veio" quer dizer "não é mais seu".
+      const vieram = await fetch(
+        `${A1.rest('a1_cases')}?id=in.(${conferir.slice(0, 100).join(',')})&select=${COLUNAS_LEAD}`,
+        { headers: A1.headers() }
+      )
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null);
+      if (Array.isArray(vieram)) {
+        const meus = new Set(vieram.map(l => l.id));
+        const perdidos = sairam.slice(0, 100).filter(id => !meus.has(id));
+        const novos = vieram.filter(l => faltam.includes(l.id));
+        G.leads = [...novos, ...G.leads.filter(l => !perdidos.includes(l.id))];
+        if (avisar && novos.length)
+          toast(
+            novos.length === 1
+              ? `Novo lead para você: ${novos[0].client_name || 'Sem nome'}`
+              : `${novos.length} leads novos para você`,
+            'success'
+          );
+      }
+    }
+  }
+  redesenharAoVivo();
+}
+
 function redesenharAoVivo() {
   if (dragId) {
     redesenhoPendente = true;
@@ -280,6 +337,12 @@ function redesenharAoVivo() {
 
 function ligarAoVivo() {
   setInterval(buscarLeadsNovos, AO_VIVO_MS);
+  if (G.temCentral)
+    setInterval(async () => {
+      if (document.hidden) return;
+      await aplicarPrazos(await lerPrazos());
+      envelhecerChips(Object.values(G.prazos));
+    }, AO_VIVO_MS);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) buscarLeadsNovos();
   });
@@ -620,6 +683,7 @@ function leadCard(l) {
     ${l.client_phone ? `<div class="lead-line">📞 ${esc(l.client_phone)}</div>` : ''}
     ${l.development ? `<div class="lead-line">🏠 ${esc(l.development)}</div>` : ''}
     <div class="lead-chips">
+      ${chipPrazo(G.prazos[l.id])}
       ${l.partner_name ? `<span class="chip src">${esc(l.partner_name)}</span>` : ''}
       ${l.broker_name ? `<span class="chip">${esc(l.broker_name)}</span>` : ''}
       ${l.contract_value ? `<span class="chip val">${fmtBRL(l.contract_value)}</span>` : ''}
@@ -905,7 +969,13 @@ function waTo(phone, id) {
         description: '[WhatsApp] conversa iniciada',
         actor_name: G.user.name
       })
-    }).catch(() => {});
+    })
+      .then(() => contatoFeito(id))
+      .catch(() => {});
+}
+// O contato parou o relógio no banco: tira o prazo do cartão sem esperar a volta.
+async function contatoFeito(id) {
+  if (G.prazos[id]) aplicarPrazos(await lerPrazos());
 }
 function waLead() {
   const l = G.editingData || {};
@@ -1382,6 +1452,7 @@ async function addInteraction() {
   document.getElementById('i-desc').value = '';
   loadInteractions();
   toast('Interação registrada', 'success');
+  contatoFeito(G.editingId);
 }
 
 async function patchLead(patch, eventDesc) {
@@ -1838,7 +1909,8 @@ function exportarLeads() {
 // ontem com lead de um ano atrás numa taxa de conversão dá um número que sobe
 // sozinho conforme o cliente envelhece.
 
-const DASH = { dias: 30 };
+// prazo: resumo por período; lido: quais já foram pedidos desde a última mudança.
+const DASH = { dias: 30, prazo: {}, lido: {} };
 function dashPeriodo(d) {
   DASH.dias = Number(d) || 0;
   renderDash();
@@ -1855,8 +1927,56 @@ function horasDesde(iso) {
   return isNaN(t) ? null : (Date.now() - t) / 36e5;
 }
 
+// Quanto cada corretor demora para falar com o lead que recebeu. Os números vêm
+// prontos do banco (só para o gestor) e valem para as entregas do período.
+async function lerResumoPrazo() {
+  const dias = DASH.dias;
+  if (!G.temCentral || G.user.role === 'partner' || DASH.lido[dias]) return;
+  DASH.lido[dias] = true;
+  const r = await fetch(A1.rpc('a1_lead_prazo_resumo'), {
+    method: 'POST',
+    headers: A1.headers(),
+    body: JSON.stringify({ p_dias: dias })
+  })
+    .then(x => (x.ok ? x.json() : null))
+    .catch(() => null);
+  if (!r || !r.geral) return;
+  DASH.prazo[dias] = r;
+  if (DASH.dias === dias && estaVisivel('tab-dash')) renderDash();
+}
+function secaoPrazo() {
+  const r = DASH.prazo[DASH.dias];
+  if (!r) return '';
+  const g = r.geral;
+  const fechados = d => d.recebidos - d.esperando;
+  const parte = d => (fechados(d) ? `${Math.round((d.no_prazo / fechados(d)) * 100)}%` : '—');
+  const tempo = d => (d.mediana_min == null ? '—' : duracao(d.mediana_min));
+  const vazio = r.ligado
+    ? 'Nenhum lead entregue a corretor no período.'
+    : 'Defina o prazo em Configurações › Leads › Roleta de distribuição para medir quanto cada corretor demora.';
+  return `<section class="sb-card dash-prazo" style="margin-top:.8rem">
+      <div class="sb-card-cab"><div><div class="sb-card-tit">Primeiro contato dos corretores</div>
+        <div class="sb-card-sub">${
+          g.recebidos ? `${parte(g)} no prazo. Metade dos contatos sai em até ${esc(tempo(g))}.` : esc(vazio)
+        }</div></div></div>
+      ${
+        g.recebidos
+          ? `<div class="sb-card-corpo" style="overflow-x:auto"><table class="dash-prazo-tab">
+        <thead><tr><th>Corretor</th><th>Recebeu</th><th>No prazo</th><th>Atrasou</th><th title="O prazo venceu e o lead foi para outro corretor">Perdeu</th><th title="O prazo venceu e ninguém falou com o lead">Sem contato</th><th>Esperando</th><th title="Metade dos contatos sai em até este tempo">Demora</th></tr></thead>
+        <tbody>${r.corretores
+          .map(
+            d =>
+              `<tr><td>${esc(d.nome || 'Corretor removido')}</td><td>${esc(d.recebidos)}</td><td>${esc(d.no_prazo)} (${parte(d)})</td><td>${esc(d.atrasados)}</td><td>${esc(d.repassados)}</td><td>${esc(d.parados)}</td><td>${esc(d.esperando)}</td><td>${esc(tempo(d))}</td></tr>`
+          )
+          .join('')}</tbody></table></div>`
+          : ''
+      }
+    </section>`;
+}
+
 function renderDash() {
   const el = document.getElementById('tab-dash');
+  lerResumoPrazo();
   const sm = stageMap();
   const todos = G.leads.filter(l => !(l.payload && l.payload.archived));
   const corte = DASH.dias ? Date.now() - DASH.dias * 864e5 : 0;
@@ -2139,6 +2259,8 @@ function renderDash() {
       </section>
     </div>
 
+    ${secaoPrazo()}
+
     <div class="sb-card" style="margin-top:.8rem">
       <div class="sb-card-cab"><div><div class="sb-card-tit">Depende de cadastro que ainda não existe</div></div></div>
       <div class="sb-card-corpo">
@@ -2148,10 +2270,14 @@ function renderDash() {
               'Custo por lead e retorno por canal',
               'a1_config guarda o custo na origem, mas não há gasto lançado por período'
             ],
-            [
-              'Tempo até o primeiro contato',
-              'o lead não registra quando alguém falou com ele pela primeira vez'
-            ],
+            ...(DASH.prazo[DASH.dias]
+              ? []
+              : [
+                  [
+                    'Tempo até o primeiro contato',
+                    'o lead não registra quando alguém falou com ele pela primeira vez'
+                  ]
+                ]),
             ['Motivo de perda agrupado', 'há catálogo de motivos, mas o lead perdido não grava qual foi']
           ]
             .map(

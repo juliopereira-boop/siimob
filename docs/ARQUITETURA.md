@@ -246,6 +246,29 @@ desligado e o superadmin liga por cliente (depende de `crm`). A ELIA, agente de 
 
 Provas: `testes/sql/prova-central-atendimento.sql`, `testes/t-atendimento.js`.
 
+### Prazo do primeiro atendimento
+
+SQL: `database/migrations/2026-12-23_prazo_primeiro_atendimento.sql`. Nasce desligado; o gestor liga em
+Configurações › Leads › Roleta de distribuição (`src/modules/leads/prazo-config.js`).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Regra | `a1_lead_prazo` | Minutos, passar ou só avisar, limite de repasses, horário de atendimento e fuso. Sem linha, nada acontece. |
+| Entregas | `a1_lead_distribuicoes` | Uma linha por entrega de lead a corretor. Uma em aberto por conversa (índice único). As do mesmo lead dividem a `rodada`. |
+| Abre o prazo | gatilho em `a1_atendimentos` | Cobre os três caminhos que entregam lead (finalizar, vínculo manual, ELIA). Se falhar, a distribuição segue. |
+| Para o relógio | gatilhos em `a1_atendimento_mensagens`, `a1_events` e `a1_cases`; `a1_atend_registrar_contato` | Feito pelo corretor vira `atendido`; por outra pessoa vira `encerrado` e sai da conta dele. |
+| Vence | `a1_prazo_rodar` (cron `a1-lead-prazo`, a cada minuto) | Passa para o próximo da roleta que ainda não teve o lead. Sem ninguém, fica `parado`. |
+| Números | `a1_lead_prazo_resumo` | Tabela por corretor no dashboard de Leads (só gestor). |
+
+- **Lead escolhido a dedo não troca de dono**, só mostra que venceu. O gatilho sabe que veio da roleta porque
+  quem distribui grava `a1_lead_roleta.atualizado_em = now()` na mesma transação. Função nova que distribua
+  pela roleta precisa gravar os dois.
+- **Ordem das travas**: conversa, lead, entrega. Fora dela, o corretor respondendo no minuto em que o prazo
+  vence dá deadlock com o repasse (`testes/sql/prova-prazo-concorrencia.sh`).
+- **Vencido há mais de um dia não é repassado**: é sinal de rotina parada, e trocar o dono de tudo de uma vez
+  seria pior.
+- Abrir o WhatsApp conta como contato. O sistema não sabe se a pessoa escreveu.
+
 ### Conectores da Central: OpenAI e WhatsApp (Evolution)
 
 Mesmo pacote (`ATENDIMENTO`). Passo a passo do servidor, segredos e limites: `docs/WHATSAPP-EVOLUTION.md`.

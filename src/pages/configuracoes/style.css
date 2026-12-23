@@ -1831,6 +1831,85 @@ body.acesso-pendente {
   color: var(--t2);
 }
 
+.prazo-card {
+  margin-top: 1rem;
+}
+.prazo-card label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.prazo-card .prazo-liga {
+  font-weight: 700;
+}
+.prazo-campos {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+}
+.prazo-campos .fg {
+  max-width: 220px;
+}
+.prazo-campos .fg label {
+  margin-bottom: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--t2);
+}
+.prazo-campos select {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.84rem;
+}
+.prazo-campos fieldset {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.prazo-campos legend {
+  font-size: 0.78rem;
+  color: var(--t2);
+  margin-bottom: 0.35rem;
+}
+.prazo-horario {
+  display: grid;
+  gap: 0.6rem;
+}
+.prazo-dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+.prazo-horas {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.prazo-horas input {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.84rem;
+}
+.prazo-frase {
+  margin: 0.9rem 0 0.5rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--t1);
+}
+.prazo-alerta {
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  color: #b91c1c;
+}
+
 /* ── Conectores da Central (OpenAI e WhatsApp) ─────────────────────────── */
 .mi-conectores {
   display: grid;

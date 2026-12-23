@@ -228,6 +228,7 @@ a.at-modo:hover {
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.18rem;
 }
 .at-item-l1,
@@ -273,6 +274,35 @@ a.at-modo:hover {
   font-weight: 700;
   border-radius: 6px;
   padding: 0.1rem 0.4rem;
+}
+.at-item-l3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.at-prazo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: #fffaf0;
+  color: var(--t1);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.at-prazo[hidden] {
+  display: none;
+}
+.at-contato-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.at-contato-botoes .at-btn {
+  width: auto;
+  flex: 1 1 auto;
 }
 .st-corretor {
   background: var(--mar-lavado);

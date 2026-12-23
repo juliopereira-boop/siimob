@@ -8,6 +8,7 @@
 import { A1 } from '../../shared/api/config.js';
 import { esc } from '../../shared/utils/texto.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { prazoAbrir } from './prazo-config.js';
 
 const R = {
   /** @type {(m:string, t?:string)=>void} */ toast: () => {},
@@ -65,7 +66,8 @@ export function roletaMontarConfig(f) {
       um de cada vez, na ordem abaixo. O lead entra no funil com o corretor como responsável, na etapa
       <b>Em atendimento</b>. Corretor desligado ou não aprovado é pulado automaticamente.
     </div>
-    <div id="roleta-corpo"><div class="cfg-explica">Carregando…</div></div>`
+    <div id="roleta-corpo"><div class="cfg-explica">Carregando…</div></div>
+    <div id="prazo-corpo"></div>`
   );
   const sec = $('cfg-sec-leads');
   if (sec) sec.style.display = '';
@@ -93,6 +95,7 @@ export async function roletaAbrir() {
   R.proximo = typeof proximo === 'string' ? proximo : null;
   R.sujo = false;
   desenhar();
+  await prazoAbrir(R.corretores.filter(c => ativo(c) && R.participantes.includes(c.id)).length, R.toast);
 }
 
 const ativo = (/** @type {any} */ c) => c.is_active !== false && c.approved !== false;

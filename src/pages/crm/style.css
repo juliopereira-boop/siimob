@@ -796,3 +796,26 @@ a {
     outline: 2px solid rgba(14, 140, 127, 0.5);
   }
 }
+
+/* ── Dashboard: primeiro contato dos corretores ── */
+.dash-prazo-tab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.dash-prazo-tab th,
+.dash-prazo-tab td {
+  padding: 0.5rem 0.6rem;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.dash-prazo-tab th {
+  font-size: 0.7rem;
+  color: var(--t3);
+}
+.dash-prazo-tab th:first-child,
+.dash-prazo-tab td:first-child {
+  text-align: left;
+}

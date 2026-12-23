@@ -31,6 +31,7 @@ import { a1MontarShell } from '../../shared/ui/modulo-shell.js';
 import '../../shared/ui/avisos.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import { canalDoLead, seloCanal } from '../../shared/ui/canal-origem.js';
+import { chipPrazo, envelhecerChips, lerPrazos, situacaoPrazo } from '../../modules/leads/prazo.js';
 
 const AO_VIVO_MS = 8000;
 const G = {
@@ -54,7 +55,9 @@ const G = {
   wa: /** @type {{ligado:boolean, oficial?:boolean, reserva?:boolean, pausado_ate?:string|null, pausa_motivo?:string|null}} */ ({
     ligado: false
   }),
-  modelos: /** @type {any[]} */ ([])
+  modelos: /** @type {any[]} */ ([]),
+  // Prazo do primeiro atendimento: entregas em aberto (vazio = regra desligada).
+  prazos: /** @type {import('../../modules/leads/prazo.js').Prazo[]} */ ([])
 };
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -115,7 +118,13 @@ acoes({
     G.desqualificando = !G.desqualificando;
     desenharLead();
   },
-  atConfirmarDesq: () => finalizar('desqualificado')
+  atConfirmarDesq: () => finalizar('desqualificado'),
+  atContato: el => registrarContato(el.dataset.meio || 'outro'),
+  // O corretor abriu o WhatsApp pelo ícone: é contato, como no funil de Leads.
+  // O link segue abrindo normalmente.
+  atAbrirWa: () => {
+    if (!G.gestor && prazoDa(G.aberta)) registrarContato('whatsapp');
+  }
 });
 
 // Enter manda, Shift+Enter quebra a linha (como no WhatsApp).
@@ -223,6 +232,57 @@ async function lerProximo() {
     .catch(() => null);
 }
 
+const prazoDa = (/** @type {string|null} */ id) => G.prazos.find(d => d.atendimento_id === id);
+
+/** Devolve true quando algum prazo abriu, fechou ou venceu. */
+async function atualizarPrazos() {
+  const lidos = await lerPrazos();
+  if (!lidos) return false;
+  const marca = (/** @type {any[]} */ l) =>
+    l
+      .map(d => d.atendimento_id + d.prazo_em + d.estado)
+      .sort()
+      .join();
+  const mudou = marca(lidos) !== marca(G.prazos);
+  G.prazos = lidos;
+  return mudou;
+}
+
+async function registrarContato(/** @type {string} */ meio) {
+  const id = G.aberta;
+  if (!id) return;
+  document
+    .querySelectorAll('[data-acao="atContato"]')
+    .forEach(b => /** @type {HTMLButtonElement} */ (b.disabled = true));
+  try {
+    await acaoConversa('a1_atend_registrar_contato', { p_atendimento: id, p_meio: meio });
+    aviso('Contato registrado.', 'ok');
+  } catch (e) {
+    aviso(/** @type {Error} */ (e).message, 'erro');
+  }
+  await atualizar();
+  if (G.aberta === id) {
+    G.msgs = await lerMensagens(id);
+    if (G.aberta === id) desenharMensagens(true);
+  }
+}
+
+// O corretor vê quantos leads esperam por ele; o gestor, quantos venceram.
+function desenharAvisoPrazo() {
+  const alvo = $('at-prazo');
+  const meus = G.gestor ? G.prazos.filter(d => situacaoPrazo(d).tom === 'vencido') : G.prazos;
+  alvo.hidden = !meus.length;
+  if (!meus.length) return;
+  const n = meus.length;
+  if (G.gestor)
+    alvo.textContent =
+      n === 1
+        ? '1 lead com prazo vencido, sem contato do corretor.'
+        : `${n} leads com prazo vencido, sem contato do corretor.`;
+  else
+    alvo.innerHTML = `<span>${n === 1 ? '1 lead espera' : `${n} leads esperam`} seu primeiro contato.</span> ${chipPrazo(meus[0])}`;
+}
+
 async function lerMotivos() {
   const rows = await fetch(`${A1.rest('a1_config')}?key=eq.crm_cad_motivos_perda&select=value`, {
     headers: A1.headers()
@@ -309,6 +369,7 @@ function desenharLista() {
     botao.classList.toggle('ativo', G.modo === modo);
     botao.setAttribute('aria-pressed', String(G.modo === modo));
   }
+  desenharAvisoPrazo();
   const conversas = G.conversas.filter(c => Boolean(c.elia_ativa) === (G.modo === 'elia'));
   const abas = ABAS.filter(a => G.gestor || !a.gestor);
   if (!abas.some(a => a.k === G.aba)) G.aba = abas[0].k;
@@ -342,7 +403,7 @@ function desenharLista() {
             <span class="at-item-txt">
               <span class="at-item-l1"><b>${esc(l.client_name || 'Lead')}</b><time>${esc(quandoCurto(c.ultima_em))}</time></span>
               <span class="at-item-l2"><span class="at-item-prev">${esc(c.ultima_previa || '')}</span>${c.pendente ? '<span class="at-novo">Novo</span>' : ''}</span>
-              ${status}
+              ${status || prazoDa(c.id) ? `<span class="at-item-l3">${status}${chipPrazo(prazoDa(c.id))}</span>` : ''}
             </span>
           </button>`;
         })
@@ -393,7 +454,7 @@ function desenharCabecalho() {
     <div class="at-chat-acoes">
       <button type="button" class="at-btn-ic at-so-estreito" data-acao="atPainel" title="Dados do lead e qualificação" aria-label="Dados do lead e qualificação">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
-      ${tel ? `<a class="at-btn-ic" href="https://wa.me/${esc(tel.length <= 11 ? '55' + tel : tel)}" target="_blank" rel="noopener noreferrer" title="Abrir no WhatsApp">${ICONE_CANAL.whatsapp.replace(/width="11" height="11"/, 'width="18" height="18"')}</a>` : ''}
+      ${tel ? `<a class="at-btn-ic" href="https://wa.me/${esc(tel.length <= 11 ? '55' + tel : tel)}" target="_blank" rel="noopener noreferrer" data-acao="atAbrirWa" title="Abrir no WhatsApp">${ICONE_CANAL.whatsapp.replace(/width="11" height="11"/, 'width="18" height="18"')}</a>` : ''}
       <a class="at-btn-ic" href="/${esc(A1.slug || '')}/crm" title="Abrir o funil de Leads">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg></a>
     </div>`;
@@ -700,12 +761,30 @@ function desenharLead() {
             ${c.finalizado_por ? `<small class="at-quem">por ${esc(c.finalizado_por)} · ${esc(quandoCurto(c.finalizado_em))}</small>` : ''}
           </section>`
         : '';
+  const prazo = prazoDa(c.id);
+  const blocoPrazo = prazo
+    ? `<section class="at-bloco at-contato">
+        <h3>Primeiro contato</h3>
+        <p>${chipPrazo(prazo)}</p>
+        <p class="at-qual-ajuda">${
+          G.gestor
+            ? `${esc(prazo.corretor_nome || 'O corretor')} ainda não falou com este lead. Se alguém já falou, registre:`
+            : 'Mensagem enviada por aqui já conta. Se foi de outro jeito, registre:'
+        }</p>
+        <div class="at-contato-botoes">
+          <button type="button" class="at-btn at-btn-linha" data-acao="atContato" data-meio="ligacao">Por ligação</button>
+          <button type="button" class="at-btn at-btn-linha" data-acao="atContato" data-meio="whatsapp">Pelo WhatsApp</button>
+          <button type="button" class="at-btn at-btn-linha" data-acao="atContato" data-meio="pessoalmente">Pessoalmente</button>
+        </div>
+      </section>`
+    : '';
   alvo.innerHTML = `
     <section class="at-bloco at-perfil">
       ${avatar(c, l, 64)}
       <h2>${esc(l.client_name || 'Lead')}</h2>
       <p>${esc(l.partner_name || canalDe(c, l).rot)}</p>
     </section>
+    ${blocoPrazo}
     ${acoes}
     ${qualificacao}
     <section class="at-bloco">
@@ -1066,7 +1145,8 @@ const ERROS = /** @type {Record<string,string>} */ ({
   motivo_obrigatorio: 'Conte por que o lead foi desqualificado.',
   conversa_encerrada: 'Esta conversa está encerrada.',
   mensagem_invalida: 'A mensagem está vazia ou passou de 4.000 caracteres.',
-  conversa_nao_encontrada: 'Conversa não encontrada.'
+  conversa_nao_encontrada: 'Conversa não encontrada.',
+  sem_prazo_aberto: 'O contato com este lead já estava registrado.'
 });
 async function motivo(/** @type {Response} */ r) {
   const t = await r.text().catch(() => '');
@@ -1088,10 +1168,11 @@ async function atualizar(tudo = true) {
   const anterior = conversaAberta();
   const eliaAnterior = anterior && Boolean(anterior.elia_ativa);
   const antes = new Set(G.conversas.filter(c => c.status === 'aberta').map(c => c.id));
-  if (tudo) await Promise.all([lerConversas(), lerProximo()]);
+  const comigo = new Set(G.conversas.filter(c => c.status === 'distribuida').map(c => c.id));
+  if (tudo) await Promise.all([lerConversas(), lerProximo(), atualizarPrazos()]);
   // Nada mudou: não há o que redesenhar, e a roleta também não andou.
   else if (!(await lerConversas(false))) return false;
-  else await lerProximo();
+  else await Promise.all([lerProximo(), atualizarPrazos()]);
   const atual = conversaAberta();
   if (atual && anterior && Boolean(atual.elia_ativa) !== eliaAnterior) {
     G.modo = atual.elia_ativa ? 'elia' : 'humano';
@@ -1105,6 +1186,33 @@ async function atualizar(tudo = true) {
         ? `Novo lead na fila: ${l.client_name || 'Lead'}`
         : `${novos.length} leads novos na fila`,
       'ok'
+    );
+  }
+  // Lead que a roleta acabou de entregar (ou que outro corretor deixou vencer).
+  const chegaram = G.gestor ? [] : G.conversas.filter(c => c.status === 'distribuida' && !comigo.has(c.id));
+  if (chegaram.length) {
+    const l = G.leads[chegaram[0].case_id] || {};
+    aviso(
+      chegaram.length === 1
+        ? `Novo lead para você: ${l.client_name || 'Lead'}`
+        : `${chegaram.length} leads novos para você`,
+      'ok'
+    );
+  }
+  // Prazo venceu e o lead foi para outro: a conversa some daqui com aviso, e não
+  // deixa o corretor escrevendo para um lead que não é mais dele.
+  if (anterior && !atual) {
+    G.aberta = null;
+    G.qualDirty = false;
+    $('at-conversa').hidden = true;
+    $('at-lead').hidden = true;
+    $('at-vazio').hidden = false;
+    document.body.classList.remove('at-com-conversa', 'at-painel-aberto');
+    aviso(
+      G.gestor
+        ? 'Esta conversa não está mais disponível.'
+        : 'Esta conversa saiu da sua lista: o lead foi para outro corretor.',
+      'erro'
     );
   }
   if (G.aberta) {
@@ -1125,6 +1233,12 @@ async function tique(tudo = false) {
     Date.now() - ultimaLeituraInteira >= RELER_TUDO_MS ||
     (tiques % 5 === 0 && (await listaEnvelheceu()));
   const mudou = await atualizar(inteira).catch(() => false);
+  // O prazo vence sem mexer na data da conversa: confere a cada ~40 s.
+  if (!mudou && tiques % 5 === 0 && (await atualizarPrazos())) {
+    desenharLista();
+    const editando = document.activeElement?.closest('.at-qual-campos');
+    if (G.aberta && !G.desqualificando && !G.qualDirty && !editando) desenharLead();
+  }
   // "há 3 min" envelhece sozinho: a lista é redesenhada de tempos em tempos.
   if (!mudou && tiques % 8 === 0) desenharLista();
   // o estado do WhatsApp (ligado, pausa) muda pouco: confere a cada ~40 s
@@ -1170,7 +1284,13 @@ async function init() {
     ]
   });
   a1StartHeartbeat('atendimento');
-  await Promise.all([lerConversas(), lerProximo(), G.gestor ? lerMotivos() : null, lerWhatsapp()]);
+  await Promise.all([
+    lerConversas(),
+    lerProximo(),
+    G.gestor ? lerMotivos() : null,
+    lerWhatsapp(),
+    atualizarPrazos()
+  ]);
   desenharLista();
   const pedido = new URLSearchParams(location.search).get('conversa');
   if (pedido && G.conversas.some(c => c.id === pedido)) {
@@ -1178,6 +1298,11 @@ async function init() {
     abrirConversa(pedido);
   }
   setInterval(() => tique(), AO_VIVO_MS);
+  setInterval(() => {
+    if (document.hidden || !G.prazos.length) return;
+    envelhecerChips(G.prazos);
+    desenharAvisoPrazo();
+  }, 15000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) tique(true);
   });

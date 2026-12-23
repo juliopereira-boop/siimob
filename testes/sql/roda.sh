@@ -217,6 +217,15 @@ done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-filas-e-limites.sql
 
+# Prazo do primeiro atendimento: com a Central e a ELIA carregadas. Duas vezes.
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-23_prazo_primeiro_atendimento.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-prazo-atendimento.sql
+bash testes/sql/prova-prazo-concorrencia.sh "$PORTA" "$BANCO"
+
 # Senha do parceiro fora da API (roda DEPOIS da tela nova, por isso é outro arquivo).
 for i in 1 2; do
   psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \

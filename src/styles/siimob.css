@@ -1905,3 +1905,30 @@ textarea.sb-ag-campo {
   border-radius: 99px;
   display: block;
 }
+
+/* ── Prazo do primeiro atendimento (Central e funil de Leads) ── */
+.sb-prazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.42rem;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  background: #e6f4f1;
+  color: #0b5049;
+}
+.sb-prazo svg {
+  flex: none;
+}
+.sb-prazo b {
+  font-weight: 700;
+}
+.sb-prazo-perto {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.sb-prazo-vencido {
+  background: #fee2e2;
+  color: #b91c1c;
+}
