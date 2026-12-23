@@ -28,13 +28,21 @@ jobs:
         run: npm run format:check
       - name: Tipos (arquivos com // @ts-check)
         run: npm run tipos
+      - name: Testes das Edge Functions
+        run: node --test testes/conectores/*.mjs testes/conectores/*.js testes/meta/*.mjs
       - name: Build
         run: npm run build
 
   suite:
-    name: Suíte de navegador
+    name: Suíte de navegador (${{ matrix.parte }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Em três máquinas ao mesmo tempo: com 89 suítes, uma só passava do limite.
+    # Uma parte que falha não cancela as outras: o relatório sai inteiro.
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ['1/3', '2/3', '3/3']
 
     steps:
       - uses: actions/checkout@v4
@@ -50,13 +58,15 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Rodar a suíte
+        env:
+          PARTE: ${{ matrix.parte }}
         run: npm test
 
       - name: Guardar as capturas de tela quando falhar
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: capturas
+          name: capturas-${{ strategy.job-index }}
           path: |
             testes/*.png
           if-no-files-found: ignore

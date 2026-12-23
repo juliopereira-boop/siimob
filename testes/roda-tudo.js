@@ -4,6 +4,7 @@
 //
 //   npm test                 roda tudo
 //   npm test -- t-gerente    roda só os que casarem com o filtro
+//   PARTE=1/3 npm test       roda um terço (a CI roda as três partes juntas)
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -130,12 +131,20 @@ function rodar(arquivo) {
   });
 }
 
+// Uma parte mal escrita não pode virar "rodei zero suítes e passei".
+const [parte, partes] = (process.env.PARTE || '1/1').split('/').map(Number);
+if (!(partes >= 1 && parte >= 1 && parte <= partes)) {
+  console.error('PARTE inválida: use 1/3, 2/3, 3/3.');
+  process.exit(1);
+}
+
 (async () => {
   const suites = fs
     .readdirSync(__dirname)
     .filter(f => /^t-.*\.js$/.test(f))
     .filter(f => !filtro || f.includes(filtro))
-    .sort();
+    .sort()
+    .filter((_, i) => i % partes === parte - 1);
 
   if (!suites.length) {
     console.error('nenhuma suíte casou com "' + filtro + '"');
