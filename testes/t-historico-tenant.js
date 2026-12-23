@@ -108,12 +108,30 @@ function ouvir(p) {
     const { b, p } = await abrir('repasse.html');
     const r = ouvir(p);
     const pedidos = [];
+    // Espera a rede assentar, e não um tempo fixo: uma batida são dois pedidos em
+    // sequência, e em máquina lenta o segundo chegava depois da contagem.
+    let emVoo = 0,
+      ultimo = Date.now();
+    const anda = n => () => {
+      emVoo += n;
+      ultimo = Date.now();
+    };
+    p.on('request', anda(1));
+    p.on('requestfinished', anda(-1));
+    p.on('requestfailed', anda(-1));
+    const assentar = async () => {
+      const limite = Date.now() + 8000;
+      ultimo = Date.now();
+      while ((emVoo > 0 || Date.now() - ultimo < 250) && Date.now() < limite)
+        await new Promise(ok => setTimeout(ok, 25));
+    };
     p.on('request', x => pedidos.push(x.url()));
     // O relógio de verdade espera 50 s por ciclo; o do teste anda sozinho.
     await p.clock.install();
     await p.reload({ waitUntil: 'load' });
+    await assentar();
     await p.clock.runFor(3000);
-    await p.waitForTimeout(500);
+    await assentar();
     checa(
       'a primeira batida grava a presença',
       r.ok.some(x => x.t === 'a1_presence')
@@ -122,7 +140,7 @@ function ouvir(p) {
     const conta = nome => pedidos.filter(u => u.includes(nome)).length;
     for (let i = 0; i < 5; i++) {
       await p.clock.runFor(50_000);
-      await p.waitForTimeout(150);
+      await assentar();
     }
     checa('depois de quatro minutos ainda bate (antes parava em dois e meio)', conta('a1_presence') >= 5);
 
@@ -133,7 +151,7 @@ function ouvir(p) {
       to = conta('a1_touch_session'),
       ma = conta('a1_manutencao_estado');
     await p.clock.runFor(100_000);
-    await p.waitForTimeout(300);
+    await assentar();
     checa('aba escondida continua segurando a sessão', conta('a1_touch_session') > to);
     checa(
       'e não gasta presença nem manutenção',
