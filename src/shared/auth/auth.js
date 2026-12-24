@@ -24,24 +24,44 @@ const RECUSAS_LOGIN = {
   tenant_cancelled: 'Conta cancelada.',
   invalid_credentials: 'CPF ou senha incorretos.',
   // Dez erros em 15 minutos: o banco para de conferir a senha, certa ou errada.
-  muitas_tentativas: 'Muitas tentativas. Aguarde 15 minutos ou peça ao gestor para redefinir a senha.'
+  muitas_tentativas: 'Muitas tentativas. Aguarde 15 minutos ou peça ao gestor para redefinir a senha.',
+  '2fa': 'Digite o código do aplicativo autenticador.',
+  '2fa_cadastrar': 'Sua empresa exige a verificação em duas etapas.',
+  '2fa_codigo': 'Código incorreto ou já usado. Aguarde o aplicativo mostrar o próximo.',
+  '2fa_bloqueado': 'Muitos códigos errados. Aguarde 15 minutos e tente de novo.'
 };
 
+// A recusa leva o motivo junto: é por ele que a tela pede o código das duas
+// etapas (src/shared/auth/acesso-conta.js).
+const recusaDeLogin = data =>
+  Object.assign(new Error(RECUSAS_LOGIN[data.error] || data.error), {
+    codigo: data.error,
+    passe: data.passe
+  });
+
+// Com código, a mesma conferência de senha passa por a1_login_2fa.
+const chamadaDeLogin = (slug, cpf, password, codigo, parceiro) => ({
+  url: A1.rpc(codigo ? 'a1_login_2fa' : parceiro ? 'a1_partner_login' : 'a1_login'),
+  corpo: JSON.stringify({
+    p_tenant_slug: slug,
+    p_cpf: cpf.replace(/\D/g, ''),
+    p_password: password,
+    ...(codigo ? { p_codigo: codigo, p_parceiro: parceiro } : {})
+  })
+});
+
 // Login: returns session object or throws
-export async function a1Login(slug, cpf, password) {
+export async function a1Login(slug, cpf, password, codigo) {
   a1ClearModuleCache();
-  const res = await fetch(A1.rpc('a1_login'), {
+  const chamada = chamadaDeLogin(slug, cpf, password, codigo, false);
+  const res = await fetch(chamada.url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey: A1_KEY,
       Authorization: `Bearer ${A1_KEY}`
     },
-    body: JSON.stringify({
-      p_tenant_slug: slug,
-      p_cpf: cpf.replace(/\D/g, ''),
-      p_password: password
-    })
+    body: chamada.corpo
   });
 
   const data = await res.json();
@@ -57,7 +77,7 @@ export async function a1Login(slug, cpf, password) {
       const cob = await a1CobrancaBloqueio(slug, cpf, password);
       if (cob) throw erroDeCobranca(cob);
     }
-    throw new Error(RECUSAS_LOGIN[data.error] || data.error);
+    throw recusaDeLogin(data);
   }
 
   localStorage.setItem('a1_token', data.token);
@@ -88,20 +108,17 @@ export async function a1Login(slug, cpf, password) {
 }
 
 // Partner login (external brokers/dispatchers)
-export async function a1PartnerLogin(slug, cpf, password) {
+export async function a1PartnerLogin(slug, cpf, password, codigo) {
   a1ClearModuleCache();
-  const res = await fetch(A1.rpc('a1_partner_login'), {
+  const chamada = chamadaDeLogin(slug, cpf, password, codigo, true);
+  const res = await fetch(chamada.url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       apikey: A1_KEY,
       Authorization: `Bearer ${A1_KEY}`
     },
-    body: JSON.stringify({
-      p_tenant_slug: slug,
-      p_cpf: cpf.replace(/\D/g, ''),
-      p_password: password
-    })
+    body: chamada.corpo
   });
 
   const data = await res.json();
@@ -116,7 +133,7 @@ export async function a1PartnerLogin(slug, cpf, password) {
       const cob = await a1CobrancaBloqueio(slug, cpf, password);
       if (cob) throw erroDeCobranca(cob);
     }
-    throw new Error(RECUSAS_LOGIN[data.error] || data.error);
+    throw recusaDeLogin(data);
   }
 
   localStorage.setItem('a1_token', data.token);

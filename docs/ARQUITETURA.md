@@ -495,3 +495,31 @@ Limite: 8 tentativas por hora por IP (`a1_vendas_tentativas`). Pedidos não pago
 ficam como `aguardando_pagamento`; a cobrança avulsa expira no Asaas.
 Testes: `testes/sql/prova-planos-site.sql`, `testes/conectores/planos-checkout.test.mjs`,
 `testes/t-planos-site.js`.
+
+## Senha recuperável e verificação em duas etapas
+
+Banco: `database/migrations/2026-12-24_senha_e_2fa.sql`. Telas:
+`src/shared/auth/acesso-conta.js` (janelas dos dois logins e de "Segurança da conta"),
+`src/pages/redefinir-senha`, `src/modules/acesso/equipe-config.js` (Configurações ›
+Segurança de acesso). E-mail: função `acesso-conta` → Apps Script da conta do SIIMOB
+(`docs/apps-script`).
+
+- **A identidade é empresa + CPF**, não a linha do cadastro. O mesmo CPF pode entrar
+  pelo login de gestor e pelo de parceiro; por linha, o 2FA de um não valeria no outro.
+  Trocar o CPF no cadastro leva a proteção junto (gatilho `trg_a1_acesso_cpf`).
+- **O login confere as duas etapas dentro de `a1_login` e `a1_partner_login`**
+  (`a1_2fa_porta`), depois da senha certa. Quem alterar essas funções mantém a linha:
+  sem ela, o 2FA deixa de existir sem nenhum erro na tela.
+- **O link de senha só vai para e-mail confirmado pela própria pessoa.** O do cadastro
+  é digitado pelo gestor e serve só de sugestão.
+- **"Esqueci" responde igual para todo CPF, na hora.** O envio segue por trás. Não
+  devolva o motivo para a tela.
+- **Quem exige é a empresa** (`a1_acesso_regra`, nasce "ninguem"). Quem ainda não tem
+  recebe um passe de 20 minutos que só serve para cadastrar; não é sessão.
+- **Perdeu o celular:** código de reserva; o gestor remove; o dono único, só pelo
+  superadmin (Clientes › Usuários › Tirar 2FA). Tudo fica em `a1_acesso_log`.
+- **Cota:** o banco para em 80 pedidos de e-mail por dia no sistema todo. A conta
+  Gmail comum envia 100. `a1_email_envios` mostra falhas e quanto resta.
+
+Testes: `testes/sql/prova-senha-2fa.sql`, `testes/conectores/acesso-conta.test.mjs`,
+`testes/t-senha-2fa.js`.

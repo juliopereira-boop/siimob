@@ -177,6 +177,12 @@ async function abrir() {
       }
       return j([{ token: 'tok-' + criadas.length, ...corpo }]);
     }
+    // Só o gestor usa duas etapas. O segredo não pode ser pedido.
+    if (u.includes('/a1_acesso?')) return j(/select=cpf$/.test(u) ? [{ cpf: USERS[0].cpf }] : { erro: u });
+    if (u.includes('/rpc/a1_sa_2fa_remover')) {
+      criadas.push(JSON.parse(r.request().postData() || '{}'));
+      return j(true);
+    }
     if (u.includes('a1_tenants')) return j(TENANTS);
     if (u.includes('a1_partners')) {
       const id = (u.match(/[?&]id=eq\.([a-z0-9-]+)/) || [])[1];
@@ -325,6 +331,17 @@ async function abrir() {
 
   const botoes = await p.locator('#um-tbody button:has-text("Acessar")').count();
   c('botão Acessar em cada pessoa', botoes === 3, 'botões=' + botoes);
+
+  const tirar = p.locator('#um-tbody button:has-text("Tirar 2FA")');
+  c('só quem usa duas etapas tem o botão de tirar', (await tirar.count()) === 1);
+  p.once('dialog', d => d.accept());
+  await tirar.click();
+  await p.waitForTimeout(400);
+  c(
+    'tira da pessoa certa, no cliente certo',
+    JSON.stringify(criadas[criadas.length - 1]) === JSON.stringify({ p_tenant: 't1', p_cpf: USERS[0].cpf }),
+    JSON.stringify(criadas[criadas.length - 1])
+  );
 
   // Entrar como parceiro que JÁ tem usuário-sombra (já entrou alguma vez).
   //

@@ -516,3 +516,18 @@ a {
 .trocar-empresa:hover {
   color: #47615c;
 }
+
+.esqueci {
+  display: block;
+  margin: 1rem auto 0;
+  padding: 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--t2);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

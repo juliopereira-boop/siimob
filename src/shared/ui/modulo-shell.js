@@ -47,6 +47,10 @@ acoes({
   },
   a1BuscaSubmeter: (el, ev) => a1BuscaSubmeter(ev),
   a1MenuPessoa: (el, ev) => a1MenuPessoa(ev, el),
+  a1Seguranca: async () => {
+    a1PopFechar();
+    (await import('../auth/acesso-conta.js')).segurancaDaConta();
+  },
   a1MeuCadastro: () => {
     a1PopFechar();
     window.openProfile();
@@ -80,6 +84,7 @@ export const A1_ICONES = {
   registro: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
   financeiro: '<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
   locacao: '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M17 6l2.5 2.5M14.5 8.5 16 10"/>',
+  escudo: '<path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6Z"/><path d="m9 12 2 2 4-4"/>',
   config:
     '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.35.44.62.79.75H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
   lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -728,7 +733,22 @@ export async function a1MontarShell(alvo, opcoes) {
   // ja esta montado e utilizavel. Cabecalho que espera por um numero opcional
   // faz todo mundo esperar por ele.
   a1AvisosPrimeiraContagem();
+  a1LembrarDoEmail(emSuporte);
   return tem;
+}
+
+// Quem não tem e-mail de recuperação é lembrado no máximo três vezes, a cada
+// quinze dias (src/shared/auth/acesso-conta.js). A conta é feita aqui para não
+// baixar aquele arquivo em toda tela.
+function a1LembrarDoEmail(emSuporte) {
+  if (emSuporte || !A1.token) return;
+  const [n, em] = (localStorage.getItem(`a1_lembrete_email:${(A1.user || {}).id || ''}`) || '0|0')
+    .split('|')
+    .map(Number);
+  if (n >= 3 || Date.now() - em < 15 * 864e5) return;
+  setTimeout(() => {
+    import('../auth/acesso-conta.js').then(m => m.lembrarDoEmail()).catch(() => {});
+  }, 4000);
 }
 
 // O CSS do cabeçalho (src/styles/siimob.css) não é mais injetado aqui: ele entra
@@ -1368,6 +1388,8 @@ export function a1MenuPessoa(ev, bt) {
         : `<a class="sb-menu-item" href="/${a1Esc(slug)}/repasse?perfil=1">
            ${a1Svg('pessoa', 15)} Meu cadastro</a>`
     }
+    <button class="sb-menu-item" type="button" data-acao="a1Seguranca">
+      ${a1Svg('escudo', 15)} Segurança da conta</button>
     <button class="sb-menu-item" type="button" data-acao="a1BuscarNoSistema">
       ${a1Svg('lupa', 15)} Buscar no sistema <small style="margin-left:auto;color:var(--sb-tinta3);font-family:var(--sb-mono);font-size:.68rem">Ctrl K</small></button>
     ${

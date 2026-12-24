@@ -10,7 +10,7 @@
 //   2. Perfil    os mesmos perfis do login de cada empresa (src/shared/auth/
 //                paineis.js); o de despachante só aparece com o Registro.
 //   3. Acesso    CPF e senha, pelas mesmas funções do login antigo (a1Login e
-//                a1PartnerLogin). A sessão gravada é exatamente a mesma.
+//                a1PartnerLogin), com as duas etapas de quem usa. A sessão gravada é exatamente a mesma.
 //
 // O /empresa/login continua funcionando como sempre: nada aqui mexe nele, e
 // quem tem o link salvo entra pelo mesmo caminho de antes.
@@ -18,7 +18,8 @@
 // Atalhos: /login?empresa=thecred já começa no passo 2. ?motivo=... (vindo de
 // uma sessão derrubada) explica por que a pessoa voltou para cá.
 import { A1, A1_KEY } from '../../shared/api/config.js';
-import { a1Login, a1ManutencaoEstado, a1MsgManutencao, a1PartnerLogin } from '../../shared/auth/auth.js';
+import { entrarNaConta, esqueciSenha } from '../../shared/auth/acesso-conta.js';
+import { a1ManutencaoEstado, a1MsgManutencao } from '../../shared/auth/auth.js';
 import { mostrarPagamentoNoLogin } from '../../shared/auth/cobranca-bloqueio.js';
 import { PANELS_DEF, destinoDepoisDoLogin } from '../../shared/auth/paineis.js';
 import { acoes } from '../../shared/ui/acoes.js';
@@ -48,6 +49,7 @@ acoes({
   enVoltar: el => irPara(/** @type {any} */ (el.dataset.p)),
   enCpf: el => mascararCpf(/** @type {HTMLInputElement} */ (el)),
   enOlho: el => alternarSenha(el),
+  enEsqueci: () => esqueciSenha({ slug: estado.empresa, cpf: input('en-cpf').value }),
   enEntrar: (_el, ev) => {
     ev.preventDefault();
     entrar();
@@ -239,8 +241,17 @@ async function entrar() {
   mostrarPagamentoNoLogin($('en-erro-senha'), null);
   ocupado('en-btn-entrar', true, 'Entrando');
   try {
-    if (estado.perfil.loginType === 'user') await a1Login(estado.empresa, cpf, senha);
-    else await a1PartnerLogin(estado.empresa, cpf, senha);
+    const sessao = await entrarNaConta({
+      slug: estado.empresa,
+      cpf,
+      senha,
+      parceiro: estado.perfil.loginType !== 'user'
+    });
+    if (!sessao) {
+      // Fechou a janela do código: volta ao formulário, sem erro.
+      entrando = false;
+      return ocupado('en-btn-entrar', false, 'Entrar');
+    }
     guardarRecente(estado.empresa);
     window.location.href = destinoDepoisDoLogin(A1.user || {}, estado.empresa);
   } catch (e) {

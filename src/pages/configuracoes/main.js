@@ -33,6 +33,7 @@ import {
   a1PermissoesPorModulo
 } from '../../shared/auth/permissoes.js';
 import { leadsCadAbrir, leadsMontarConfig } from '../../modules/leads/cadastros-leads.js';
+import { segurancaAbrir, segurancaMontarConfig } from '../../modules/acesso/equipe-config.js';
 import { roletaAbrir, roletaMontarConfig } from '../../modules/leads/roleta-config.js';
 import {
   conectoresMontar,
@@ -366,7 +367,9 @@ async function init() {
 
   // Cadastro de gestor só aparece para gestor. A proteção real é do banco: a
   // política de a1_users só aceita escrita de quem tem papel owner/admin.
-  if (!(G.user.role === 'owner' || G.user.role === 'admin')) {
+  if (G.user.role === 'owner' || G.user.role === 'admin')
+    segurancaMontarConfig({ cartao: cfgModsCartao, vista: cfgModsVista, toast });
+  else {
     const _cg = document.getElementById('cfg-card-gestores');
     if (_cg) _cg.style.display = 'none';
     // Importar base cria cadastro e processo em massa: só gestor. A página em
@@ -683,6 +686,7 @@ function openCfgView(view) {
   // As quatro da Disposição só existem no DOM com a licença (cfgDispLiberar).
   if (view.startsWith('disp-')) dispAbrirVista(view);
   if (view === 'roleta') roletaAbrir();
+  if (view === 'seguranca') segurancaAbrir();
   if (view === 'geral') geralCarregarTela();
   if (view === 'perfis') perfisCarregar();
   if (view === 'flags') loadFlags();

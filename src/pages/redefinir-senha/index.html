@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar senha nova | SIIMOB</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#04201D">
+<link rel="stylesheet" href="/src/pages/entrar/style.css">
+<link rel="stylesheet" href="/src/pages/redefinir-senha/style.css">
+</head>
+<body>
+<main class="en-lado rs">
+  <a class="en-logo rs-logo" href="/" aria-label="SIIMOB, ir ao site"><span id="rs-logo"></span><span class="en-nome">SI<i>I</i>MOB</span></a>
+  <div class="en-cartao">
+    <section id="rs-carregando"><p class="en-sub">Conferindo o link…</p></section>
+
+    <section id="rs-form" hidden>
+      <h1 class="en-titulo">Criar senha nova</h1>
+      <p class="en-sub" id="rs-quem"></p>
+      <form data-acao-submit="rsTrocar" novalidate>
+        <label class="en-rotulo" for="rs-senha">Senha nova</label>
+        <div class="en-campo">
+          <input id="rs-senha" name="password" type="password" autocomplete="new-password" maxlength="200" aria-describedby="rs-regra" required>
+          <button type="button" class="en-olho" data-acao="rsOlho" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <p class="rs-regra" id="rs-regra">Pelo menos 8 caracteres.</p>
+        <label class="en-rotulo" for="rs-repete">Repita a senha</label>
+        <div class="en-campo"><input id="rs-repete" type="password" autocomplete="new-password" maxlength="200" required></div>
+        <div id="rs-2fa" hidden>
+          <label class="en-rotulo" for="rs-codigo">Código do aplicativo autenticador</label>
+          <div class="en-campo"><input id="rs-codigo" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="14" aria-describedby="rs-dica"></div>
+          <p class="rs-regra" id="rs-dica">Sem o celular? Use um código de reserva.</p>
+        </div>
+        <div class="en-erro" id="rs-erro" role="alert" hidden></div>
+        <button class="en-btn" type="submit" id="rs-btn">Salvar senha nova</button>
+      </form>
+    </section>
+
+    <section id="rs-fim" hidden>
+      <h1 class="en-titulo" id="rs-fim-titulo"></h1>
+      <p class="en-sub" id="rs-fim-texto"></p>
+      <a class="en-btn rs-ir" id="rs-ir" href="/login">Ir para o login</a>
+    </section>
+  </div>
+</main>
+<script type="module" src="/src/pages/redefinir-senha/main.js"></script>
+</body>
+</html>

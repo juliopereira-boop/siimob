@@ -81,6 +81,10 @@
       "destination": "/entrar.html"
     },
     {
+      "source": "/redefinir-senha",
+      "destination": "/redefinir-senha.html"
+    },
+    {
       "source": "/:slug/login",
       "destination": "/login.html"
     },

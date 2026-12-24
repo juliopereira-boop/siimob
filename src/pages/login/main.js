@@ -1,5 +1,6 @@
 import { A1, A1_KEY, getSlugFromURL } from '../../shared/api/config.js';
-import { a1Login, a1ManutencaoEstado, a1MsgManutencao, a1PartnerLogin } from '../../shared/auth/auth.js';
+import { entrarNaConta, esqueciSenha } from '../../shared/auth/acesso-conta.js';
+import { a1ManutencaoEstado, a1MsgManutencao } from '../../shared/auth/auth.js';
 import { esc } from '../../shared/utils/texto.js';
 import { expor } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
@@ -13,6 +14,7 @@ expor({ selectPanel });
 acoes({
   backToPanels: () => backToPanels(),
   doLogin: (el, ev) => doLogin(ev),
+  esqueci: () => esqueciSenha({ slug, cpf: document.getElementById('cpf').value }),
   selectPanel: el => selectPanel(el.dataset.key),
   togglePassword: () => togglePassword()
 });
@@ -170,11 +172,12 @@ async function doLogin(e) {
 
   try {
     if (!slug) throw new Error('URL inválida. Acesse /empresa/login');
-    let data;
-    if (panel.loginType === 'user') {
-      data = await a1Login(slug, cpf, pw);
-    } else {
-      data = await a1PartnerLogin(slug, cpf, pw);
+    const sessao = await entrarNaConta({ slug, cpf, senha: pw, parceiro: panel.loginType !== 'user' });
+    if (!sessao) {
+      // Fechou a janela do código: volta ao formulário, sem erro.
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+      return;
     }
     redirectAfterLogin(A1.user || {});
   } catch (ex) {

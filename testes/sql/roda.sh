@@ -217,6 +217,13 @@ done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-filas-e-limites.sql
 
+# Senha recuperável e 2FA: depois da revisão e do autenticador do superadmin. Duas vezes.
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-24_senha_e_2fa.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 -f testes/sql/prova-senha-2fa.sql
+
 # Prazo do primeiro atendimento: com a Central e a ELIA carregadas. Duas vezes.
 for i in 1 2; do
   psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \

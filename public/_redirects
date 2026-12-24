@@ -34,6 +34,7 @@
 /termos                                /termos.html               200
 /blog/:post                            /blog.html                 200
 /login                                 /entrar.html               200
+/redefinir-senha                       /redefinir-senha.html      200
 /:slug/login                           /login.html                200
 /:slug/repasse                         /repasse.html              200
 /:slug/andamento                       /andamento.html            200

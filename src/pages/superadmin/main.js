@@ -123,6 +123,7 @@ acoes({
   reactivateTenant: el => reactivateTenant(el.dataset.tenantId),
   renderLeads: () => renderLeads(),
   resetPw: el => resetPw(el.dataset.userId),
+  remover2fa: el => remover2fa(el.dataset.cpf, el.dataset.nome),
   saAbrirCadastroTotp: () => saAbrirCadastroTotp(),
   saAtivarTotp: () => saAtivarTotp(),
   saAuth: () => saAuth(),
@@ -2564,7 +2565,7 @@ async function openUsersModal(tenantId, tenantName) {
 // onde estão quase todos os problemas relatados pelos clientes. Agora aparecem
 // os dois, cada um com o botão de entrar como ele.
 async function loadTenantUsers() {
-  const [users, partners] = await Promise.all([
+  const [users, partners, com2fa] = await Promise.all([
     fetch(`${saRest('a1_users')}?tenant_id=eq.${ACTIVE_TENANT_ID}&order=created_at.asc`, {
       headers: saHeaders()
     })
@@ -2575,10 +2576,23 @@ async function loadTenantUsers() {
       { headers: saHeaders() }
     )
       .then(r => r.json())
+      .catch(() => []),
+    // Só o CPF: o segredo do autenticador nunca sai do banco.
+    fetch(`${saRest('a1_acesso')}?tenant_id=eq.${ACTIVE_TENANT_ID}&totp=not.is.null&select=cpf`, {
+      headers: saHeaders()
+    })
+      .then(r => (r.ok ? r.json() : []))
       .catch(() => [])
   ]);
 
   const t = TENANTS.find(x => x.id === ACTIVE_TENANT_ID) || {};
+  // Empresa de um dono só que perdeu o celular: ninguém lá dentro consegue tirar.
+  const cpfs2fa = new Set((Array.isArray(com2fa) ? com2fa : []).map(a => a.cpf));
+  const botao2fa = p =>
+    p.cpf && cpfs2fa.has(p.cpf)
+      ? `<button class="btn btn-ghost btn-xs" title="Remover a verificação em duas etapas"
+        data-acao="remover2fa" data-cpf="${esc(p.cpf)}" data-nome="${esc(p.name)}">Tirar 2FA</button>`
+      : '';
   const botaoAcessar = (id, papel, nome) =>
     t.slug
       ? `<button class="btn btn-xs" style="background:#0d9488;color:#fff"
@@ -2604,6 +2618,7 @@ async function loadTenantUsers() {
         ${botaoAcessar(u.id, u.role, u.name)}
         <button class="btn btn-ghost btn-xs" data-acao="toggleUser" data-user-id="${esc(u.id)}" data-current="${esc(u.is_active)}">${u.is_active ? 'Desativar' : 'Ativar'}</button>
         <button class="btn btn-ghost btn-xs" data-acao="resetPw" data-user-id="${esc(u.id)}">Senha</button>
+        ${botao2fa(u)}
         <button class="btn btn-danger btn-xs" data-acao="deleteUser" data-user-id="${esc(u.id)}" data-user-name="${esc(u.name)}">Excluir</button>
       </td>
     </tr>`
@@ -2635,6 +2650,7 @@ async function loadTenantUsers() {
       }</td>
       <td style="display:flex;gap:.3rem;flex-wrap:wrap">
         ${botaoAcessar(p.id, 'partner', p.name)}
+        ${botao2fa(p)}
       </td>
     </tr>`
     )
@@ -2721,6 +2737,23 @@ async function deleteUser(userId, userName) {
   } else {
     toast('Erro ao excluir usuário.', 'error');
   }
+}
+
+async function remover2fa(cpf, nome) {
+  if (
+    !confirm(
+      `Tirar a verificação em duas etapas de "${nome}"?\n\nConfirme antes, por telefone, que é a própria pessoa pedindo.`
+    )
+  )
+    return;
+  const res = await fetch(saRest('rpc/a1_sa_2fa_remover'), {
+    method: 'POST',
+    headers: saHeaders(),
+    body: JSON.stringify({ p_tenant: ACTIVE_TENANT_ID, p_cpf: cpf })
+  });
+  const ok = res.ok && (await res.json().catch(() => false)) === true;
+  toast(ok ? 'Verificação em duas etapas removida.' : 'Não foi possível remover.', ok ? 'success' : 'error');
+  loadTenantUsers();
 }
 
 async function resetPw(userId) {

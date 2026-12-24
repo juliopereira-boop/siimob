@@ -1,0 +1,20 @@
+/* Página do link de senha. O cartão e os campos são os do login (/login). */
+.rs {
+  min-height: 100dvh;
+}
+.rs-logo {
+  color: var(--tinta);
+}
+.rs-regra {
+  margin: 0.4rem 0 1rem;
+  font-size: 0.78rem;
+  color: var(--tinta3);
+}
+#rs-2fa {
+  margin-top: 1rem;
+}
+.rs-ir {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}

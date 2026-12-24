@@ -11,8 +11,9 @@
 //
 // A sessão fica no sessionStorage: sobrevive a recarregar a página e morre ao
 // fechar a aba. Vale 12 horas no banco.
-import qrcode from 'qrcode-generator';
 import { A1_KEY, A1_URL } from '../../shared/api/config.js';
+
+export { gerarSegredo, qrSvg, segredoLegivel, uriOtp } from '../../shared/utils/autenticador.js';
 
 export const PROXY = `${A1_URL}/functions/v1/sa-proxy`;
 const GUARDA = 'a1_sa_sessao';
@@ -168,34 +169,3 @@ export async function sairDaSessao() {
     /* a sessão vence sozinha em 12 horas */
   }
 }
-
-// ─── Cadastro do autenticador ────────────────────────────────────────────────
-const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-
-/** 20 bytes aleatórios: em hex para o banco, em base32 para o app. */
-export function gerarSegredo() {
-  const b = crypto.getRandomValues(new Uint8Array(20));
-  const hex = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
-  let bits = '';
-  b.forEach(x => (bits += x.toString(2).padStart(8, '0')));
-  let base32 = '';
-  for (let i = 0; i + 5 <= bits.length; i += 5) base32 += B32[parseInt(bits.slice(i, i + 5), 2)];
-  return { hex, base32 };
-}
-
-/** O endereço otpauth:// que o app lê no QR. */
-export function uriOtp(/** @type {string} */ base32) {
-  const rotulo = encodeURIComponent('SIIMOB:Superadmin');
-  return `otpauth://totp/${rotulo}?secret=${base32}&issuer=SIIMOB&algorithm=SHA1&digits=6&period=30`;
-}
-
-/** O QR code em SVG. */
-export function qrSvg(/** @type {string} */ texto) {
-  const q = qrcode(0, 'M');
-  q.addData(texto);
-  q.make();
-  return q.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
-}
-
-/** "ABCD EFGH ..." para digitar à mão, se a câmera não ajudar. */
-export const segredoLegivel = (/** @type {string} */ b32) => b32.replace(/(.{4})/g, '$1 ').trim();
