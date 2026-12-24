@@ -20,6 +20,8 @@ Responda pela Central para que a conversa fique guardada e outra pessoa consiga 
 
 Para pular linha sem enviar, use **Shift + Enter**.
 
+Se a empresa cadastrou [mensagens padrão](/manual/configuracoes/cadastrar-mensagens-padrao) de WhatsApp, escolha uma na lista acima do campo. O texto entra no campo para você revisar e nada é enviado sozinho.
+
 A mensagem sai pelo WhatsApp da empresa e aparece na conversa com o seu nome.
 
 ![Mensagem enviada, com a marca de envio](/images/manual/atendimento/responder-um-lead-2.webp)
@@ -36,13 +38,13 @@ O gestor resolve isso em [Conectar o WhatsApp oficial](/manual/integracoes/conec
 
 ## Dúvidas comuns
 
-**O campo de mensagem está travado.** A conversa foi encerrada ou o lead ainda está na fila, onde só o gestor escreve.
+**O campo de mensagem está travado.** O próprio campo diz o motivo: a conversa foi encerrada, o lead ainda está na fila, onde só o gestor escreve, ou o seu acesso à etapa do lead é só para consulta.
 
 **Aparece que os envios estão pausados.** Muitos envios ou falhas seguidas fazem o sistema parar por um tempo para proteger o número. O aviso mostra até que horas. Veja [Proteger o número do WhatsApp](/manual/integracoes/proteger-o-numero-do-whatsapp).
 
 **O lead não tem telefone.** Preencha o número no painel do lead. Enquanto isso, registre o contato como nota interna.
 
-**Sou coordenador e não consigo enviar.** O envio é só do gestor e do corretor do lead.
+**Sou coordenador e não consigo enviar.** Você acompanha a conversa, mas o envio é só do gestor e do corretor do lead. O campo fica travado.
 
 ## Veja também
 

@@ -69,8 +69,10 @@ export function canalDoLead(l) {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
-  // Antes do WhatsApp: "ZAP Imóveis" é o portal, "Zap" sozinho é a conversa.
-  if (/zap ?imoveis|viva ?real|\bolx\b|portais/.test(nome)) return { k: 'portal', rot: ROTULO.portal };
+  // Antes do WhatsApp: "ZAP Imóveis" e "Portal ZAP" são o portal, "Zap" sozinho é
+  // a conversa.
+  if (/zap ?imoveis|viva ?real|\bolx\b|portais|portal.*\bzap\b|\bzap\b.*portal/.test(nome))
+    return { k: 'portal', rot: ROTULO.portal };
   if (/insta|\big\b/.test(nome)) return { k: 'instagram', rot: ROTULO.instagram };
   if (/whats|wpp|\bzap\b|wa\.me/.test(nome)) return { k: 'whatsapp', rot: ROTULO.whatsapp };
   if (/face|\bfb\b/.test(nome)) return { k: 'facebook', rot: ROTULO.facebook };

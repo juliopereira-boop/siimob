@@ -439,6 +439,33 @@ export function getCad(k) {
   return G.cad[k] || [];
 }
 
+// As listas de Configurações › Leads que a tela oferece, lidas de uma vez só ao
+// abrir. Lista que falta ou que não deu para ler fica vazia, e vazia quer dizer
+// "como sempre foi": nenhum campo novo aparece.
+const LISTAS_DA_TELA = ['finalidades', 'modelos_msg', 'tipos_visita'];
+export async function carregarListas() {
+  const linhas = await fetch(
+    `${A1.rest('a1_config')}?key=in.(${LISTAS_DA_TELA.map(cadConfigKey).join(',')})&select=key,value`,
+    { headers: A1.headers() }
+  )
+    .then(r => (r.ok ? r.json() : []))
+    .catch(() => []);
+  for (const k of LISTAS_DA_TELA) {
+    const linha = (Array.isArray(linhas) ? linhas : []).find(x => x && x.key === cadConfigKey(k));
+    let lista = [];
+    try {
+      lista = JSON.parse((linha && linha.value) || '[]');
+    } catch {
+      lista = [];
+    }
+    G.cad[k] = Array.isArray(lista) ? lista : [];
+  }
+}
+/** Os itens de uma lista que estão valendo, com nome. */
+export function cadAtivos(k) {
+  return getCad(k).filter(x => x && x.name && x.active !== false);
+}
+
 export function renderConfig() {
   // AS CONFIGURACOES DE LEADS MUDARAM DE CASA.
   // Elas viviam aqui dentro, numa aba desta tela. O dono pediu o contrario, e

@@ -1,13 +1,14 @@
 // ─── Central › Leitura ───────────────────────────────────────────────────
 // Só relê o que mudou.
 import { A1 } from '../../shared/api/config.js';
+import { mensagensDeWhatsApp } from '../../modules/leads/mensagens-padrao.js';
 import { G } from './estado.js';
 
 // ─── Leitura ─────────────────────────────────────────────────────────────────
 const COLUNAS_CONVERSA =
   'id,case_id,canal,status,pendente,corretor_nome,resultado,finalizado_por,finalizado_em,ultima_em,ultima_previa,versao,criado_em,elia_ativa';
 const COLUNAS_LEAD =
-  'id,client_name,client_phone,client_email,client_cpf,development,partner_name,stage_name,broker_name,real_estate_name,observations,payload,created_at';
+  'id,client_name,client_phone,client_email,client_cpf,development,partner_name,stage_id,stage_name,broker_name,real_estate_name,observations,payload,created_at';
 
 // A cada 8 segundos esta tela relia TODAS as conversas e TODOS os leads delas, de
 // 100 em 100, um lote esperando o outro. Com 300 conversas eram cinco idas ao
@@ -113,6 +114,35 @@ export async function lerMotivos() {
   } catch {
     G.motivos = [];
   }
+}
+
+export async function lerMensagensPadrao() {
+  const rows = await fetch(`${A1.rest('a1_config')}?key=eq.crm_cad_modelos_msg&select=value`, {
+    headers: A1.headers()
+  })
+    .then(x => (x.ok ? x.json() : []))
+    .catch(() => []);
+  try {
+    G.mensagens = mensagensDeWhatsApp(JSON.parse((rows && rows[0] && rows[0].value) || '[]'));
+  } catch {
+    G.mensagens = [];
+  }
+}
+
+// O corretor pode ter etapa só para ver, e nela o banco recusa a mensagem. Sem
+// conseguir ler, fica como se tivesse todas: quem decide é o banco.
+export async function lerMinhasEtapas() {
+  if (G.gestor || G.user?.type !== 'corretor') return;
+  const eu = await fetch(
+    `${A1.rest('a1_partners')}?id=eq.${encodeURIComponent(G.user.id)}&select=permissions`,
+    {
+      headers: A1.headers()
+    }
+  )
+    .then(x => (x.ok ? x.json() : []))
+    .catch(() => []);
+  const mapa = eu && eu[0] && eu[0].permissions && eu[0].permissions.crm_etapas;
+  G.etapas = mapa && typeof mapa === 'object' ? mapa : null;
 }
 
 export async function lerWhatsapp() {

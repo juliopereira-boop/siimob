@@ -46,11 +46,13 @@ Em Leads, Repasse e Registro:
 
 Na Pré-análise e na Venda, no lugar delas há **Classificação**, **Selo da etapa** e prazo. Veja [Classificar etapas da Pré-análise e da Venda](/manual/workflow/classificar-etapas-da-pre-analise-e-da-venda).
 
-> **Atenção:** em **Leads**, uma etapa criada aqui não entra no funil de vendas nem no de locação. Ela vai para um funil separado, chamado **Funil**. Para ajustar os funis existentes, edite as etapas que já estão neles.
+> **Atenção:** em **Leads**, a etapa nova entra no funil que está aberto no editor. Quando há mais de um, como vendas e locação, escolha o funil na lista ao lado do módulo antes de clicar em **+ Nova Etapa**.
 
 ## Dúvidas comuns
 
 **Duas etapas ficaram com o mesmo número de ordem.** Edite uma delas e corrija a posição.
+
+**Tenho em Leads um funil a mais, chamado Funil.** Ele guarda etapas criadas antes de o editor separar os funis. Crie a etapa de novo no funil certo, passe os leads para ela e exclua a antiga.
 
 **O corretor não vê a etapa nova.** Falta liberar no cadastro dele.
 

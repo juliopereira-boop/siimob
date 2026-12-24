@@ -34,7 +34,8 @@ Para desistir no meio, aperte a tecla **ESC**. Para permitir a volta, faça outr
 
 - **Pré-análise e Venda:** o processo só anda pelas ligações. Sem uma ligação, o cartão não vai.
 - **Repasse:** o botão **Mover** mostra as etapas ligadas. Arrastar para outra coluna só é barrado com [a trava](/manual/workflow/travar-ou-liberar-o-fluxo) ligada.
-- **Leads e Registro:** a ligação é só um desenho de referência. Ela não impede nenhum movimento.
+- **Leads:** sem a trava, a ligação é só uma referência. Com [a trava](/manual/workflow/travar-ou-liberar-o-fluxo) ligada, o lead só vai para as etapas ligadas, no quadro e na ficha.
+- **Registro:** a ligação é só um desenho de referência. Ela não impede nenhum movimento.
 
 ## Dúvidas comuns
 

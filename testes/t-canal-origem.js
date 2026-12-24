@@ -40,7 +40,9 @@ const meta = pl => ({ integracao: { origem: 'meta', dados: { plataforma: pl } } 
       payload: { integracao: { origem: 'grupo_olx' } }
     }),
     lead('zi', 'Iara Zap Imóveis', { partner_name: 'ZAP Imóveis' }),
-    lead('zp', 'Joel Zap', { partner_name: 'Zap' })
+    lead('zp', 'Joel Zap', { partner_name: 'Zap' }),
+    // A origem que o gestor cadastra com este nome é o portal, não a conversa.
+    lead('pz', 'Kátia Portal', { partner_name: 'Portal ZAP' })
   ];
   const { b, p, erros } = await abrir('thecred/crm', {
     modulos: ['crm'],
@@ -76,7 +78,8 @@ const meta = pl => ({ integracao: { origem: 'meta', dados: { plataforma: pl } } 
     man: 'manual',
     po: 'portal',
     zi: 'portal',
-    zp: 'whatsapp'
+    zp: 'whatsapp',
+    pz: 'portal'
   };
   console.log('== Funil ==');
   for (const [id, k] of Object.entries(esperado)) {

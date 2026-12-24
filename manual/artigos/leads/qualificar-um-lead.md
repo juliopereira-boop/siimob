@@ -27,6 +27,8 @@ Aparece a mensagem **Qualificação salva** e a pontuação no alto da ficha é 
 
 ## Dúvidas comuns
 
+**Quero outras opções em Finalidade.** O gestor cadastra as da empresa em [Finalidades](/manual/configuracoes/cadastrar-outras-listas-de-leads). Sem cadastro, aparecem Compra, Locação e Investimento.
+
 **Preciso preencher tudo?** Não. Salve o que souber e complete depois.
 
 **É a mesma qualificação da Central de atendimento?** Não. A Central tem um painel próprio, com renda, cidade e prazo de compra. Veja [Qualificar um lead na Central](/manual/atendimento/qualificar-um-lead-na-central).

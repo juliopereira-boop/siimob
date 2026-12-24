@@ -44,6 +44,13 @@ export let MODULE = 'repasse';
 export function definirModule(valor) {
   MODULE = valor;
 }
+// O funil de Leads aberto no quadro (group_key). Só Leads tem mais de um: nos
+// outros módulos fica nulo e o quadro mostra todas as etapas.
+export let FUNIL = null;
+/** Quem está em outro arquivo troca por aqui: import não aceita atribuição. */
+export function definirFunil(valor) {
+  FUNIL = valor;
+}
 export let drag = null; // { stageId, ox, oy, startX, startY }
 /** Quem está em outro arquivo troca por aqui: import não aceita atribuição. */
 export function definirDrag(valor) {

@@ -7,7 +7,7 @@ busca: dados de qualificação, renda, formulário, respostas, campanha, anúnci
 ---
 O painel à direita da conversa guarda o que o cliente contou. Preencha enquanto fala com ele. O corretor recebe tudo pronto.
 
-> **Quem pode:** o gestor e o corretor que recebeu a conversa. Com a ELIA ativa, é ela quem preenche.
+> **Quem pode:** o gestor e o corretor do lead. Com a ELIA ativa, é ela quem preenche.
 
 ## Preencher os dados
 
@@ -30,7 +30,7 @@ Role o painel. Ele mostra o contato, a etapa no funil, a campanha, o anúncio e 
 
 ## Dúvidas comuns
 
-**Os campos estão travados.** A ELIA está atendendo. Clique em **ELIA ativa · Retomar** para assumir a conversa e editar.
+**Os campos estão travados.** A ELIA está atendendo, e o gestor clica em **ELIA ativa · Retomar** para assumir a conversa e editar. Também ficam travados para quem só acompanha a conversa, como o coordenador.
 
 **O sistema recusou o CPF ou o telefone.** O CPF precisa ter 11 números. O telefone precisa ter o DDD.
 

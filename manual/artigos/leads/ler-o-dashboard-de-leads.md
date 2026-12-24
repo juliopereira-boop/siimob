@@ -3,7 +3,7 @@ titulo: Ler o Dashboard de leads
 resumo: Entenda conversão, tempo até o ganho, funil, corretores e origens.
 grupo: Acompanhamento
 ordem: 230
-busca: indicadores, conversão, vgv, ticket médio, relatório, desempenho, corretores, origens
+busca: indicadores, conversão, vgv, ticket médio, relatório, desempenho, corretores, origens, motivo da perda
 ---
 O **Dashboard** resume o funil em números. Use para ver onde os leads param e quais canais e corretores dão mais resultado.
 
@@ -33,6 +33,10 @@ O gráfico do funil mostra quantos leads chegaram a cada etapa. O número em ver
 ![Tabela de corretores e gráfico de origens](/images/manual/leads/ler-o-dashboard-de-leads-2.webp)
 
 Em **Corretores**, a coluna **Parados** mostra quem tem leads esquecidos. Em **Origens**, compare o volume com a quantidade de ganhos: um canal com menos leads pode vender mais.
+
+## Ver por que os leads se perdem
+
+O quadro **Motivos de perda** conta os leads perdidos por motivo, do mais comum para o menos. **Sem motivo registrado** reúne os que foram perdidos sem essa informação.
 
 ## Medir o primeiro contato
 

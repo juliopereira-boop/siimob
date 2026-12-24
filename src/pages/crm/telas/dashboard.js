@@ -205,6 +205,16 @@ export function renderDash() {
     .slice(0, 8);
   const topoOri = Math.max(1, ...origens.map(([, d]) => d.n));
 
+  // O motivo que se escolhe ao mover para Perdido (payload.perda). Quem foi
+  // perdido antes de existir a pergunta aparece como "Sem motivo registrado".
+  const porMotivo = {};
+  perdidos.forEach(l => {
+    const p = (l.payload && l.payload.perda) || {};
+    const m = p.motivo || (p.obs ? 'Outro' : 'Sem motivo registrado');
+    porMotivo[m] = (porMotivo[m] || 0) + 1;
+  });
+  const motivos = Object.entries(porMotivo).sort((a, b) => b[1] - a[1]);
+
   el.innerHTML = `
     <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.9rem">
       <span style="font-size:.7rem;font-weight:700;color:var(--t3)">SAFRA DE ENTRADA</span>
@@ -379,6 +389,27 @@ export function renderDash() {
       </section>
     </div>
 
+    <section class="sb-card" id="dash-motivos" style="margin-top:.8rem">
+      <div class="sb-card-cab"><div><div class="sb-card-tit">Motivos de perda</div>
+        <div class="sb-card-sub">${perdidos.length} lead(s) perdido(s) na safra</div></div></div>
+      <div class="sb-card-corpo">
+        ${
+          motivos.length
+            ? motivos
+                .map(
+                  ([m, n]) => `<div style="padding:.45rem 0;border-bottom:1px solid var(--border)">
+              <div style="display:flex;align-items:baseline;gap:.5rem;font-size:.78rem">
+                <span>${esc(m)}</span>
+                <span style="margin-left:auto;font-family:var(--sb-mono);font-size:.74rem"><b>${n}</b></span>
+                <span style="font-size:.67rem;color:var(--t3);min-width:3em;text-align:right">${Math.round((n / perdidos.length) * 100)}%</span>
+              </div></div>`
+                )
+                .join('')
+            : '<div class="sb-vazio"><p>Nenhum lead perdido na safra.</p></div>'
+        }
+      </div>
+    </section>
+
     ${secaoPrazo()}
 
     <div class="sb-card" style="margin-top:.8rem">
@@ -394,8 +425,7 @@ export function renderDash() {
                     'Tempo até o primeiro contato',
                     'aparece quando a cobrança de prazo do primeiro contato está ligada'
                   ]
-                ]),
-            ['Motivo de perda agrupado', 'o motivo fica no histórico de cada lead']
+                ])
           ]
             .map(
               ([t, p]) => `<div class="sb-kpi" data-tom="neutro" title="${esc(p)}">

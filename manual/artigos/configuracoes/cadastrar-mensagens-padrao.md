@@ -26,7 +26,16 @@ Deixe em um só lugar os textos aprovados pela empresa, como o primeiro contato 
 
 Use **Editar** e **Excluir** na linha da mensagem.
 
-> **Atenção:** a lista serve para consulta. Os textos não aparecem sozinhos na conversa com o cliente. Para usar um deles, copie o texto.
+## Onde a equipe usa
+
+As mensagens de **WhatsApp** aparecem para escolher:
+
+- na ficha do lead, ao clicar em **WhatsApp**;
+- na **Central de atendimento**, na lista acima do campo de mensagem.
+
+O texto entra no campo para a pessoa revisar. Nada é enviado sozinho.
+
+> **Atenção:** as mensagens de **E-mail** servem para consulta. Para usar uma delas, copie o texto.
 
 ## Dúvidas comuns
 

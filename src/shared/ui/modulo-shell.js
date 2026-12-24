@@ -1533,7 +1533,21 @@ export async function a1AgendaCarregar(ano, mes) {
 
       titulo: a.titulo || 'Sem título',
 
-      sub: [a1AgendaRotuloTipo(tipo), a.local, a.descricao].filter(Boolean).join(' · '),
+      // A descrição da visita começa pelo empreendimento, que é também o local
+      // sugerido: igual, aparece uma vez só.
+      sub: [
+        a1AgendaRotuloTipo(tipo),
+        a.local &&
+        String(a.descricao || '')
+          .split('\n')[0]
+          .split(' · ')[0]
+          .trim() === String(a.local).trim()
+          ? ''
+          : a.local,
+        a.descricao
+      ]
+        .filter(Boolean)
+        .join(' · '),
 
       etapa: '',
 

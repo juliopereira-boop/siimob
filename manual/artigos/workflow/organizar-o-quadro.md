@@ -27,7 +27,7 @@ As etapas vão para uma linha, na sequência da ordem.
 
 ![Etapas em linha depois de Auto-organizar](/images/manual/workflow/organizar-o-quadro-2.webp)
 
-> **Atenção:** **Auto-organizar** troca a posição de todas as etapas, e não há como voltar ao desenho anterior.
+> **Atenção:** **Auto-organizar** troca a posição de todas as etapas, e não há como voltar ao desenho anterior. Em **Leads**, vale para o funil aberto.
 
 ## Dúvidas comuns
 

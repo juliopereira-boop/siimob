@@ -112,8 +112,12 @@ export async function load() {
     );
   }
 
-  // Default positions for stages without positions
-  stages.forEach((s, i) => {
+  // Posição de quem nunca foi arrastado. Em Leads conta dentro do funil, que é o
+  // que o quadro mostra; contando todas, o segundo funil abria no meio da tela.
+  const vistas = {};
+  stages.forEach(s => {
+    const grupo = MODULE === 'crm' ? s.group_key || '' : '';
+    const i = (vistas[grupo] = (vistas[grupo] ?? -1) + 1);
     if (!s.pos_x && !s.pos_y) {
       const col = i % 4;
       const row = Math.floor(i / 4);

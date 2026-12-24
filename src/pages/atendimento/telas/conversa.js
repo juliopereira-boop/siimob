@@ -14,7 +14,8 @@ import { desenharLista } from './lista.js';
 acoes({
   atAbrir: el => abrirConversa(el.dataset.id || ''),
   atTipo: el => escolherTipo(el.dataset.tipo || 'mensagem'),
-  atEnviar: () => enviar()
+  atEnviar: () => enviar(),
+  atMensagemPadrao: el => usarMensagemPadrao(el)
 });
 
 // ─── Conversa ────────────────────────────────────────────────────────────────
@@ -116,9 +117,41 @@ export function desenharMensagens(rolar = false) {
   if (rolar || noFim) area.scrollTop = area.scrollHeight;
 }
 
+// Por que esta pessoa não escreve nesta conversa ('' = escreve). É a regra de
+// a1_atend_enviar e de a1_atend_wa_alvo, dita antes: na fila só o gestor; depois,
+// o gestor e o corretor do lead, em etapa que ele pode editar. O coordenador vê a
+// conversa da equipe e não escreve: a caixa aparecia livre e o banco recusava o
+// texto pronto.
+function porQueNaoEscreve(/** @type {any} */ c) {
+  if (!c) return 'Digite uma mensagem';
+  if (c.status === 'encerrada') return 'Conversa encerrada';
+  if (G.gestor) return '';
+  if (c.status !== 'distribuida') return 'Só o gestor conversa com leads da fila';
+  const l = G.leads[c.case_id] || {};
+  const nome = (/** @type {any} */ s) =>
+    String(s || '')
+      .trim()
+      .toLowerCase();
+  if (G.user?.type !== 'corretor' || nome(l.broker_name) !== nome(G.user.name))
+    return 'Só o corretor do lead e o gestor conversam por aqui';
+  if (G.etapas && G.etapas[l.stage_id] !== 'editar')
+    return 'O seu acesso à etapa deste lead é só para consulta';
+  return '';
+}
 export function podeEscrever(/** @type {any} */ c) {
-  if (!c || c.status === 'encerrada') return false;
-  return G.gestor || c.status === 'distribuida';
+  return !porQueNaoEscreve(c);
+}
+
+// Escolher põe o texto na caixa, depois do que já estiver escrito. Nada é
+// enviado: a pessoa lê, ajusta e manda.
+function usarMensagemPadrao(/** @type {HTMLSelectElement} */ el) {
+  const m = el.value === '' ? null : G.mensagens[Number(el.value)];
+  el.value = '';
+  if (!m) return;
+  const caixa = /** @type {HTMLTextAreaElement} */ ($('at-texto'));
+  caixa.value = [caixa.value.trim(), m.corpo].filter(Boolean).join('\n');
+  caixa.dispatchEvent(new Event('input', { bubbles: true }));
+  caixa.focus();
 }
 
 export function escolherTipo(/** @type {string} */ t) {
@@ -135,6 +168,12 @@ export function escolherTipo(/** @type {string} */ t) {
   $('at-compor-clipe').hidden = !(G.tipo === 'mensagem' && pode && whatsapp);
   const janela = G.wa.oficial ? janelaAte() : null;
   $('at-chat-modelo').hidden = !(G.tipo === 'mensagem' && pode && whatsapp && G.wa.oficial);
+  const padrao = $('at-chat-padrao');
+  padrao.hidden = !(G.tipo === 'mensagem' && pode && G.mensagens.length);
+  if (!padrao.hidden && !padrao.querySelector('option + option'))
+    padrao.innerHTML =
+      '<option value="">Mensagem padrão</option>' +
+      G.mensagens.map((m, i) => `<option value="${i}">${esc(m.name)}</option>`).join('');
   $('at-chat-vincular').hidden = !(c && G.gestor && c.status !== 'encerrada');
   const elia = $('at-chat-elia');
   elia.hidden = !(c && G.gestor && (c.elia_ativa || whatsapp));
@@ -145,9 +184,7 @@ export function escolherTipo(/** @type {string} */ t) {
   caixa.disabled = !pode;
   /** @type {HTMLButtonElement} */ ($('at-enviar')).disabled = !pode;
   caixa.placeholder = !pode
-    ? c && c.status === 'encerrada'
-      ? 'Conversa encerrada'
-      : 'Só o gestor conversa com leads da fila'
+    ? porQueNaoEscreve(c)
     : G.tipo === 'nota'
       ? 'Nota interna: só a equipe vê'
       : 'Digite uma mensagem';

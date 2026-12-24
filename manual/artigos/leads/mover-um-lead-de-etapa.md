@@ -44,6 +44,8 @@ Se você clicar em **Cancelar**, o lead continua na etapa em que estava.
 
 **Não consigo mover para uma etapa.** O gestor pode limitar as etapas de cada corretor. Fale com ele.
 
+**Aparece Workflow bloqueado.** A empresa definiu os caminhos entre as etapas. O aviso diz para onde o lead pode ir, e a lista da ficha mostra só esses destinos. Veja [Travar ou liberar o fluxo](/manual/workflow/travar-ou-liberar-o-fluxo).
+
 ## Veja também
 
 - [Agendar uma visita](/manual/leads/agendar-uma-visita)

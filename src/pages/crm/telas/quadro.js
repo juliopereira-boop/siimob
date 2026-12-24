@@ -7,8 +7,9 @@ import { seloCanalDoLead } from '../../../shared/ui/canal-origem.js';
 import { a1Svg } from '../../../shared/ui/modulo-shell.js';
 import { emLotes } from '../../../shared/ui/quadro-em-lotes.js';
 import { cor, esc } from '../../../shared/utils/texto.js';
+import { avisoDaTrava, podeMoverNoWorkflow } from '../../../shared/utils/trava-do-workflow.js';
 import { fmtBRL, fmtDate, toast } from '../base.js';
-import { novosAoVivo } from '../dados.js';
+import { novosAoVivo, podeSemearFunil } from '../dados.js';
 import { G } from '../estado.js';
 import { PROP_STAGE_RE, SELO_ROTULO, leadPipe, pipeStages, stageMap } from '../funis.js';
 import { pedirMotivoPerda, pedirVisita } from './selo-da-etapa.js';
@@ -96,8 +97,11 @@ export function renderFunil() {
   const board = document.getElementById('kanban');
   const sts = pipeStages(G.pipe);
   if (!sts.length) {
-    board.innerHTML =
-      '<div style="color:var(--t3);padding:1rem">Nenhuma etapa neste pipeline. Configure em Configurações → Funil.</div>';
+    board.innerHTML = `<div style="color:var(--t3);padding:1rem">Nenhuma etapa neste funil. ${
+      podeSemearFunil()
+        ? `<a href="/${encodeURIComponent(G.slug || '')}/workflow/crm" style="color:var(--green);font-weight:600">Abra o Editor de Workflow de Leads</a> e crie as etapas.`
+        : 'Peça ao gestor para criar as etapas no Editor de Workflow.'
+    }</div>`;
     return;
   }
   const leads = filteredLeads();
@@ -185,6 +189,13 @@ export async function moveLead(id, stageId) {
   const l = G.leads.find(x => x.id === id);
   const st = G.stages.find(s => s.id === stageId);
   if (!l || !st || l.stage_id === stageId) return false;
+  // A trava vem antes dos popups: pedir a data da visita para depois recusar o
+  // movimento faria a pessoa preencher à toa.
+  if (!podeMoverNoWorkflow(G.trava, l.stage_id, stageId)) {
+    toast(avisoDaTrava(G.trava, l.stage_id, G.stages), 'error');
+    renderFunil();
+    return false;
+  }
   if (st.selo === 'AGENDAMENTO' && !(await pedirVisita(l, st))) {
     renderFunil();
     return false;
