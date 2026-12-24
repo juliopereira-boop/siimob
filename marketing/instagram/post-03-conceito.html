@@ -1,0 +1,198 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  @font-face{font-family:'IS';src:url('../fontes/InstrumentSerif-Regular.ttf') format('truetype')}
+  @font-face{font-family:'ISI';src:url('../fontes/InstrumentSerif-Italic.ttf') format('truetype')}
+  @font-face{font-family:'GM';src:url('../fontes/GeistMono-Regular.ttf') format('truetype')}
+  @font-face{font-family:'GMB';src:url('../fontes/GeistMono-Bold.ttf') format('truetype')}
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1350px;overflow:hidden}
+  body{background:#04211E;position:relative;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+
+  /* A luz desta peça nasce no vazio do dia 25, não no centro geométrico:
+     é a única noite do ano em que a falta é que ilumina. */
+  .luz{position:absolute;inset:0;
+    background:
+      radial-gradient(74% 40% at 67% 60%, rgba(51,233,215,.17) 0%, rgba(51,233,215,0) 62%),
+      radial-gradient(108% 56% at 50% 70%, rgba(20,146,135,.20) 0%, rgba(20,146,135,0) 66%),
+      radial-gradient(86% 46% at 10% 6%, rgba(51,233,215,.075) 0%, rgba(51,233,215,0) 58%);}
+  .grao{position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='150'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='150' height='150' filter='url(%23n)'/></svg>");}
+
+  .marca{position:absolute;left:88px;top:72px;display:flex;align-items:center;gap:15px}
+  .marca .nome{font-family:'GM';font-size:16px;letter-spacing:.44em;color:#D6EDE9;padding-top:3px}
+  .ref{position:absolute;right:88px;top:78px;text-align:right;
+       font-family:'GM';font-size:11px;letter-spacing:.28em;color:#4E7F79;line-height:2}
+  .fio{position:absolute;left:88px;width:904px;height:1px;background:rgba(180,235,228,.13)}
+
+  .manchete{position:absolute;left:88px;top:194px;width:912px;
+    font-family:'IS';font-size:89px;line-height:1.05;color:#EAF6F4;letter-spacing:-.012em}
+  .manchete .b{color:#33E9D7}
+  .legenda{position:absolute;left:88px;top:420px;
+    font-family:'GM';font-size:11.5px;letter-spacing:.26em;color:#6E9A95}
+  .rot{position:absolute;font-family:'GM';font-size:10px;letter-spacing:.26em;color:#4E7F79}
+
+  /* ── o mês ────────────────────────────────────────────────────── */
+  .campo{position:absolute;left:88px;top:510px;width:904px;height:452px}
+  .eixo{position:absolute;left:0;bottom:0;width:904px;height:1px;
+    background:linear-gradient(90deg,rgba(51,233,215,.16) 0%,rgba(51,233,215,.40) 72%,rgba(51,233,215,.16) 100%)}
+  .tique{position:absolute;bottom:-5px;width:1px;height:10px;background:rgba(51,233,215,.26)}
+  .dia{position:absolute;font-family:'GM';font-size:10px;letter-spacing:.2em;color:#4E7F79}
+
+  .p{position:absolute;width:10px;height:10px;border-radius:50%;background:#33E9D7}
+
+  /* O anel aberto: a marca do que não aconteceu. Vazio por dentro, de propósito.
+     Maior que os pontos cheios porque precisa vencer a compressão do app sem
+     deixar de ser um buraco — a luz tem de sair da borda, nunca do miolo. */
+  .anel{position:absolute;width:24px;height:24px;border-radius:50%;
+    border:2px solid #A8FFF4;background:transparent;
+    box-shadow:0 0 20px rgba(124,251,236,.72),0 0 56px rgba(51,233,215,.38),
+               inset 0 0 14px rgba(51,233,215,.26)}
+  .prumo{position:absolute;width:1px;
+    background:repeating-linear-gradient(180deg,rgba(51,233,215,.55) 0 4px,rgba(51,233,215,0) 4px 10px)}
+  .cota{position:absolute;font-family:'GMB';font-size:13px;letter-spacing:.18em;color:#33E9D7}
+  .cota small{display:block;font-family:'GM';font-weight:400;font-size:10px;
+    letter-spacing:.26em;color:#5E938D;margin-top:7px}
+
+  .nota{position:absolute;left:88px;top:1032px;width:860px;
+    font-family:'ISI';font-style:italic;font-size:27px;line-height:1.42;color:#9FC7C1}
+  .nota .n{color:#EAF6F4}
+
+  .arroba{position:absolute;left:88px;top:1224px;font-family:'IS';font-size:27px;color:#D6EDE9}
+  .publico{position:absolute;right:88px;top:1233px;
+    font-family:'GM';font-size:11px;letter-spacing:.24em;color:#4E7F79}
+</style>
+
+<div class="luz"></div>
+<div class="grao"></div>
+
+<div class="marca">
+  <svg width="38" height="38" viewBox="0 0 1280 1280">
+    <defs>
+      <linearGradient id="a" x1="172" y1="530" x2="466" y2="200" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0F6D65"/><stop offset="55%" stop-color="#1CB3A5"/><stop offset="100%" stop-color="#4DF3E2"/></linearGradient>
+      <linearGradient id="b" x1="820" y1="163" x2="820" y2="455" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0F6D65"/><stop offset="55%" stop-color="#1CB3A5"/><stop offset="100%" stop-color="#4DF3E2"/></linearGradient>
+      <linearGradient id="c" x1="462" y1="825" x2="462" y2="1115" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#4DF3E2"/><stop offset="45%" stop-color="#1CB3A5"/><stop offset="100%" stop-color="#0F6D65"/></linearGradient>
+      <linearGradient id="d" x1="1108" y1="750" x2="814" y2="1080" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0F6D65"/><stop offset="55%" stop-color="#1CB3A5"/><stop offset="100%" stop-color="#4DF3E2"/></linearGradient>
+    </defs>
+    <path d="M466 165 A290 290 0 0 0 466 745 Z" fill="url(#a)"/>
+    <rect x="530" y="163" width="580" height="292" rx="146" fill="url(#b)"/>
+    <rect x="172" y="825" width="580" height="290" rx="145" fill="url(#c)"/>
+    <path d="M818 535 A290 290 0 0 1 818 1115 Z" fill="url(#d)"/>
+  </svg>
+  <div class="nome">SIIMOB</div>
+</div>
+
+<div class="ref">FIG. 03<br>O INTERVALO</div>
+<div class="fio" style="top:134px"></div>
+
+<div class="manchete">
+  Tem uma parada no ano<br>que a gente <span class="b">recomenda</span>.
+</div>
+<div class="legenda">31 DIAS · 30 EM MOVIMENTO · 1 PARADA PREVISTA</div>
+<div class="rot" style="right:88px;top:421px">DEZ 2026</div>
+
+<div class="campo" id="campo"><div class="eixo"></div></div>
+
+<div class="nota">
+  Que o seu único processo parado nesta semana seja esse.<br><span class="n">Feliz Natal.</span>
+</div>
+
+<div class="fio" style="top:1186px"></div>
+<div class="arroba">@siimobcrm</div>
+<div class="publico">CORRESPONDENTES · CONSTRUTORAS · IMOBILIÁRIAS</div>
+
+<script>
+// ─── Dezembro, dia a dia ─────────────────────────────────────────────────────
+// Uma coluna por dia do mês. A altura é o que andou naquele dia. Os fins de
+// semana cavam os vales que tornam o desenho legível como calendário — e é
+// justamente essa legibilidade que faz o vazio do dia 25 ler como decisão,
+// e não como falha de render.
+//
+// A peça inteira é a inversão do argumento da marca: no resto do ano, parar é
+// o problema. Aqui, a única coluna ausente é a única que está certa.
+const campo = document.getElementById('campo');
+const L = 904, DIAS = 31;
+const PASSO = L / (DIAS - 1);
+const D = 10, VAO = 13;
+
+//        1   2   3   4  5s 6d   7   8   9  10  11 12s 13d  14  15
+const FILA = [14, 17, 19, 16, 4, 2, 18, 21, 22, 20, 17, 4, 2, 19, 21,
+//            16  17  18 19s 20d  21  22  23  24  25  26s 27d 28  29  30  31
+              18, 16, 14,  3,  2, 13, 11,  9,  5,  0,  2,  2,  7,  8,  9, 5];
+const NATAL = 24;              // índice 0 = dia 1, portanto 24 = dia 25
+const ROTULOS = [[0,'01'], [9,'10'], [19,'20'], [30,'31']];
+
+for (let c = 0; c < DIAS; c++) {
+  const x = Math.round(c * PASSO);
+  const n = FILA[c];
+
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('div');
+    p.className = 'p';
+    p.style.left = (x - D / 2) + 'px';
+    p.style.bottom = (16 + i * VAO) + 'px';
+    // Os de baixo estão ali há mais tempo; o topo da pilha é o que chegou hoje.
+    // Um pouco mais presentes que na FIG. 01: aqui são 31 colunas e não 14, e
+    // o campo inteiro empalidece. O JPEG do Instagram come os tons mais baixos.
+    p.style.opacity = (0.34 + (i / Math.max(n - 1, 1)) * 0.30).toFixed(3);
+    campo.appendChild(p);
+  }
+
+  const t = document.createElement('div');
+  t.className = 'tique';
+  t.style.left = (x - 0.5) + 'px';
+  campo.appendChild(t);
+}
+
+// ─── O dia 25 ────────────────────────────────────────────────────────────────
+// Um anel aberto no lugar da coluna que não existe, e um prumo que sobe pelo
+// vazio até a cota. Em toda a série, a marca acesa é a exceção que se descobre;
+// aqui ela é uma ausência — foi preciso medir o que não aconteceu.
+const xN = Math.round(NATAL * PASSO);
+const ALTURA = 352;            // acima de qualquer coluna vizinha
+
+const prumo = document.createElement('div');
+prumo.className = 'prumo';
+prumo.style.left = (xN - 0.5) + 'px';
+prumo.style.bottom = '30px';
+prumo.style.height = (ALTURA - 30) + 'px';
+campo.appendChild(prumo);
+
+const anel = document.createElement('div');
+anel.className = 'anel';
+anel.style.left = (xN - 12) + 'px';
+anel.style.bottom = '9px';
+campo.appendChild(anel);
+
+// A cota cai à esquerda do prumo, alinhada à direita. À direita do dia 25 só
+// restam seis dias de mês e a margem de 88px: o texto vazaria. À esquerda há o
+// silêncio aberto por cima das colunas curtas da semana do Natal.
+const cota = document.createElement('div');
+cota.className = 'cota';
+cota.style.right = (L - xN + 20) + 'px';
+cota.style.bottom = (ALTURA - 13) + 'px';
+cota.style.textAlign = 'right';
+cota.style.whiteSpace = 'nowrap';
+cota.innerHTML = '25 DEZ<small>A ÚNICA FILA VAZIA DO ANO</small>';
+campo.appendChild(cota);
+
+// ─── A régua do mês ──────────────────────────────────────────────────────────
+// O primeiro rótulo encosta na margem esquerda e o último na direita; os do
+// meio ficam centrados no próprio tique. Mesma grade de 88px do resto da peça.
+ROTULOS.forEach(([c, texto], i) => {
+  const x = Math.round(c * PASSO);
+  const d = document.createElement('div');
+  d.className = 'dia';
+  d.textContent = texto;
+  d.style.top = '982px';
+  if (i === 0)                       d.style.left = '88px';
+  else if (i === ROTULOS.length - 1) d.style.right = '88px';
+  else { d.style.left = (88 + x) + 'px'; d.style.transform = 'translateX(-50%)'; }
+  document.body.appendChild(d);
+});
+</script>
