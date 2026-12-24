@@ -12,8 +12,8 @@
     "teste": "node testes/roda-tudo.js",
     "teste:um": "node --",
     "lint": "eslint .",
-    "format": "prettier --write \"src/**/*.{js,css}\" \"testes/**/*.js\" \"tools/**/*.{js,mjs}\" \"scripts/**/*.js\" \"*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.{js,css}\" \"testes/**/*.js\" \"tools/**/*.{js,mjs}\" \"scripts/**/*.js\" \"*.mjs\"",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"testes/**/*.js\" \"tools/**/*.{js,mjs}\" \"scripts/**/*.js\" \"manual/**/*.js\" \"*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.{js,css}\" \"testes/**/*.js\" \"tools/**/*.{js,mjs}\" \"scripts/**/*.js\" \"manual/**/*.js\" \"*.mjs\"",
     "verificar": "npm run lint && npm run format:check && npm run tipos && npm test",
     "tipos": "tsc -p jsconfig.json"
   },

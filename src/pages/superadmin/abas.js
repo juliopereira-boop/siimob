@@ -14,6 +14,7 @@ import { loadFeedback } from './telas/feedback.js';
 import { loadIndicacoes } from './telas/indicacoes.js';
 import { loadLeads } from './telas/interessados.js';
 import { initLogoUpload } from './telas/logo.js';
+import { manualAbrir, manualVista, podeTrocarDeAba } from './telas/manual/index.js';
 import { manutCarregar } from './telas/manutencao.js';
 import { loadMonitor } from './telas/monitor.js';
 
@@ -25,6 +26,9 @@ expor({
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
   switchSaTab: el => {
+    if (!podeTrocarDeAba()) return;
+    // Clicar na aba Manual volta para a lista de artigos.
+    if (el.dataset.name === 'manual') manualVista('');
     switchSaTab(el.dataset.name, el);
     ROTA.ir(enderecoDaAba());
   }
@@ -40,6 +44,7 @@ export function enderecoDaAba() {
   if (SA_ABA === 'clientes') return '';
   if (SA_ABA === 'assinaturas') return ['financeiro', cobrancaVista()].filter(Boolean).join('/');
   if (SA_ABA === 'site') return ['site', siteAdminVista()].filter(Boolean).join('/');
+  if (SA_ABA === 'manual') return ['manual', manualVista()].filter(Boolean).join('/');
   return SA_ABA;
 }
 
@@ -48,6 +53,7 @@ export function abrirAbaDoEndereco(/** @type {string} */ sub) {
   const nome = pasta === 'financeiro' ? 'assinaturas' : pasta || 'clientes';
   const aba = [...document.querySelectorAll('.sa-tab')].find(t => t.dataset.name === nome);
   if (nome === 'assinaturas') cobrancaVista(tela);
+  if (nome === 'manual') manualVista(sub.split('/').slice(1).join('/'));
   switchSaTab(aba ? nome : 'clientes', aba || document.querySelector('.sa-tab'));
   if (nome === 'site') siteAdminVista(tela);
   ROTA.trocar(enderecoDaAba());
@@ -68,6 +74,7 @@ function switchSaTab(name, el) {
     'monitor',
     'avisos',
     'site',
+    'manual',
     'indica',
     'plataforma'
   ].forEach(t => {
@@ -95,5 +102,6 @@ function switchSaTab(name, el) {
     });
     siteAdminAbrir();
   }
+  if (name === 'manual') manualAbrir(() => ROTA.ir(enderecoDaAba()));
   if (name === 'indica') loadIndicacoes();
 }

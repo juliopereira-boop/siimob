@@ -370,3 +370,11 @@ for i in 1 2; do
 done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
      -f testes/sql/prova-cobranca-bloquear.sql
+
+# Manual de uso: importação, busca e quem pode o quê, duas vezes.
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-26_manual_de_uso.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COB_BANCO" -q -v ON_ERROR_STOP=1 -o /dev/null \
+     -f testes/sql/prova-manual.sql

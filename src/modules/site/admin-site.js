@@ -10,6 +10,7 @@
 // pública. As imagens vão para o bucket público "site".
 import { esc } from '../../shared/utils/texto.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { enviarImagem } from './enviar-imagem.js';
 import { ICONES } from './marca.js';
 import { markdown, minutosDeLeitura, slugDe } from './markdown.js';
 
@@ -161,38 +162,11 @@ async function subir(
 ) {
   const arq = input.files && input.files[0];
   if (!arq) return;
-  if (!/^image\/(png|jpeg|webp|gif)$/.test(arq.type)) {
-    SA.toast('Envie uma imagem PNG, JPG, WebP ou GIF.', 'error');
-    input.value = '';
-    return;
-  }
-  if (arq.size > 5 * 1024 * 1024) {
-    SA.toast(`Imagem grande demais (${(arq.size / 1048576).toFixed(1)} MB). O limite é 5 MB.`, 'error');
-    input.value = '';
-    return;
-  }
-  const nome = `${pasta}/${Date.now()}-${arq.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-')}`;
   try {
-    const r = await fetch(`${SA.url()}/storage/v1/object/site/${nome}`, {
-      method: 'POST',
-      headers: {
-        apikey: SA.key(),
-        Authorization: `Bearer ${SA.key()}`,
-        'Content-Type': arq.type,
-        'x-upsert': 'true'
-      },
-      body: arq
-    });
-    if (!r.ok) {
-      const t = await r.text().catch(() => '');
-      throw new Error(
-        /Bucket not found/i.test(t) ? 'o bucket "site" não existe (rode o SQL do site)' : 'HTTP ' + r.status
-      );
-    }
-    pronto(`${SA.url()}/storage/v1/object/public/site/${nome}`);
+    pronto(await enviarImagem(arq, pasta, { url: SA.url(), chave: SA.key() }));
     SA.toast('Imagem enviada', 'success');
   } catch (e) {
-    SA.toast('Não consegui enviar a imagem: ' + /** @type {Error} */ (e).message, 'error');
+    SA.toast(/** @type {Error} */ (e).message, 'error');
   } finally {
     input.value = '';
   }

@@ -618,3 +618,21 @@ andamento, usados no contrato da Venda e no documento da Locação).
 Testes: `testes/sql/prova-assinatura.sql`, `testes/conectores/assinaturas*.test.mjs`,
 `testes/t-assinatura-*.js` (o banco e o provedor de mentira estão em
 `testes/apoio-assinatura.js`).
+
+## Manual de uso (`/manual`, a lâmpada e superadmin › Manual)
+
+A lâmpada na ponta esquerda da faixa de busca (`src/shared/ui/lampada.js`) abre um menu de ajuda com o fundo desfocado. Opção nova é uma linha em `OPCOES`. "Manual de uso" abre `/manual` em outra aba, para quem está trabalhando não perder a tela.
+
+| Endereço | O que é |
+|---|---|
+| `/manual` | início: busca ao vivo e assuntos |
+| `/manual/<assunto>` | os artigos do assunto, por grupo |
+| `/manual/<assunto>/<artigo>` | o artigo, com índice e vizinhos |
+| `/manual/busca?q=` | todos os resultados (por isso nenhum assunto pode se chamar `busca`) |
+| `/superadmin/manual`, `.../assuntos`, `.../artigo/<id>` | gestão, só pelo superadmin |
+
+**Público, sem login.** O manual descreve o sistema, não os dados de ninguém: as imagens são feitas em base fictícia, num Postgres local. Sem `tenant_id`; a chave pública só lê o que está publicado, e só o superadmin escreve (`database/migrations/2026-12-26_manual_de_uso.sql`, prova em `testes/sql/prova-manual.sql`).
+
+**Dois donos do texto.** Os artigos do sistema nascem no repositório (`manual/artigos`, regras em `manual/LEIA-ME.md`) e viajam em `public/manual-conteudo.json`, montado por `node manual/ferramentas/pacote.js`. No superadmin, **Importar artigos do sistema** traz os novos e atualiza os que ninguém tocou. O que foi editado ou criado no superadmin nunca é sobrescrito, e nada é apagado nem volta ao ar sozinho. "Voltar ao texto do sistema" desfaz a edição de um artigo.
+
+**Funcionalidade nova só está pronta com o artigo dela.** `testes/t-manual-pacote.js` reprova link quebrado, imagem que falta e pacote desatualizado; ele não sabe que falta artigo, isso é de quem entrega.

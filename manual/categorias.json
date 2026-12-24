@@ -1,0 +1,15 @@
+[
+  { "slug": "primeiros-passos", "nome": "Primeiros passos", "icone": "inicio", "descricao": "Entrar, proteger a conta, achar as coisas e entender a tela inicial." },
+  { "slug": "leads", "nome": "Leads", "icone": "lead", "descricao": "Do primeiro contato ao ganho: funil, ficha, visitas e resultados." },
+  { "slug": "atendimento", "nome": "Central de atendimento", "icone": "conversa", "descricao": "Conversas do WhatsApp, distribuição, prazo de resposta e a ELIA." },
+  { "slug": "pre-analise", "nome": "Pré-análise", "icone": "pre", "descricao": "Dossiê do comprador, documentos, crédito e decisão." },
+  { "slug": "disposicao", "nome": "Disposição de unidades", "icone": "disposicao", "descricao": "Mapa de unidades, preços, reservas e fluxo de pagamento." },
+  { "slug": "venda", "nome": "Venda", "icone": "venda", "descricao": "Proposta, contrato, assinatura eletrônica e envio ao repasse." },
+  { "slug": "repasse", "nome": "Repasse", "icone": "repasse", "descricao": "O processo no banco, da documentação ao contrato assinado." },
+  { "slug": "registro", "nome": "Registro", "icone": "registro", "descricao": "ITBI, cartório, exigências e matrícula registrada." },
+  { "slug": "locacao", "nome": "Locação", "icone": "locacao", "descricao": "Imóveis, contratos, cobranças, repasses e vistorias." },
+  { "slug": "financeiro", "nome": "Financeiro", "icone": "financeiro", "descricao": "Comissões, contas, carteira de clientes, conciliação e DRE." },
+  { "slug": "configuracoes", "nome": "Configurações", "icone": "config", "descricao": "Usuários, permissões, cadastros e regras de cada módulo." },
+  { "slug": "workflow", "nome": "Workflow", "icone": "workflow", "descricao": "Desenhar as etapas por onde cada processo anda." },
+  { "slug": "integracoes", "nome": "Integrações", "icone": "integracao", "descricao": "WhatsApp, Meta, portais, inteligência artificial e assinatura." }
+]

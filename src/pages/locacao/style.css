@@ -1,4 +1,23 @@
 /* Módulo Locação (src/pages/locacao/main.js) */
+
+/* A base da página, como em todas as telas. O siimob.css só a aplica em
+   body.sb; sem isto a Locação e o Financeiro (que importa este arquivo) saíam na
+   fonte padrão do navegador, com 8px de margem em volta do cabeçalho. */
+body {
+  margin: 0;
+  font-family: var(--sb-ui, Inter, system-ui, sans-serif);
+  background: var(--sb-vellum, #f4f6f4);
+  color: var(--sb-tinta, #09201d);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 .lc {
   max-width: 1320px;
   margin: 0 auto;

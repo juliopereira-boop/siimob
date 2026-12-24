@@ -1,0 +1,100 @@
+/* Superadmin › Manual. Tabelas, botões e barra de texto vêm da aba Site
+   (src/modules/site/admin-site.css); aqui, só o que é do manual. */
+.mna-filtros {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.2rem 0 1rem;
+}
+.mna-filtros input,
+.mna-filtros select {
+  width: auto;
+  min-width: 190px;
+}
+.mna-filtros input {
+  flex: 1;
+}
+.st-importou {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 8px;
+  background: rgba(14, 140, 127, 0.1);
+  font-size: 0.85rem;
+}
+.mna-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.7rem;
+  padding: 0.4rem 0 1rem;
+}
+.mna-form .form-group {
+  flex: 1 1 180px;
+}
+.mna-ficha {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+  margin: 0.8rem 0 1rem;
+}
+.mna-larga {
+  grid-column: span 2;
+}
+.mna-dois {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.mna-dois > div {
+  min-width: 0;
+}
+.mna-dois .st-conteudo,
+.mna-previa {
+  height: max(420px, calc(100vh - 260px));
+}
+.mna-previa {
+  overflow: auto;
+}
+.mna-previa figure {
+  margin: 1rem 0;
+}
+.mna-previa img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.mna-previa figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+.mna-previa blockquote {
+  margin: 0.9rem 0;
+  padding: 0.7rem 0.95rem;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4f2;
+}
+.mna-previa .aviso-dica {
+  background: #fff7de;
+}
+.mna-previa .aviso-atencao {
+  background: #fbeceb;
+}
+.mna-previa .aviso-quem {
+  background: #e6f4f1;
+}
+.mna-ficha :disabled {
+  background: #f1f4f2;
+  color: var(--t3);
+}
+@media (max-width: 900px) {
+  .mna-ficha,
+  .mna-dois {
+    grid-template-columns: 1fr;
+  }
+  .mna-larga {
+    grid-column: auto;
+  }
+}

@@ -1,0 +1,220 @@
+/* ═══ A lâmpada do cabeçalho ══════════════════════════════════════════════
+   Marcação e comportamento em src/shared/ui/lampada.js. Apagada, ela é só um
+   traço claro sobre o escuro; a luz é o único amarelo do cabeçalho, e por isso
+   não precisa piscar para ser vista. */
+
+.sb-lampada {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.62);
+  cursor: pointer;
+}
+.sb-lampada svg {
+  position: relative;
+  stroke: currentColor;
+  overflow: visible;
+}
+.sb-lampada-cupula {
+  fill: rgba(255, 213, 102, 0);
+  transition:
+    fill 0.22s ease,
+    stroke 0.22s ease;
+}
+.sb-lampada-fio,
+.sb-lampada-rosca {
+  transition: stroke 0.22s ease;
+}
+/* A claridade que se espalha na faixa. É um degradê com opacidade, não um
+   filtro: não custa nada a cada quadro. */
+.sb-lampada::before {
+  content: '';
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 214, 110, 0.5) 0%,
+    rgba(255, 196, 70, 0.2) 34%,
+    rgba(255, 190, 60, 0) 68%
+  );
+  opacity: 0;
+  transform: scale(0.55);
+  transition:
+    opacity 0.28s ease,
+    transform 0.34s ease;
+  pointer-events: none;
+}
+.sb-lampada:hover::before,
+.sb-lampada:focus-visible::before,
+.sb-lampada.acesa::before {
+  opacity: 1;
+  transform: none;
+}
+.sb-lampada:hover .sb-lampada-cupula,
+.sb-lampada:focus-visible .sb-lampada-cupula,
+.sb-lampada.acesa .sb-lampada-cupula {
+  fill: #ffd566;
+  stroke: #ffe59a;
+}
+.sb-lampada:hover .sb-lampada-fio,
+.sb-lampada:focus-visible .sb-lampada-fio,
+.sb-lampada.acesa .sb-lampada-fio {
+  stroke: #a35d00;
+}
+.sb-lampada:hover .sb-lampada-rosca,
+.sb-lampada:focus-visible .sb-lampada-rosca,
+.sb-lampada.acesa .sb-lampada-rosca {
+  stroke: #fff;
+}
+.sb-lampada:focus-visible {
+  outline: 2px solid #ffd566;
+  outline-offset: 1px;
+}
+
+/* Na faixa ela fica no canto, sem tirar a busca do centro. */
+.sb-busca-faixa {
+  position: relative;
+}
+.sb-busca-faixa > .sb-lampada {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  margin-top: -18px;
+}
+
+/* ── O menu, com o fundo desfocado ─────────────────────────────────────── */
+.sb-lampada-tela {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: rgba(4, 32, 29, 0.42);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  color: var(--sb-tinta);
+  font-family: var(--sb-ui);
+}
+.sb-lampada-tela[open] {
+  animation: sb-lampada-fundo 0.18s ease;
+}
+.sb-lampada-tela::backdrop {
+  background: none;
+}
+.sb-lampada-menu {
+  position: absolute;
+  left: var(--lampada-x, 14px);
+  top: var(--lampada-y, 8px);
+}
+.sb-lampada-lista {
+  position: relative;
+  width: min(320px, calc(100vw - 28px));
+  margin-top: 12px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--sb-papel);
+  box-shadow: 0 24px 60px rgba(4, 32, 29, 0.38);
+  transform-origin: 18px -10px;
+  animation: sb-lampada-menu 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+/* O bico aponta para a lâmpada. */
+.sb-lampada-lista::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: -6px;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px 0 0 0;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.sb-lampada-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.sb-lampada-item:hover,
+.sb-lampada-item:focus-visible {
+  background: var(--sb-mar-lavado);
+}
+.sb-lampada-item:focus-visible {
+  outline: 2px solid var(--sb-mar);
+  outline-offset: -2px;
+}
+.sb-lampada-icone {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  background: #fff3d1;
+  color: #8a5200;
+}
+.sb-lampada-item strong {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.sb-lampada-item small {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.78rem;
+  color: var(--sb-tinta2);
+}
+
+@keyframes sb-lampada-fundo {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sb-lampada-menu {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px);
+  }
+}
+@media (max-width: 640px) {
+  /* Sem largura para a busca centrada e a lâmpada no canto: viram vizinhas. */
+  .sb-busca-faixa {
+    gap: 6px;
+  }
+  .sb-busca-faixa > .sb-lampada {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-lampada-tela[open],
+  .sb-lampada-lista {
+    animation: none;
+  }
+  .sb-lampada::before,
+  .sb-lampada-cupula,
+  .sb-lampada-fio,
+  .sb-lampada-rosca {
+    transition: none;
+  }
+}

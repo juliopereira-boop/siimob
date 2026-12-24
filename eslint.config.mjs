@@ -29,7 +29,7 @@ export default [
     }
   },
   {
-    files: ['testes/**/*.js', 'tools/**/*.js', 'scripts/**/*.js'],
+    files: ['testes/**/*.js', 'tools/**/*.js', 'scripts/**/*.js', 'manual/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'commonjs',

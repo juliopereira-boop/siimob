@@ -33,6 +33,9 @@
 /privacidade                           /privacidade.html          200
 /termos                                /termos.html               200
 /blog/:post                            /blog.html                 200
+/manual                                /manual.html               200
+/manual/:categoria                     /manual.html               200
+/manual/:categoria/:artigo             /manual.html               200
 /login                                 /entrar.html               200
 /redefinir-senha                       /redefinir-senha.html      200
 /superadmin/*                          /superadmin.html           200

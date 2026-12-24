@@ -179,6 +179,7 @@ const SLUGS_RESERVADOS = [
   'blog',
   'links',
   'contato',
+  'manual',
   'superadmin',
   'indica',
   'indicasii',

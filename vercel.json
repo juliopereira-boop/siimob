@@ -77,6 +77,18 @@
       "destination": "/blog.html"
     },
     {
+      "source": "/manual",
+      "destination": "/manual.html"
+    },
+    {
+      "source": "/manual/:categoria",
+      "destination": "/manual.html"
+    },
+    {
+      "source": "/manual/:categoria/:artigo",
+      "destination": "/manual.html"
+    },
+    {
       "source": "/login",
       "destination": "/entrar.html"
     },

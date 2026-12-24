@@ -52,14 +52,33 @@ function emLinha(/** @type {string} */ t) {
 // alternativo some do alt em vez de virar <code> ali dentro.
 const semMarcador = (/** @type {string} */ s) => s.replace(/\uE000\d+\uE000/g, '');
 
-/** Converte o texto do post em HTML seguro. */
-export function markdown(/** @type {string} */ fonte) {
+// No manual, a citação que começa por um destes nomes é um aviso com cor própria.
+const AVISO = /^\*\*(Dica|Atenção|Quem pode):\*\*/;
+/** @type {Record<string, string>} */
+const CLASSE_AVISO = { Dica: 'dica', Atenção: 'atencao', 'Quem pode': 'quem' };
+
+/**
+ * Converte o texto do post em HTML seguro.
+ * `manual` liga o que só o manual usa: endereço em cada título (para o índice do
+ * artigo), legenda embaixo da imagem e avisos com cor.
+ * @param {string} fonte @param {{manual?: boolean}=} opc
+ */
+export function markdown(fonte, opc) {
+  const manual = !!(opc && opc.manual);
+  /** @type {Set<string>} */ const ids = new Set();
+  const idDe = (/** @type {string} */ t) => {
+    const base = slugDe(t) || 'secao';
+    let id = base;
+    for (let i = 2; ids.has(id); i++) id = `${base}-${i}`;
+    ids.add(id);
+    return id;
+  };
   const linhas = String(fonte || '')
     .replace(/\r\n?/g, '\n')
     .split('\n');
   const out = /** @type {string[]} */ ([]);
   /** @type {string[]} */ let para = [];
-  /** @type {{tipo:'ul'|'ol', itens:string[]}|null} */ let lista = null;
+  /** @type {{tipo:'ul'|'ol', itens:string[], de?:number}|null} */ let lista = null;
   /** @type {string[]} */ let citacao = [];
 
   const fecharPara = () => {
@@ -69,12 +88,17 @@ export function markdown(/** @type {string} */ fonte) {
   const fecharLista = () => {
     if (lista)
       out.push(
-        `<${lista.tipo}>${lista.itens.map(i => `<li>${emLinha(esc(i))}</li>`).join('')}</${lista.tipo}>`
+        // Imagem entre o passo 2 e o 3 fecha a lista; a próxima continua do 3.
+        `<${lista.tipo}${(lista.de || 1) > 1 ? ` start="${lista.de}"` : ''}>${lista.itens.map(i => `<li>${emLinha(esc(i))}</li>`).join('')}</${lista.tipo}>`
       );
     lista = null;
   };
   const fecharCitacao = () => {
-    if (citacao.length) out.push(`<blockquote><p>${emLinha(esc(citacao.join(' ')))}</p></blockquote>`);
+    const aviso = manual && AVISO.exec(citacao[0] || '');
+    if (citacao.length)
+      out.push(
+        `<blockquote${aviso ? ` class="aviso-${CLASSE_AVISO[aviso[1]]}"` : ''}><p>${emLinha(esc(citacao.join(' ')))}</p></blockquote>`
+      );
     citacao = [];
   };
   const fecharTudo = () => {
@@ -97,7 +121,7 @@ export function markdown(/** @type {string} */ fonte) {
       fecharTudo();
       // # e ## viram h2 (o h1 da página é o título do post), ### h3, #### h4.
       const n = Math.max(2, m[1].length);
-      out.push(`<h${n}>${emLinha(esc(m[2]))}</h${n}>`);
+      out.push(`<h${n}${manual ? ` id="${idDe(m[2])}"` : ''}>${emLinha(esc(m[2]))}</h${n}>`);
     } else if (/^(\*{3,}|-{3,}|_{3,})$/.test(l.trim())) {
       fecharTudo();
       out.push('<hr>');
@@ -113,18 +137,20 @@ export function markdown(/** @type {string} */ fonte) {
         lista = { tipo: 'ul', itens: [] };
       }
       lista.itens.push(m[1]);
-    } else if ((m = /^\s*\d+[.)]\s+(.+)$/.exec(l))) {
+    } else if ((m = /^\s*(\d{1,3})[.)]\s+(.+)$/.exec(l))) {
       fecharPara();
       fecharCitacao();
       if (!lista || lista.tipo !== 'ol') {
         fecharLista();
-        lista = { tipo: 'ol', itens: [] };
+        lista = { tipo: 'ol', itens: [], de: Number(m[1]) };
       }
-      lista.itens.push(m[1]);
-    } else if (/^!\[[^\]]*\]\([^)\s]+\)$/.test(l.trim())) {
+      lista.itens.push(m[2]);
+    } else if ((m = /^!\[([^\]]*)\]\([^)\s]+\)$/.exec(l.trim()))) {
       // Imagem sozinha na linha vira figura, sem parágrafo em volta.
       fecharTudo();
-      out.push(`<figure>${emLinha(esc(l.trim()))}</figure>`);
+      out.push(
+        `<figure>${emLinha(esc(l.trim()))}${manual && m[1] ? `<figcaption>${emLinha(esc(m[1]))}</figcaption>` : ''}</figure>`
+      );
     } else {
       fecharLista();
       fecharCitacao();

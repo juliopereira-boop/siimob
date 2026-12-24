@@ -34,6 +34,11 @@ Vieram do dono, repetidas, e valem acima de qualquer conveniência técnica:
    `src/pages/<módulo>/telas/<tela>.js`, nunca no `main.js`. Módulo novo entra em
    `vercel.json` **e** `public/_redirects` com `/:pasta*`. Janela por cima da
    tela não tem endereço. Provas: `t-enderecos` e `t-estrutura`.
+8. **Funcionalidade nova vem com o artigo dela no manual.** *"cada
+   funcionalidade precisa ser catalogada e ter um manual"* (24/12/2026). O texto
+   fica em `manual/artigos/<assunto>/`, as imagens saem do robô de capturas (base
+   fictícia, nunca a de cliente) e as regras estão em `manual/LEIA-ME.md`. Prova:
+   `t-manual-pacote`.
 
 Antes de qualquer alteração que chegue a produção, a pergunta é: *se isto
 estiver errado, quem é o cliente que descobre, e como?*
