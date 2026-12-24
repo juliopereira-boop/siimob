@@ -34,6 +34,7 @@ import { hojeISO } from '../../../shared/utils/datas.js';
 import { esc } from '../../../shared/utils/texto.js';
 import { INDICE_NOME } from '../estado.js';
 import { somaDias } from './cobrancas.js';
+import { lancamentosDoContrato } from './lancamentos.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -272,7 +273,7 @@ const previaTexto = (/** @type {any} */ c, /** @type {any} */ p) => {
   }. ${brl(p.valor_antes)} → ${brl(p.valor_depois)}.`;
 };
 
-function abrirContrato(/** @type {string} */ id) {
+export function abrirContrato(/** @type {string} */ id) {
   const c = contrato(id);
   if (!c) return;
   const ativo = c.status === 'ativo';
@@ -318,6 +319,7 @@ function abrirContrato(/** @type {string} */ id) {
       ${fechado ? b('lcDocumento', 'Termo de entrega de chaves', 'data-tipo="entrega_chaves"') : ''}
       ${ativo ? b('lcEncerrar', 'Encerrar ou rescindir', '', 'lc-perigo') : ''}
     </div>
+    ${ativo || G.lancamentos.some(x => x.contrato_id === c.id && !x.repasse_id) ? lancamentosDoContrato(c.id) : ''}
     <h3 class="lc-ficha-h">Histórico</h3>${historico.length ? `<ul class="lc-lista">${historico.join('')}</ul>` : '<p class="lc-dica">Sem reajustes, renovações ou rescisão ainda.</p>'}
     <h3 class="lc-ficha-h">Vistorias</h3>${vist.length ? `<ul class="lc-lista">${vist.join('')}</ul>` : '<p class="lc-dica">Nenhuma vistoria deste contrato.</p>'}`,
     null

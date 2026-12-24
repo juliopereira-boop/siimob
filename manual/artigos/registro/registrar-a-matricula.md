@@ -39,5 +39,5 @@ A coluna **Matrícula** da **Listagem** mostra o número. Quem ainda não tem ap
 ## Veja também
 
 - [Mover o processo no Registro](/manual/registro/mover-de-etapa)
-- [Arquivar um processo de registro](/manual/registro/arquivar-um-processo)
+- [Arquivar e desarquivar um processo de registro](/manual/registro/arquivar-um-processo)
 - [Anexar documentos ao processo](/manual/repasse/anexar-documentos)

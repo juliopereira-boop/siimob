@@ -12,6 +12,10 @@ export const G = {
   filters: { search: '', empr: '', banco: '', itbi: '' },
   dashFilters: { empr: '', banco: '', cartorio: '', search: '' },
   activeCase: null,
+  verArquivados: false,
+  /** @type {Record<string, string[]>} */
+  edges: {},
+  wfLock: false,
   itbiStatus: ''
 };
 

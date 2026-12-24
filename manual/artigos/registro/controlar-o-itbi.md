@@ -38,7 +38,7 @@ No quadro ou na **Listagem**, use o filtro **ITBI** e escolha **Pendente** ou **
 
 ## Dúvidas comuns
 
-**Cliquei em Pendente e não vi diferença no botão.** Clique em **Salvar** e confira a etiqueta no cartão: é ela que confirma o status gravado.
+**Cliquei no status e o cartão não mudou.** O botão fica destacado, mas só grava quando você clica em **Salvar**. Depois disso a etiqueta aparece no cartão.
 
 **Pagar o ITBI muda a etapa?** Não. Mova o processo você mesmo.
 

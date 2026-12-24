@@ -113,7 +113,7 @@ function renderPtPagination(total) {
     }
     html += `<button class="pt-pg-btn ${i === G.ptPage ? 'active' : ''}" data-acao="ptGo" data-n="${esc(i)}">${i + 1}</button>`;
   }
-  html += `<button class="pt-pg-btn" ${G.ptPage === pages - 1 ? 'disabled' : ''} data-acao="ptGo" data-n="${esc(G.ptPage + 1)}">Proximo</button>`;
+  html += `<button class="pt-pg-btn" ${G.ptPage === pages - 1 ? 'disabled' : ''} data-acao="ptGo" data-n="${esc(G.ptPage + 1)}">Próximo</button>`;
   el.innerHTML = html;
 }
 
@@ -218,7 +218,7 @@ async function savePartner() {
   const name = document.getElementById('pt-f-name').value.trim();
   const empresaId = document.getElementById('pt-f-empresa').value;
   if (!name) {
-    toast('Nome e obrigatorio', 'error');
+    toast('Nome é obrigatório', 'error');
     return;
   }
   if (!empresaId) {
@@ -292,7 +292,7 @@ async function savePartner() {
 }
 
 async function deletePartner(id, name) {
-  if (!confirm(`Excluir o cadastro de "${name}"? Esta acao nao pode ser desfeita.`)) return;
+  if (!confirm(`Excluir o cadastro de "${name}"? Esta ação não pode ser desfeita.`)) return;
   const partner = G.partners.find(p => p.id === id);
   const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${id}`, {
     method: 'DELETE',
@@ -449,7 +449,7 @@ function openEmpresaModal(id) {
 async function saveEmpresa() {
   const name = document.getElementById('ce-f-name').value.trim();
   if (!name) {
-    toast('Nome da empresa e obrigatorio', 'error');
+    toast('Nome da empresa é obrigatório', 'error');
     return;
   }
   const payload = {

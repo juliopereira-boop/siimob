@@ -13,10 +13,10 @@ O laudo de avaliação tem validade. Se ele vencer antes da assinatura, o banco 
 ## Registrar o vencimento
 
 1. Abra a ficha em **Gerenciar**, na aba **Dados**.
-2. Em **Venc. Avaliacao**, informe a data em que o laudo vence.
+2. Em **Venc. Avaliação**, informe a data em que o laudo vence.
 3. Clique em **Salvar**.
 
-![Campo Venc. Avaliacao na aba Dados da ficha](/images/manual/repasse/acompanhar-prazos-1.webp)
+![Campo Venc. Avaliação na aba Dados da ficha](/images/manual/repasse/acompanhar-prazos-1.webp)
 
 ## Ver no calendário
 

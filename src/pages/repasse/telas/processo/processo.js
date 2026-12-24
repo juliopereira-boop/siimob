@@ -9,7 +9,16 @@ import { esc } from '../../../../shared/utils/texto.js';
 import { closeModal, fmtDT, motivoDoErro, selOpts, selOptsId, toast, v } from '../../base.js';
 import { loadData, populateFilterOptions } from '../../dados.js';
 import { G } from '../../estado.js';
-import { avisoBloqueio, hasPerm, papelLegivel, podeEditarConferindo, podeMover } from '../../regras.js';
+import {
+  avisoBloqueio,
+  hasPerm,
+  motivoDeNaoEditar,
+  nivelNaEtapa,
+  papelLegivel,
+  podeEditarConferindo,
+  podeLiberarEdicao,
+  podeMover
+} from '../../regras.js';
 import { loadAnalistas } from '../cadastros/analistas.js';
 import { loadEmpresas, loadPartners } from '../cadastros/correspondentes.js';
 import { loadImobs } from '../cadastros/imobiliarias.js';
@@ -94,15 +103,19 @@ export async function openCard(id) {
         Boolean
       );
       const motivo = !hasPerm('editar_repasses')
-        ? 'Seu acesso não inclui <b>Editar operações</b>.'
-        : dono
-          ? `Processo de <b>${esc(dono)}</b>.`
-          : 'Processo <b>sem responsável definido</b>.';
+        ? 'Seu acesso não inclui <b>Editar processos</b>. Peça ao gestor.'
+        : nivelNaEtapa(c.stage_id) !== 'editar'
+          ? 'Nesta etapa o seu acesso é só de leitura. Peça ao gestor.'
+          : dono
+            ? `Processo de <b>${esc(dono)}</b>.`
+            : 'Processo <b>sem responsável definido</b>.';
       _lock.style.display = '';
       _lock.innerHTML =
         `${motivo} Você está apenas visualizando. ` +
-        `<span style="opacity:.75">Seu acesso: <b>${esc(papelLegivel())}</b>.</span> ` +
-        `<button class="btn btn-ghost btn-sm" style="margin-left:.4rem" data-acao="liberarEdicao" data-id="${esc(c.id)}">Liberar edição</button>`;
+        `<span style="opacity:.75">Seu acesso: <b>${esc(papelLegivel())}</b>.</span>` +
+        (podeLiberarEdicao(c)
+          ? ` <button class="btn btn-ghost btn-sm" style="margin-left:.4rem" data-acao="liberarEdicao" data-id="${esc(c.id)}">Liberar edição</button>`
+          : '');
     }
   }
   document.getElementById('mc-title').textContent = c.client_name;
@@ -163,18 +176,18 @@ function renderModalDet() {
       <div class="form-group"><label>Telefone</label><input id="e-phone" value="${esc(c.client_phone || '')}"></div>
       <div class="form-group"><label>E-mail</label><input id="e-email" value="${esc(c.client_email || '')}"></div>
     </div>
-    <div class="form-section-title">Imovel</div>
+    <div class="form-section-title">Imóvel</div>
     <div class="form-grid">
       <div class="form-group full"><label>Empreendimento</label><input id="e-development" value="${esc(c.development || '')}" list="dl-developments"></div>
       <div class="form-group"><label>Bloco</label><input id="e-block" value="${esc(c.block || '')}"></div>
       <div class="form-group"><label>Unidade</label><input id="e-unit" value="${esc(c.unit || '')}"></div>
       <div class="form-group"><label>Valor (R$)</label><input id="e-value" type="text" inputmode="decimal" data-acao-input="maskValor" data-acao-blur="blurValor" value="${c.contract_value != null && c.contract_value !== '' ? Number(c.contract_value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}"></div>
-      <div class="form-group"><label>Venc. Avaliacao</label><input id="e-eval" type="date" value="${c.evaluation_expiry || ''}"></div>
+      <div class="form-group"><label>Venc. Avaliação</label><input id="e-eval" type="date" value="${c.evaluation_expiry || ''}"></div>
     </div>
     <div class="form-section-title">Parceiro e equipe</div>
     <div class="form-grid">
       ${G.isCorrTenant ? `<div class="form-group"><label>Correspondente</label><input value="${esc(G.fixedCorr || c.partner_name || '')}" disabled></div>` : `<div class="form-group"><label>Correspondente</label><select id="e-partner">${selOptsId(G.empresas, c.empresa_id, c.partner_name)}</select></div>`}
-      <div class="form-group"><label>Imobiliaria</label><select id="e-re" data-acao-change="aoTrocarImobiliaria" data-pre="e">${selOpts(_imobNames(), c.real_estate_name)}</select></div>
+      <div class="form-group"><label>Imobiliária</label><select id="e-re" data-acao-change="aoTrocarImobiliaria" data-pre="e">${selOpts(_imobNames(), c.real_estate_name)}</select></div>
       <div class="form-group"><label>Usuário Correspondente</label><select id="e-usuario">${selOptsId(G.partners, c.correspondente_id, p.usuario_correspondente)}</select></div>
       <div class="form-group"><label>Analista</label><select id="e-manager">${selOptsId(G.analistas, c.analista_id, c.manager_name)}</select></div>
       <div class="form-group"><label>Coordenador</label><select id="e-coordenador" data-acao-change="aoTrocarCoordenador" data-pre="e">${selOpts(_coordenadorNames(), _coordenadorDoCorretor(c.broker_name))}</select></div>
@@ -199,7 +212,7 @@ function renderModalDet() {
       </div>
       <div class="form-group"><label>Data/hora</label><input id="e-ent-date" type="datetime-local" value="${esc(String(p.agendamento_data || p.entrevista_data || '').slice(0, 16))}"></div>
     </div>
-    <div class="form-section-title">Observacoes</div>
+    <div class="form-section-title">Observações</div>
     <div class="form-group full"><textarea id="e-obs" rows="4">${esc(c.observations || '')}</textarea></div>`;
   avisoCoordenador('e');
 }
@@ -260,7 +273,7 @@ function renderModalHist() {
         });
       });
       if (!items.length) {
-        body.innerHTML = '<span style="color:var(--t3);font-size:.78rem">Sem historico.</span>';
+        body.innerHTML = '<span style="color:var(--t3);font-size:.78rem">Sem histórico.</span>';
         return;
       }
       items.sort((a, b) => new Date(b.ts) - new Date(a.ts));
@@ -289,7 +302,7 @@ function renderModalEvts() {
   const body = document.getElementById('mc-body');
   body.innerHTML = '<div class="spinner" style="margin:1.5rem auto;display:block"></div>';
   const commentBox = `<div style="margin-top:1rem;display:flex;gap:.45rem">
-    <input id="new-comment" placeholder="Adicionar comentario..." style="flex:1;padding:.42rem .65rem;border:1px solid var(--border);border-radius:7px;font-size:.78rem">
+    <input id="new-comment" placeholder="Adicionar comentário..." style="flex:1;padding:.42rem .65rem;border:1px solid var(--border);border-radius:7px;font-size:.78rem">
     <button class="btn btn-primary btn-sm" data-acao="addComment">Enviar</button></div>`;
   const icons = { stage_change: 'M', comment: 'C', edit: 'E', document: 'D' };
   const cls = { stage_change: 'stage', comment: 'comment', edit: 'edit', document: 'edit' };
@@ -336,12 +349,7 @@ async function saveCase() {
     return;
   }
   if (!(await podeEditarConferindo(G.editingCaseData))) {
-    toast(
-      hasPerm('editar_repasses')
-        ? 'Este processo não é seu. Use "Liberar edição" no topo do cartão.'
-        : 'Sem permissão para editar operações',
-      'error'
-    );
+    toast(motivoDeNaoEditar(G.editingCaseData), 'error');
     return;
   }
   const stageId = document.getElementById('mc-stage-sel').value;

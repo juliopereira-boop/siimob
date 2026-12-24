@@ -3,7 +3,7 @@ titulo: Lançar despesa ou crédito do proprietário
 resumo: Desconte um conserto ou some um valor no próximo repasse do dono do imóvel.
 grupo: Dinheiro
 ordem: 150
-busca: conserto, manutenção, desconto do proprietário, reembolso, ajuste
+busca: conserto, manutenção, desconto do proprietário, reembolso, ajuste, excluir lançamento, lançamento errado
 ---
 
 A empresa pagou um conserto que é do proprietário? Lance como despesa, e o valor sai do próximo repasse.
@@ -25,13 +25,22 @@ A empresa pagou um conserto que é do proprietário? Lance como despesa, e o val
 
 ![Janela de lançamento com uma despesa de conserto](/images/manual/locacao/lancar-despesa-ou-credito-2.webp)
 
-A mensagem **Lançamento registrado. Entra no próximo repasse.** confirma.
+A mensagem **Lançamento registrado. Entra no próximo repasse. Veja em Repasses.** confirma.
 
 ## Quando o valor é descontado
 
 O lançamento espera a próxima baixa de cobrança deste contrato. Ele não altera um repasse que já foi criado.
 
-> **Atenção:** depois de salvo, o lançamento não aparece em uma lista e não pode ser apagado pela tela. Se errou, lance o mesmo valor com o **Tipo** contrário para compensar.
+## Conferir ou excluir um lançamento
+
+Enquanto espera, o lançamento aparece em dois lugares, no bloco **Lançamentos à espera do próximo repasse**:
+
+- na ficha do contrato, só os dele;
+- na tela **Repasses**, abaixo da lista, os de todos os contratos.
+
+Errou o valor? Clique em **Excluir**, confirme e lance de novo.
+
+> **Atenção:** depois que a cobrança é baixada, o lançamento entra no repasse, sai dessa lista e não pode mais ser excluído. Para corrigir, estorne a baixa em **Cobranças**, desde que o repasse ainda não tenha sido pago.
 
 ## Dúvidas comuns
 
@@ -43,3 +52,4 @@ O lançamento espera a próxima baixa de cobrança deste contrato. Ele não alte
 
 - [Pagar o repasse ao proprietário](/manual/locacao/pagar-repasses)
 - [Consultar a ficha do contrato](/manual/locacao/abrir-a-ficha-do-contrato)
+- [Estornar uma baixa ou cancelar uma cobrança](/manual/locacao/estornar-ou-cancelar)

@@ -54,6 +54,10 @@ const MUNI = {
 };
 
 const criados = [];
+// O que "o banco" já tem de processo. O dublê antigo respondia sempre [], e com
+// isso importar duas vezes nunca parecia repetir ninguém.
+let processos = [];
+let leituraFalha = false;
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1400, height: 1000 } });
@@ -77,7 +81,10 @@ const criados = [];
     const j = x => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
     if (m !== 'GET') {
       const corpo = JSON.parse(r.request().postData() || '{}');
-      criados.push({ url: u.split('/rest/v1/')[1].split('?')[0], m, corpo });
+      const tabela = u.split('/rest/v1/')[1].split('?')[0];
+      criados.push({ url: tabela, m, corpo });
+      if (tabela === 'a1_cases' && m === 'POST')
+        processos.push({ archived: false, ...corpo, id: 'c' + criados.length });
       return j([{ ...corpo, id: 'novo-' + criados.length }]);
     }
     if (u.includes('/rpc/')) return j(true);
@@ -93,6 +100,11 @@ const criados = [];
       return j(MUNI[nome] || []);
     }
     if (u.includes('a1_partners')) return j([]);
+    if (u.includes('a1_cases')) {
+      if (leituraFalha) return r.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+      if (!u.includes('module_key=eq.repasse') || u.includes('archived=eq')) return j([]);
+      return j(processos);
+    }
     return j([]);
   });
 
@@ -256,6 +268,161 @@ const criados = [];
     !!desconhecida && !!desconhecida.corpo.stage_id,
     JSON.stringify(desconhecida && desconhecida.corpo.stage_name)
   );
+
+  // ── A MESMA PLANILHA DE NOVO ──────────────────────────────────────────────
+  // Antes criava os cinco outra vez: cliente repetido no quadro de quem usa.
+  const casosCriados = () => criados.filter(c => c.url === 'a1_cases' && c.m === 'POST');
+  const texto = sel => p.locator(sel).evaluate(e => e.textContent.replace(/\s+/g, ' ').trim());
+  const conferirArquivo = async arq => {
+    await p.setInputFiles('#arq', arq);
+    await p.waitForFunction(() =>
+      /linha\(s\) de dados|Não consegui/.test(document.getElementById('arq-info').textContent)
+    );
+    await p.click('button:has-text("Conferir a base")');
+    await p.waitForFunction(() => !document.querySelector('#conf-corpo .spinner'));
+  };
+  const importarTudo = async () => {
+    await p.click('#btn-importar');
+    await p.waitForFunction(() => /Concluído|Parou/.test(document.getElementById('imp-passo').textContent));
+  };
+  const csv = (...linhas) => ({
+    name: 'base.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(['CLIENTE;CPF;NOME DO EMPREENDIMENTO;UNIDADE;STATUS', ...linhas].join('\n'))
+  });
+  console.log('\n== 7. A MESMA PLANILHA DE NOVO ==');
+  await conferirArquivo(ARQ);
+  const r2 = await texto('#imp-resumo');
+  ok(
+    'a prévia diz 0 novos e 5 que já existem',
+    /criar 0 processo/.test(r2) && /5 linha\(s\) já existem/.test(r2),
+    r2
+  );
+  const lista2 = await texto('#imp-repetidos');
+  ok(
+    'a prévia lista quem já existe, com a linha',
+    /2 ?CLIENTE EXEMPLO UM/.test(lista2) && /CLIENTE EXEMPLO CINCO/.test(lista2),
+    lista2
+  );
+  let antes = casosCriados().length;
+  await importarTudo();
+  ok(
+    'nenhum processo criado de novo',
+    casosCriados().length === antes,
+    'criou ' + (casosCriados().length - antes)
+  );
+  ok(
+    'e nada foi atualizado nem apagado',
+    !criados.some(c => c.url === 'a1_cases' && c.m !== 'POST'),
+    criados.map(c => c.m + ' ' + c.url).join(',')
+  );
+  const fim = await texto('#imp-fim');
+  ok('o fim diz quantos já existiam', /0 processo\(s\) novo/.test(fim) && /5 já existia/.test(fim), fim);
+
+  console.log('\n== 8. O QUE É NOVO E O QUE É REPETIDO ==');
+  const HOSTIL = '<img src=x onerror="window.__XSS=1">';
+  await p.evaluate(() => (window.__XSS = 0));
+  processos = [
+    {
+      id: 'a',
+      client_name: 'Maria Antiga',
+      client_cpf: '444.555.666-80',
+      development: 'Jardim Ipê',
+      unit: '101',
+      archived: false
+    },
+    {
+      id: 'b',
+      client_name: 'Arquivada',
+      client_cpf: '01234567890',
+      development: '',
+      unit: null,
+      archived: true
+    },
+    {
+      id: 'd',
+      client_name: 'José Sem Cpf',
+      client_cpf: '',
+      development: 'Jardim Ipê',
+      unit: '7',
+      archived: false
+    }
+  ];
+  await conferirArquivo(
+    csv(
+      'MARIA ANTIGA;44455566680;JARDIM IPE;101;PENDENTE',
+      'MARIA ANTIGA;444.555.666-80;Jardim Ipê;102;PENDENTE',
+      'ARQUIVADA;1234567890;JARDIM IPE;5;PENDENTE',
+      'ARQUIVADA;1234567890;JARDIM IPE;6;PENDENTE',
+      'JOSE SEM CPF;;Jardim Ipe;7;PENDENTE',
+      'JOSE SEM CPF;;Jardim Ipe;8;PENDENTE',
+      'NOVA PESSOA;55566677755;Jardim Ipe;9;PENDENTE',
+      'NOVA PESSOA;555.666.777-55;JARDIM IPÊ;9;PENDENTE',
+      `${HOSTIL.replace(/"/g, "'")};44455566680;JARDIM IPE;101;PENDENTE`
+    )
+  );
+  const mapa8 = await p.evaluate(() => window.G.mapa);
+  ok(
+    '"NOME DO EMPREENDIMENTO" não vira cliente',
+    mapa8.cliente === 'A' && mapa8.empreendimento === 'C',
+    JSON.stringify(mapa8)
+  );
+  const l8 = await p
+    .locator('#imp-repetidos tbody tr')
+    .evaluateAll(t => t.map(x => x.textContent.replace(/\s+/g, ' ')));
+  ok(
+    'reconhece por CPF, empreendimento e unidade',
+    l8.some(x => /MARIA ANTIGA.*101.*já existe no Repasse/.test(x)),
+    l8.join('/')
+  );
+  ok(
+    'mostra que o repetido está arquivado',
+    l8.some(x => /ARQUIVADA.*5.*arquivado/.test(x)),
+    l8.join('/')
+  );
+  ok(
+    'sem CPF, reconhece por nome e unidade',
+    l8.some(x => /JOSE SEM CPF.*7.*já existe/.test(x)),
+    l8.join('/')
+  );
+  ok(
+    'aponta a repetição dentro da planilha',
+    l8.some(x => /^ ?9.*NOVA PESSOA.*repete a linha 8/.test(x)),
+    l8.join('/')
+  );
+  antes = casosCriados().length;
+  await importarTudo();
+  const novos = casosCriados()
+    .slice(antes)
+    .map(c => `${c.corpo.client_name} ${c.corpo.unit}`);
+  ok(
+    'outra unidade do mesmo cliente entra; repetido não',
+    JSON.stringify(novos) ===
+      JSON.stringify(['MARIA ANTIGA 102', 'ARQUIVADA 6', 'JOSE SEM CPF 8', 'NOVA PESSOA 9']),
+    novos.join(' | ')
+  );
+  ok(
+    'empreendimento da planilha vai para o processo',
+    casosCriados().at(-1).corpo.development === 'Jardim Ipe'
+  );
+
+  console.log('\n== 9. SEM CONSEGUIR LER O QUE EXISTE, NÃO IMPORTA ==');
+  await conferirArquivo(csv('OUTRA;66677788830;Jardim Ipe;1;PENDENTE'));
+  leituraFalha = true;
+  antes = criados.length;
+  await importarTudo();
+  ok(
+    'leitura recusada para antes de gravar',
+    criados.length === antes && /Parou/.test(await texto('#imp-passo'))
+  );
+  ok('e a pessoa pode tentar de novo', await p.locator('#btn-importar').isEnabled());
+  await p.click('button:has-text("Conferir a base")');
+  await p.waitForFunction(() =>
+    /Não consegui ler os processos/.test(document.getElementById('imp-resumo').textContent)
+  );
+  ok('na conferência, o botão fica travado', await p.locator('#btn-importar').isDisabled());
+  ok('nada da planilha virou código (XSS)', (await p.evaluate(() => window.__XSS)) === 0);
+  erros.splice(0, erros.length, ...erros.filter(e => !/500/.test(e))); // o 500 foi provocado acima
 
   const porEtapa = {};
   proc.forEach(c => {

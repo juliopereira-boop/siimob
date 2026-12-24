@@ -40,7 +40,7 @@ A mensagem **Repasse criado** confirma. O processo aparece na etapa escolhida co
 
 ![Cartão do processo recém-criado, com o selo NOVO](/images/manual/repasse/criar-um-repasse-4.webp)
 
-> **Atenção:** mesmo com o asterisco em outros campos, o sistema grava com o nome do cliente só. Preencha tudo o que tiver: sem corretor e analista escolhidos, essas pessoas não enxergam o processo.
+> **Atenção:** só o nome do cliente é exigido, por isso é o único campo com asterisco. Mesmo assim, preencha tudo o que tiver: sem corretor e analista escolhidos, essas pessoas não enxergam o processo.
 
 ## Quando o processo vem da Venda
 

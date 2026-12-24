@@ -21,9 +21,9 @@ A aba **Dados** guarda o cadastro do processo: quem é o cliente, qual é a unid
 
 1. Corrija **Nome**, **CPF**, **Telefone** e **E-mail**.
 2. Confira **Empreendimento**, **Bloco**, **Unidade** e **Valor (R$)**.
-3. Preencha **Venc. Avaliacao** com o vencimento do laudo do imóvel.
+3. Preencha **Venc. Avaliação** com o vencimento do laudo do imóvel.
 4. Em **Parceiro e equipe**, escolha correspondente, analista, corretor e os demais. Ao escolher o **Corretor**, o coordenador e a imobiliária dele são preenchidos sozinhos.
-5. Escreva em **Observacoes** o que a equipe precisa saber.
+5. Escreva em **Observações** o que a equipe precisa saber.
 6. Clique em **Salvar**.
 
 ![Continuação da aba Dados com a equipe, a entrevista e as observações](/images/manual/repasse/editar-os-dados-2.webp)

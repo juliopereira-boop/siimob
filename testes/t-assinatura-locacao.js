@@ -106,6 +106,20 @@ async function locacao() {
       ]),
     JSON.stringify(quem)
   );
+  // Sem a regra de box-sizing o nome do documento e a mensagem vazavam da margem.
+  const fora = await p.evaluate(() => {
+    const j = document.getElementById('ass-janela').getBoundingClientRect();
+    const campos = [
+      ...document.querySelectorAll('#ass-janela input:not([type=checkbox]), #ass-janela textarea')
+    ];
+    const vaza = campos.filter(c => {
+      const r = c.getBoundingClientRect();
+      const pai = c.parentElement.getBoundingClientRect();
+      return r.width && (r.right > j.right - 8 || r.left < j.left + 8 || r.right > pai.right + 1);
+    });
+    return { n: campos.length, vaza: vaza.map(c => c.id || c.dataset.c || c.tagName) };
+  });
+  checa('os campos da janela cabem na margem', fora.n > 3 && !fora.vaza.length, JSON.stringify(fora));
   await p.click('#ass-ok');
   checa(
     'empresa assina pelo representante, e nenhum PDF subiu',

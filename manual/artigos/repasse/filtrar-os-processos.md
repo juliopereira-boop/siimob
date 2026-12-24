@@ -45,7 +45,7 @@ Clique em **limpar**, ao lado da quantidade de filtros, ou em **Limpar filtros**
 
 ## Dúvidas comuns
 
-**Filtrei a entrevista por Pendente e faltou gente.** O filtro traz os processos em que alguém marcou **Pendente**. Processo que nunca teve o status escolhido fica de fora.
+**Filtrei a entrevista por Pendente e vieram processos em que ninguém mexeu.** Está certo: processo que nunca teve o status escolhido conta como **Pendente**, igual ao que o cartão mostra.
 
 **Um processo não aparece em Capital nem em Interior.** Ele está sem regional. A regional é escolhida ao criar o processo ou vem do empreendimento.
 

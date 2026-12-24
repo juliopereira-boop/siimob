@@ -210,9 +210,14 @@ const anexar = p =>
     const { b, p, erros } = await abrirComo('andamento.html', semEditar, semEditar);
     await abrirCartao(p);
     const t3 = await tarja(p);
-    c('a tarja aponta a permissão que falta', /Editar operações/i.test(t3), t3);
+    c('a tarja aponta a permissão pelo nome que ela tem em Configurações', /Editar processos/.test(t3), t3);
+    c(
+      'e não oferece "Liberar edição", que não resolveria',
+      (await p.locator('#mc-lock [data-acao="liberarEdicao"]').count()) === 0,
+      t3
+    );
     c('não manda procurar um dono', !/Processo de/.test(t3), t3);
-    c('o anexo diz o que pedir ao gestor', /Editar operações|Gerente/.test(await anexar(p)));
+    c('o anexo diz o que pedir ao gestor', /Editar processos/.test(await anexar(p)));
     c('sem erro de JS', erros.length === 0, erros[0] || '');
     await b.close();
   }

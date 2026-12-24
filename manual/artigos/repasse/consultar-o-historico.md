@@ -6,23 +6,23 @@ ordem: 100
 busca: eventos, comentários, linha do tempo, quem mexeu, recado
 ---
 
-A ficha guarda a vida do processo. Use o **Historico** para responder "quem fez e quando" e a aba **Eventos** para conversar com a equipe.
+A ficha guarda a vida do processo. Use o **Histórico** para responder "quem fez e quando" e a aba **Eventos** para conversar com a equipe.
 
 > **Quem pode:** todos que veem o processo leem o histórico e podem comentar.
 
 ## Ver a linha do tempo
 
 1. Abra a ficha em **Gerenciar**.
-2. Clique na aba **Historico**.
+2. Clique na aba **Histórico**.
 
-![Aba Historico com etapas, documentos, comentários e autores](/images/manual/repasse/consultar-o-historico-1.webp)
+![Aba Histórico com etapas, documentos, comentários e autores](/images/manual/repasse/consultar-o-historico-1.webp)
 
 Aparecem a criação do processo, a entrada e a saída de cada etapa, os documentos anexados, as edições e os comentários. O mais recente fica em cima.
 
 ## Deixar um comentário
 
 1. Clique na aba **Eventos**.
-2. Escreva em **Adicionar comentario...**.
+2. Escreva em **Adicionar comentário...**.
 3. Clique em **Enviar**.
 
 ![Comentário escrito no rodapé da aba Eventos](/images/manual/repasse/consultar-o-historico-2.webp)

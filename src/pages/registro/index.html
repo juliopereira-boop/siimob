@@ -98,6 +98,7 @@
         <option value="vencido">Vencido</option>
       </select>
       <span id="rg-filter-count"></span>
+      <button class="btn btn-ghost btn-sm rg-arquivados" data-acao="toggleArquivados" title="Ver processos arquivados" style="margin-left:auto">Arquivados</button>
     </div>
     <div class="kanban-wrap" id="rg-kanban"></div>
   </div>
@@ -114,6 +115,7 @@
         <option value="vencido">Vencido</option>
       </select>
       <span id="rg-list-count" style="font-size:.7rem;color:var(--t3)"></span>
+      <button class="btn btn-ghost btn-sm rg-arquivados" data-acao="toggleArquivados" title="Ver processos arquivados" style="margin-left:auto">Arquivados</button>
     </div>
     <div class="tbl-wrap">
       <table>
@@ -228,7 +230,10 @@
 
     </div>
     <div style="padding:.8rem 1.25rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
-      <button class="btn btn-danger btn-sm" data-acao="archiveCase">Arquivar</button>
+      <div>
+        <button class="btn btn-danger btn-sm" id="md-arquivar" data-acao="archiveCase">Arquivar</button>
+        <button class="btn btn-ghost btn-sm" id="md-desarquivar" data-acao="unarchiveCase" style="display:none">Desarquivar</button>
+      </div>
       <div style="display:flex;gap:.45rem">
         <button class="btn btn-ghost" data-acao="closeModal" data-id="modal-det-bg">Cancelar</button>
         <button class="btn btn-primary" data-acao="saveCase">Salvar</button>

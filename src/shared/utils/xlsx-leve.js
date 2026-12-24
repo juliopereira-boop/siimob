@@ -124,6 +124,8 @@ export const XLSX = (() => {
     const linhas = [];
     for (const row of doc.getElementsByTagName('row')) {
       const linha = {};
+      // Escondido da enumeração: as chaves da linha são as colunas.
+      Object.defineProperty(linha, 'numeroDaLinha', { value: Number(row.getAttribute('r')) || 0 });
       for (const c of row.getElementsByTagName('c')) {
         const ref = c.getAttribute('r') || '';
         const col = colDe(ref);

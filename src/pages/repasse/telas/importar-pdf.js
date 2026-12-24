@@ -41,7 +41,7 @@ function pickPdfType(type) {
     if (sub) sub.textContent = 'Ficha de Pré-cadastro exportada do CVCRM';
     if (title) title.textContent = 'Importar Ficha de Pré-cadastro CVCRM';
   } else {
-    if (sub) sub.textContent = 'Proposta bancaria, analise ou contrato';
+    if (sub) sub.textContent = 'Proposta bancária, análise ou contrato';
     if (title) title.textContent = 'Importar Proposta PDF';
   }
 }
@@ -218,7 +218,7 @@ async function importCvcrmCase() {
         .catch(() => []);
       const exists = Array.isArray(imobs) && imobs.some(i => norm(i.name) === norm(imobName));
       if (!exists) {
-        await fetch(A1.rest('a1_partners'), {
+        const res = await fetch(A1.rest('a1_partners'), {
           method: 'POST',
           headers: A1.headers(),
           body: JSON.stringify({
@@ -227,8 +227,9 @@ async function importCvcrmCase() {
             name: imobName,
             is_active: true
           })
-        }).catch(() => {});
-        toast(`Imobiliária "${imobName}" cadastrada automaticamente`, 'info');
+        }).catch(() => null);
+        if (res && res.ok) toast(`Imobiliária "${imobName}" cadastrada automaticamente`, 'info');
+        else toast(`A imobiliária "${imobName}" não foi cadastrada. Cadastre em Configurações.`, 'error');
       }
     }
     // 3. Etapa inicial ("início")

@@ -16,6 +16,7 @@ import {
   avisoBloqueio,
   hasPerm,
   isMeuProcesso,
+  motivoDeNaoEditar,
   nivelNaEtapa,
   podeEditarProcesso,
   podeMover,
@@ -124,7 +125,8 @@ export function filteredCases() {
     if (coordenador && !_souDaEquipe(c, coordenador)) return false;
     if (modalidade && (c.payload && c.payload.modalidade) !== modalidade) return false;
     if (usuario && (c.payload?.usuario_correspondente || '') !== usuario) return false;
-    if (entrevista && c.payload?.entrevista_status !== entrevista) return false;
+    // Sem status gravado é Pendente, como o cartão mostra.
+    if (entrevista && (c.payload?.entrevista_status || 'pendente') !== entrevista) return false;
     return true;
   });
 }
@@ -352,7 +354,7 @@ export async function moveCard(caseId, stageId) {
     return;
   }
   if (!podeEditarProcesso(_caso)) {
-    toast('Este processo não é seu. Abra o cartão e libere a edição para movê-lo.', 'error');
+    toast(motivoDeNaoEditar(_caso, 'mover processos'), 'error');
     return;
   }
   // Vale para todo cadastro feito com o modelo de permissão por etapa

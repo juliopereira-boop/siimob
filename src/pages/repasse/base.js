@@ -39,7 +39,7 @@ export async function motivoDoErro(res) {
     return 'E-mail, telefone e senha você mesmo altera. Nome, CPF e permissões só o gestor muda.';
   if (/nome_so_o_gestor_altera/.test(m)) return 'Para corrigir o nome, fale com o gestor.';
   if (/senha_muito_curta/.test(m)) return 'A nova senha deve ter ao menos 6 caracteres.';
-  if (/parceiro_nao_apaga_cadastro/.test(m)) return 'Apagar cadastro e coisa do gestor.';
+  if (/parceiro_nao_apaga_cadastro/.test(m)) return 'Apagar cadastro é coisa do gestor.';
   // O gatilho manda o nome do que falta junto da mensagem. Repetir o nome aqui
   // e o que faz o gestor resolver em vez de recarregar a tela.
   const _falta = /documento_obrigatorio_faltando:\s*([^\n"}]*)/.exec(m);
@@ -51,7 +51,7 @@ export async function motivoDoErro(res) {
         .filter(Boolean)
     );
   if (res.status === 401 || res.status === 403 || /row-level security/i.test(m))
-    return 'Voce nao tem permissao para essa alteracao.';
+    return 'Você não tem permissão para essa alteração.';
   return 'Erro ao salvar. Tente novamente.';
 }
 

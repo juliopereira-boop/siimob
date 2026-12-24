@@ -76,6 +76,8 @@ continua dizendo a verdade.
 | `t-mural` | Mural de avisos: quem vê o quê, imagem, expandir texto |
 | `t-indica` | Página do IndicaSII, simulador, FAQ, cadastro |
 | `t-import` | Importador de planilha (usa `fixtures/base-exemplo.xlsx`) |
+| `t-registro-arquivar-e-mover` | Registro: arquivados, desarquivar, trava do workflow e recusa do banco |
+| `t-repasse-telas-que-enganavam` | Repasse: selo GARGALO, filtro Pendente, asteriscos, tarja de permissão, recusas |
 | `t-cobranca` | Giro Pendente→Pago→Em atraso e a tarja de cobrança no cliente |
 | `t-monitor` | Monitor de acessos e "Acessar" por usuário no superadmin |
 | `t-modulos-novos` | Pré-análise e Comercial: que não aparecem para cliente nenhum |

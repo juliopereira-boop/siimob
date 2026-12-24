@@ -6,6 +6,7 @@ import { a1AtorHistorico } from '../../../shared/ui/modulo-shell.js';
 import { expor } from '../../../shared/utils/expor.js';
 import { esc } from '../../../shared/utils/texto.js';
 import { camposDeVinculo, closeModal, idOuNulo, openModal, setField, toast, val } from '../base.js';
+import { avisarLeitura, loadData, popularFiltros } from '../dados.js';
 import { G } from '../estado.js';
 import { desenharVistas } from './dashboard.js';
 import { updateStage } from './quadro.js';
@@ -17,7 +18,9 @@ expor({
   openCase,
   openNewModal,
   saveCase,
-  switchModalTab
+  switchModalTab,
+  toggleArquivados,
+  unarchiveCase
 });
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
@@ -28,7 +31,9 @@ acoes({
   openCase: el => openCase(el.dataset.id),
   saveCase: () => saveCase(),
   selectItbi: el => selectItbi(el),
-  switchModalTab: el => switchModalTab(el.dataset.tab, el)
+  switchModalTab: el => switchModalTab(el.dataset.tab, el),
+  toggleArquivados: () => toggleArquivados(),
+  unarchiveCase: () => unarchiveCase()
 });
 
 // ─── Case Modal ───────────────────────────────────────────────────────────────
@@ -40,6 +45,10 @@ export function openCase(id) {
 
   document.getElementById('md-title').textContent = c.client_name;
   document.getElementById('md-sub').textContent = [c.development, c.unit].filter(Boolean).join(' / ') || '—';
+
+  // Um processo arquivado abre com o botão de VOLTAR, não com o de guardar de novo.
+  document.getElementById('md-arquivar').style.display = c.archived ? 'none' : '';
+  document.getElementById('md-desarquivar').style.display = c.archived ? '' : 'none';
 
   // Stage select
   const sel = document.getElementById('md-stage-sel');
@@ -166,13 +175,20 @@ async function changeStage() {
   const c = G.activeCase;
   const stageId = document.getElementById('md-stage-sel').value;
   const stage = G.stages.find(s => s.id === stageId);
-  await updateStage(c, stageId, stage?.name);
+  // Recusado, o seletor volta a dizer a etapa em que o processo está de fato.
+  if (!(await updateStage(c, stageId, stage?.name)))
+    document.getElementById('md-stage-sel').value = c.stage_id || '';
   document.getElementById('md-sub').textContent = [c.development, c.unit].filter(Boolean).join(' / ') || '—';
 }
 
 async function archiveCase() {
   if (!G.activeCase) return;
-  if (!confirm('Arquivar este processo? Ele sai do quadro e da listagem. Nada é apagado.')) return;
+  if (
+    !confirm(
+      'Arquivar este processo? Ele sai do quadro e da listagem. Nada é apagado: pelo botão Arquivados você o encontra e traz de volta.'
+    )
+  )
+    return;
   const res = await fetch(`${A1.rest('a1_cases')}?id=eq.${G.activeCase.id}`, {
     method: 'PATCH',
     headers: A1.headers(),
@@ -199,7 +215,63 @@ async function archiveCase() {
   G.cases = G.cases.filter(c => c.id !== G.activeCase.id);
   closeModal('modal-det-bg');
   desenharVistas();
-  toast('Arquivado.', 'success');
+  toast('Arquivado. Pode ser trazido de volta pelo botão Arquivados.', 'success');
+}
+
+async function unarchiveCase() {
+  const c = G.activeCase;
+  if (!c) return;
+  const res = await fetch(`${A1.rest('a1_cases')}?id=eq.${c.id}`, {
+    method: 'PATCH',
+    headers: A1.headers(),
+    body: JSON.stringify({ archived: false })
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    const semAcesso = res && (res.status === 401 || res.status === 403);
+    toast(
+      semAcesso
+        ? 'O banco recusou para o seu acesso. Fale com o gestor.'
+        : 'Não foi possível desarquivar. O processo continua arquivado. Tente de novo.',
+      'error'
+    );
+    return;
+  }
+  fetch(A1.rest('a1_events'), {
+    method: 'POST',
+    headers: A1.headers(),
+    body: JSON.stringify({
+      tenant_id: G.user.tenant_id,
+      case_id: c.id,
+      type: 'edit',
+      description: 'Processo de Registro desarquivado',
+      actor_name: G.user.name
+    })
+  }).catch(() => {});
+  G.cases = G.cases.filter(x => x.id !== c.id);
+  closeModal('modal-det-bg');
+  desenharVistas();
+  toast('Desarquivado. Voltou para o quadro.', 'success');
+}
+
+// Alterna entre os ativos e os guardados, no quadro e na listagem. Lê de novo do
+// servidor: a carga só trouxe uma das duas metades.
+async function toggleArquivados() {
+  G.verArquivados = !G.verArquivados;
+  const botoes = document.querySelectorAll('.rg-arquivados');
+  botoes.forEach(b => {
+    b.textContent = G.verArquivados ? 'Ver ativos' : 'Arquivados';
+    b.classList.toggle('btn-primary', G.verArquivados);
+    b.classList.toggle('btn-ghost', !G.verArquivados);
+    b.disabled = true;
+  });
+  await loadData();
+  botoes.forEach(b => (b.disabled = false));
+  // O filtro escolhido pode não existir na outra metade: o seletor volta para
+  // "Todos", e a conta do quadro tem de voltar junto.
+  popularFiltros();
+  G.filters.empr = val('rg-filter-empr');
+  G.filters.banco = val('rg-filter-banco');
+  if (!avisarLeitura()) desenharVistas();
 }
 
 // A coluna `archived` é criada por SQL que o dono roda à mão. Entre publicar a

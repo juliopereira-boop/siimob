@@ -221,7 +221,7 @@ function _populateDashFilters() {
   sel('df-regional', 'Todas as regionais', G.groups, df.regional);
   sel('df-empr', 'Empreendimento', emprs, df.empr);
   sel('df-parceiro', 'Correspondente', partners, df.parceiro);
-  sel('df-re', 'Imobiliaria', res, df.re);
+  sel('df-re', 'Imobiliária', res, df.re);
   sel('df-analista', 'Analista', analistas, df.analista);
   sel(
     'df-corretor',
@@ -403,10 +403,10 @@ export function renderDashboard() {
   });
   if (_dur.length) {
     setT('kpi2-tempo', Math.round(_dur.reduce((a, b) => a + b, 0) / _dur.length) + 'd');
-    setT('kpi2-tempo-sub', `media de ${_dur.length} processo(s) concluido(s)`);
+    setT('kpi2-tempo-sub', `média de ${_dur.length} processo(s) concluído(s)`);
   } else {
     setT('kpi2-tempo', '—');
-    setT('kpi2-tempo-sub', 'nenhum processo concluido ainda');
+    setT('kpi2-tempo-sub', 'nenhum processo concluído ainda');
   }
 
   const oldest = nonFinal
@@ -452,14 +452,14 @@ export function renderDashboard() {
     setT('kpi2-novos-sub', 'na etapa inicial');
   } else {
     setT('kpi2-novos', cases.filter(c => new Date(c.created_at).getTime() > cutoff48).length);
-    setT('kpi2-novos-sub', 'ultimas 48h — marque a etapa inicial no workflow');
+    setT('kpi2-novos-sub', 'últimas 48h — marque a etapa inicial no workflow');
   }
 
   // ── Donut chart ──
   renderDonutChart(cases, sm);
 
   // ── Funil detail ──
-  renderFunilDetail(cases, sm);
+  renderFunilDetail(cases, g && g.id);
 
   // ── Distribution panels ──
   renderDistList('empr-dist-list', cases.map(c => c.development).filter(Boolean), '#0E8C7F');
@@ -616,7 +616,9 @@ function renderDonutChart(cases, sm) {
     <div class="donut-legend">${legendItems}</div>`;
 }
 
-function renderFunilDetail(cases, sm) {
+// O selo GARGALO marca a mesma etapa do quadro "Maior Gargalo": a que soma mais
+// dias de espera. Marcava a que tinha mais processos, e as duas discordavam.
+function renderFunilDetail(cases, gargaloId) {
   const el = document.getElementById('funil-detail-list');
   if (!G.stages.length) {
     el.innerHTML = `<span style="color:var(--t3);font-size:.77rem">Nenhuma etapa configurada. <a href="/${G.slug}/workflow/repasse" style="color:var(--violet)">Editar workflow</a></span>`;
@@ -630,8 +632,6 @@ function renderFunilDetail(cases, sm) {
     sumDays[c.stage_id] = (sumDays[c.stage_id] || 0) + daysSince(c.stage_entered_at);
   }
   const maxN = Math.max(1, ...G.stages.map(s => counts[s.id] || 0));
-  const nonFinal = G.stages.filter(s => !s.is_final);
-  const gargaloId = nonFinal.sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0))[0]?.id;
   el.innerHTML = G.stages
     .map(s => {
       const n = counts[s.id] || 0;

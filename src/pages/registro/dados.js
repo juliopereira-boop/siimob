@@ -43,7 +43,7 @@ export function buscarDados() {
     // Coluna que a ficha GRAVA tem de estar aqui: faltavam os três vínculos, a
     // ficha abria com eles vazios e Salvar apagava o que estava no banco.
     A1.buscarTudo(
-      `${A1.rest('a1_cases')}?module_key=eq.registro&archived=eq.false&order=created_at.desc&select=id,tenant_id,module_key,stage_id,stage_name,stage_entered_at,client_name,client_cpf,client_email,client_phone,development,block,unit,region,contract_value,partner_name,broker_name,real_estate_name,manager_name,empresa_id,correspondente_id,analista_id,payload,observations,archived,created_at,updated_at`
+      `${A1.rest('a1_cases')}?module_key=eq.registro&archived=eq.${G.verArquivados ? 'true' : 'false'}&order=created_at.desc&select=id,tenant_id,module_key,stage_id,stage_name,stage_entered_at,client_name,client_cpf,client_email,client_phone,development,block,unit,region,contract_value,partner_name,broker_name,real_estate_name,manager_name,empresa_id,correspondente_id,analista_id,payload,observations,archived,created_at,updated_at`
     ).catch(() => ({ linhas: [], total: 0, completo: false, erro: 'rede' })),
     // Os três cadastros de vínculo, na mesma carga da tela: um seletor por vez
     // faria o despachante esperar em cada processo que abre.
@@ -55,6 +55,13 @@ export function buscarDados() {
       .catch(() => []),
     fetch(`${A1.rest('a1_partners')}?type=eq.analista&select=id,name&order=name.asc`, h)
       .then(r => r.json())
+      .catch(() => []),
+    // As setas e a trava do workflow. Ver regras.js.
+    fetch(`${A1.rest('a1_stage_edges')}?select=from_id,to_id`, h)
+      .then(r => r.json())
+      .catch(() => []),
+    fetch(`${A1.rest('a1_config')}?key=eq.wf_lock_registro&select=key,value`, h)
+      .then(r => r.json())
       .catch(() => [])
   ]);
 }
@@ -64,7 +71,7 @@ export const VOLTA_RECENTE_MS = 30_000;
 export let carregadoEm = 0;
 
 export async function loadData(dados = buscarDados()) {
-  const [stages, cases, emps, ccas, anas] = await dados;
+  const [stages, cases, emps, ccas, anas, setas, trava] = await dados;
   // Leitura recusada não conta: a próxima volta tenta de novo.
   if (!cases || !cases.erro) carregadoEm = Date.now();
   G.stages = Array.isArray(stages) ? stages : [];
@@ -79,6 +86,12 @@ export async function loadData(dados = buscarDados()) {
   G.empresas = Array.isArray(emps) ? emps : [];
   G.ccas = Array.isArray(ccas) ? ccas : [];
   G.analistas = Array.isArray(anas) ? anas : [];
+  G.edges = {};
+  for (const s of Array.isArray(setas) ? setas : []) (G.edges[s.from_id] ||= []).push(s.to_id);
+  // Só 'true' trava. Quem nunca abriu o cadeado do Workflow não tem a chave, e
+  // continua movendo para onde quiser, como sempre foi.
+  G.wfLock =
+    Array.isArray(trava) && trava.some(c => c.key === 'wf_lock_registro' && String(c.value) === 'true');
 
   // Populate datalists
   const emprs = [...new Set(G.cases.map(c => c.development).filter(Boolean))];

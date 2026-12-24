@@ -114,6 +114,18 @@ function liberarEdicao(id) {
   toast('Edição liberada para este processo.', 'info');
   openCard(id);
 }
+// "Liberar edição" só resolve quando o que falta é o processo ser da pessoa. Sem a
+// permissão, ou em etapa marcada como "ver", o clique não mudava nada.
+export function podeLiberarEdicao(c) {
+  return hasPerm('editar_repasses') && nivelNaEtapa(c && c.stage_id) === 'editar';
+}
+/** O aviso de quem tentou e não pode: o que falta, e só oferece "Liberar edição" se ela resolve. */
+export function motivoDeNaoEditar(c, fazer = 'editar processos') {
+  if (!hasPerm('editar_repasses'))
+    return `Sem permissão para ${fazer}. Peça ao gestor a permissão "Editar processos" ou "Gerente".`;
+  if (!podeLiberarEdicao(c)) return 'Nesta etapa o seu acesso é só de leitura. Peça ao gestor.';
+  return 'Este processo não é seu. Use "Liberar edição" no topo do cartão.';
+}
 export function podeEditarProcesso(c) {
   // Gestor não tem restrição, ponto — e este teste vem ANTES de qualquer outro
   // para que nenhuma regra criada depois (permissão, etapa, dono do processo)
@@ -143,7 +155,7 @@ export function papelLegivel() {
 
 // Antes de dizer a alguém que ele não pode editar, confere a permissão no banco.
 // As permissões no navegador são o retrato do login: se o gestor marcou
-// "Gerente" ou "Editar operações" depois disso, a pessoa continuava bloqueada
+// "Gerente" ou "Editar processos" depois disso, a pessoa continuava bloqueada
 // enquanto o gestor, olhando o cadastro, jurava que tinha liberado. Só custa
 // uma consulta, e só no caminho em que a resposta seria "não".
 export async function podeEditarConferindo(c) {
