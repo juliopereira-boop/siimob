@@ -27,12 +27,15 @@ const XSS = '<img src=x onerror="window.__XSS=(window.__XSS||0)+1">';
 const TOKEN = 'a'.repeat(64);
 
 const iso = d => d.toISOString().slice(0, 10);
+// "Hoje" é o do Brasil, como na tela: em UTC, das 21h à meia-noite este teste já
+// estaria no dia seguinte e reprovaria sozinho.
+const agora = () => Date.now() - 3 * 36e5;
 const proxMes = dia => {
-  const h = new Date();
+  const h = new Date(agora());
   return iso(new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth() + 1, dia)));
 };
-const antes = dias => iso(new Date(Date.now() - dias * 864e5));
-const depois = dias => iso(new Date(Date.now() + dias * 864e5));
+const antes = dias => iso(new Date(agora() - dias * 864e5));
+const depois = dias => iso(new Date(agora() + dias * 864e5));
 
 const LISTA = {
   config: { dias_aviso: 3, dias_alerta: 7, dias_bloqueio: 10, ultima_sincronizacao: null },
