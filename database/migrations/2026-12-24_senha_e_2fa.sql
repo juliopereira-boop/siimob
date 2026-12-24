@@ -597,8 +597,9 @@ create or replace function public.a1_senha_link(p_token text)
 returns json language plpgsql stable security definer set search_path = public, extensions, pg_temp as $$
 declare v_c public.a1_acesso_codigos := a1_senha_do_link(p_token); v_p record;
 begin
-  if v_c.id is not null then select * into v_p from a1_acesso_pessoa(v_c.tenant_id, v_c.cpf); end if;
-  if v_c.id is null or v_p.nome is null then return json_build_object('error', 'link_vencido'); end if;
+  if v_c.id is null then return json_build_object('error', 'link_vencido'); end if;
+  select * into v_p from a1_acesso_pessoa(v_c.tenant_id, v_c.cpf);
+  if v_p.nome is null then return json_build_object('error', 'link_vencido'); end if;
   return json_build_object('ok', true, 'nome', v_p.nome, 'empresa', v_p.empresa, 'slug', v_p.slug,
     'dois_fatores', exists (select 1 from a1_acesso where tenant_id = v_c.tenant_id and cpf = v_c.cpf and totp is not null));
 end $$;

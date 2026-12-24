@@ -81,6 +81,11 @@ select checa('Cinco envios por dia por pessoa', a1_email_pedir('outro@x.com', 's
 select sessao(null);
 select checa('Quem não existe não recebe nada', a1_senha_pedir(slug(), '99999999999', 'o2')->>'enviar' = 'false' and a1_senha_pedir('nao-existe', '11111111111', 'o2')->>'enviar' = 'false');
 select checa('Quem confirmou recebe o link', poe('l1', a1_senha_pedir(slug(), '111.111.111-11', 'o2'))->>'email' = 'ana@x.com' and length(g('l1')->>'token') = 64, g('l1')::text);
+-- Antes de qualquer link bom, de propósito: na primeira chamada da conexão, o
+-- caminho do link ruim quebrava, e depois de um bom ele passava.
+set role anon;
+select checa('Link inventado, na primeira chamada da conexão', a1_senha_link('chute')->>'error' = 'link_vencido');
+set role service_role;
 select checa('Um pedido novo mata o link anterior', poe('l2', a1_senha_pedir(slug(), '11111111111', 'o2'))->>'enviar' = 'true' and a1_senha_trocar(g('l1')->>'token', 'nova-senha-1')->>'error' = 'link_vencido');
 reset role; set local role anon;
 select checa('A tela sabe de quem é o link', a1_senha_link(g('l2')->>'token')->>'nome' = 'Ana' and a1_senha_link('chute')->>'error' = 'link_vencido');
