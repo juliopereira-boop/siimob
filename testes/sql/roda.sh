@@ -11,7 +11,7 @@ BANCO="prova_$(date +%s)"
 BANCO_QUAL="${BANCO}_qual"
 
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "create database $BANCO"
-trap 'psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database if exists $BANCO_QUAL" >/dev/null; psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database if exists $BANCO" >/dev/null' EXIT
+trap 'psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database if exists ${BANCO}_cor" >/dev/null; psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database if exists $BANCO_QUAL" >/dev/null; psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database if exists $BANCO" >/dev/null' EXIT
 
 for f in testes/sql/base-falsa.sql \
          database/migrations/2026-09-04_identidade.sql \
@@ -194,6 +194,25 @@ for i in 1 2; do
 done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-financeiro-fase2.sql
+
+# Correções de Venda, Financeiro e Ciclo (27/12), numa cópia do banco: os
+# arquivos do Ciclo trocam funções de acesso, e as provas seguintes contam com as
+# do andaime.
+COR_BANCO="${BANCO}_cor"
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "create database $COR_BANCO template $BANCO"
+for f in testes/sql/correcoes-fixture.sql \
+         database/migrations/2026-09-12_repasse_ownership_foundation.sql \
+         database/migrations/2026-09-12_inherit_sale_ownership.sql \
+         database/migrations/2026-09-15_configuracoes_gerais.sql \
+         database/migrations/2026-09-19_gestor_modulos_e_ciclo_distribuicao.sql \
+         database/migrations/2026-09-20_ciclo_distribuicao_configuracoes.sql \
+         database/migrations/2026-12-27_correcoes_venda_e_financeiro.sql \
+         database/migrations/2026-12-27_correcoes_venda_e_financeiro.sql; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COR_BANCO" -q -v ON_ERROR_STOP=1 -f "$f"
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$COR_BANCO" -q -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-correcoes-venda.sql
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database $COR_BANCO"
 
 # Revisão geral de segurança (23/12): andaime com as políticas abertas que havia
 # em produção, a migração duas vezes e a prova.
