@@ -173,10 +173,10 @@ function renderModalDet() {
     </div>
     <div class="form-section-title">Parceiro e equipe</div>
     <div class="form-grid">
-      ${G.isCorrTenant ? `<div class="form-group"><label>Correspondente</label><input value="${esc(G.fixedCorr || c.partner_name || '')}" disabled></div>` : `<div class="form-group"><label>Correspondente</label><select id="e-partner">${selOptsId(G.empresas, c.empresa_id || c.partner_name)}</select></div>`}
+      ${G.isCorrTenant ? `<div class="form-group"><label>Correspondente</label><input value="${esc(G.fixedCorr || c.partner_name || '')}" disabled></div>` : `<div class="form-group"><label>Correspondente</label><select id="e-partner">${selOptsId(G.empresas, c.empresa_id, c.partner_name)}</select></div>`}
       <div class="form-group"><label>Imobiliaria</label><select id="e-re" data-acao-change="aoTrocarImobiliaria" data-pre="e">${selOpts(_imobNames(), c.real_estate_name)}</select></div>
-      <div class="form-group"><label>Usuário Correspondente</label><select id="e-usuario">${selOptsId(G.partners, c.correspondente_id || p.usuario_correspondente || '')}</select></div>
-      <div class="form-group"><label>Analista</label><select id="e-manager">${selOptsId(G.analistas, c.analista_id || c.manager_name)}</select></div>
+      <div class="form-group"><label>Usuário Correspondente</label><select id="e-usuario">${selOptsId(G.partners, c.correspondente_id, p.usuario_correspondente)}</select></div>
+      <div class="form-group"><label>Analista</label><select id="e-manager">${selOptsId(G.analistas, c.analista_id, c.manager_name)}</select></div>
       <div class="form-group"><label>Coordenador</label><select id="e-coordenador" data-acao-change="aoTrocarCoordenador" data-pre="e">${selOpts(_coordenadorNames(), _coordenadorDoCorretor(c.broker_name))}</select></div>
       <div class="form-group"><label>Corretor</label>
         <select id="e-broker" data-acao-change="aoTrocarCorretor" data-pre="e">${selOpts(_corretoresParaFormulario(_coordenadorDoCorretor(c.broker_name), c.real_estate_name), c.broker_name)}</select>
@@ -397,7 +397,8 @@ async function saveCase() {
     payload,
     // Os três vínculos por id, ao lado dos nomes que já iam. Ver createCase:
     // o texto continua indo porque filtros e visibilidade ainda casam por nome.
-    empresa_id: v('e-partner') || null,
+    // Para o correspondente a empresa é fixa e não há seletor: não se grava o vazio.
+    ...(G.isCorrTenant ? {} : { empresa_id: v('e-partner') || null }),
     correspondente_id: v('e-usuario') || null,
     analista_id: v('e-manager') || null
   };
@@ -597,7 +598,7 @@ async function addComment() {
   const input = document.getElementById('new-comment');
   const text = input?.value?.trim();
   if (!text) return;
-  await fetch(A1.rest('a1_events'), {
+  const res = await fetch(A1.rest('a1_events'), {
     method: 'POST',
     headers: A1.headers(),
     body: JSON.stringify({
@@ -607,8 +608,14 @@ async function addComment() {
       description: text,
       actor_name: G.user.name
     })
-  });
+  }).catch(() => null);
+  // O texto só sai do campo quando o banco aceitou: antes, recusado, ele sumia
+  // e a tela dizia que tinha entrado.
+  if (!res || !res.ok) {
+    toast('O comentário não foi gravado. Tente de novo.', 'error');
+    return;
+  }
   input.value = '';
-  toast('Comentario adicionado', 'success');
+  toast('Comentário adicionado', 'success');
   renderModalEvts();
 }

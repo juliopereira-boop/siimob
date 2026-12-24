@@ -1,6 +1,6 @@
 // ─── Registro › Listagem ─────────────────────────────────────────────────
 // /registro/listagem
-import { cor, esc } from '../../../shared/utils/texto.js';
+import { cor, esc, fmtCpf } from '../../../shared/utils/texto.js';
 import { fmtMoney } from '../base.js';
 import { G } from '../estado.js';
 
@@ -39,7 +39,7 @@ export function renderList() {
           const stClr = st?.color || '#6B827D';
           return `<tr data-acao="openCase" data-id="${esc(c.id)}" style="cursor:pointer">
           <td><span class="tbl-name">${esc(c.client_name)}</span></td>
-          <td><span class="tbl-cpf">${esc(c.client_cpf || '—')}</span></td>
+          <td><span class="tbl-cpf">${esc(fmtCpf(c.client_cpf) || '—')}</span></td>
           <td>${esc(c.development || '—')}${c.unit ? ' · ' + esc(c.unit) : ''}</td>
           <td><span style="display:inline-flex;align-items:center;gap:.3rem">
             <span style="width:7px;height:7px;border-radius:50%;background:${cor(stClr)};display:inline-block"></span>

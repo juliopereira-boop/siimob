@@ -1065,7 +1065,7 @@ tbody td {
   background: var(--card);
   color: var(--t2);
 }
-.itbi-radio-btn.active-pend {
+.itbi-radio-btn.active-pendente {
   background: #fef9c3;
   color: #854d0e;
   border-color: #fde68a;
@@ -1075,7 +1075,7 @@ tbody td {
   color: #3730a3;
   border-color: #86efac;
 }
-.itbi-radio-btn.active-venc {
+.itbi-radio-btn.active-vencido {
   background: #fee2e2;
   color: #991b1b;
   border-color: #fca5a5;

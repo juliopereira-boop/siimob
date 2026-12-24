@@ -119,19 +119,18 @@ export function fmtNum(n) {
 
 // Resolve o NOME a partir do id escolhido no seletor. Devolve '' quando o id
 // nao esta na lista — o chamador entao mantem o texto que ja estava gravado.
-// Opções que valem por ID. O `escolhido` aceita id OU nome, porque os cartões
-// antigos guardam só o texto — enquanto a migração não termina, abrir um cartão
+// Opções que valem por ID. O id manda; sem ele vale o nome, porque os
+// cartões antigos guardam só o texto — enquanto a migração não termina, abrir um cartão
 // velho tem de mostrar o vínculo que ele tem, não um seletor em branco.
-export function selOptsId(lista, escolhido) {
+export function selOptsId(lista, id, nome) {
   const arr = Array.isArray(lista) ? lista : [];
-  const achado = arr.find(x => x.id === escolhido) || arr.find(x => x.name === escolhido);
-  // Texto que não casa com cadastro nenhum vira uma opção própria, marcada.
-  // Cartão antigo guarda só o nome, e há nomes em produção que não existem
-  // mais em cadastro algum — apagar em silêncio o que está gravado seria
-  // perder a informação justamente de quem mais precisa dela.
+  const achado = id ? arr.find(x => x.id === id) : arr.find(x => x.name === nome);
+  // O que não casa com cadastro nenhum vira uma opção própria, marcada, e leva o
+  // id junto quando ele existe: salvar o cartão não pode soltar o processo de
+  // quem saiu do cadastro nem perder o nome que os cartões antigos guardam.
   const orfao =
-    !achado && escolhido
-      ? `<option value="" selected>${esc(escolhido)} (não está mais no cadastro)</option>`
+    !achado && (id || nome)
+      ? `<option value="${esc(id || '')}" selected>${esc(nome || 'Vínculo atual')} (não está mais no cadastro)</option>`
       : '';
   return (
     '<option value="">Selecione...</option>' +
@@ -168,10 +167,6 @@ export function fmtDateHour(iso) {
     ' ' +
     d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   );
-}
-export function fmtCpf(cpf) {
-  const d = cpf.replace(/\D/g, '');
-  return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : cpf;
 }
 function maskValor(el) {
   const parts = String(el.value)

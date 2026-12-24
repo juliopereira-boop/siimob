@@ -8,8 +8,8 @@ import {
 import { A1 } from '../../../shared/api/config.js';
 import { acoes } from '../../../shared/ui/acoes.js';
 import { expor } from '../../../shared/utils/expor.js';
-import { cor, esc } from '../../../shared/utils/texto.js';
-import { fmtBRL, fmtBRLShort, fmtCpf, fmtDT, fmtDate, motivoDoErro, stageMap, toast } from '../base.js';
+import { cor, esc, fmtCpf } from '../../../shared/utils/texto.js';
+import { fmtBRL, fmtBRLShort, fmtDT, fmtDate, motivoDoErro, stageMap, toast } from '../base.js';
 import { G, VISTA } from '../estado.js';
 import {
   _souDaEquipe,
@@ -215,7 +215,7 @@ function renderCard(c, stage) {
         <span class="badge-days ${dc}" title="Desde ${fmtDT(since)}">${days}d na etapa</span>
       </div>
     </div>
-    ${c.client_cpf ? `<div class="kc-cpf" data-acao="copyCpf" data-cpf="${esc(c.client_cpf)}">${fmtCpf(c.client_cpf)}</div>` : ''}
+    ${c.client_cpf ? `<div class="kc-cpf" data-acao="copyCpf" data-cpf="${esc(c.client_cpf)}">${esc(fmtCpf(c.client_cpf))}</div>` : ''}
     <div class="kc-prop">
       ${c.development ? `<span class="empr">${esc(c.development)}</span>` : ''}
       ${c.block || c.unit ? ` <span style="color:var(--t3);font-size:.68rem">· ${c.block ? 'Bl ' + esc(c.block) : ''}${c.block && c.unit ? ' ' : ''}${c.unit ? 'Un ' + esc(c.unit) : ''}</span>` : ''}

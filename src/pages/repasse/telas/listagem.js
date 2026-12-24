@@ -3,8 +3,8 @@
 import { acoes } from '../../../shared/ui/acoes.js';
 import { campoCsv } from '../../../shared/utils/csv.js';
 import { expor } from '../../../shared/utils/expor.js';
-import { cor, esc } from '../../../shared/utils/texto.js';
-import { daysSince, fmtBRL, fmtCpf, gravarEmLotes, stageMap, toast } from '../base.js';
+import { cor, esc, fmtCpf } from '../../../shared/utils/texto.js';
+import { daysSince, fmtBRL, gravarEmLotes, stageMap, toast } from '../base.js';
 import { populateFilterOptions } from '../dados.js';
 import { G } from '../estado.js';
 import { loadEmpresas } from './cadastros/correspondentes.js';
@@ -221,7 +221,7 @@ export function renderList() {
         return `<tr>
       <td style="text-align:center"><input type="checkbox" class="row-chk" value="${c.id}" ${G.selCases && G.selCases.has(c.id) ? 'checked' : ''} data-acao="toggleRowSel" data-id="${esc(c.id)}"></td>
       <td><span class="tbl-name">${esc(c.client_name)}</span>${c.is_new ? '<span class="badge-novo" style="margin-left:.4rem">NOVO</span>' : ''}</td>
-      <td><span class="tbl-cpf">${fmtCpf(c.client_cpf || '')}</span></td>
+      <td><span class="tbl-cpf">${esc(fmtCpf(c.client_cpf))}</span></td>
       <td>${esc(c.development || '—')}${c.unit ? ` <span style="color:var(--t3)">Un ${esc(c.unit)}</span>` : ''}</td>
       <td>${stage ? `<span class="tbl-stage-dot" style="background:${cor(stage.color)}"></span>${esc(stage.name)}` : '—'}</td>
       <td>${esc(c.partner_name || '—')}</td>

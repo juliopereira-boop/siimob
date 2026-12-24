@@ -1051,9 +1051,8 @@ tbody td {
 }
 /* Campo que o sistema preenche sozinho — some a cara de "digite aqui". */
 .campo-auto {
-  background: #47615c !important;
-  color: #f1f5f9 !important;
-  border-color: #334155 !important;
+  background: #f1f4f2 !important;
+  color: var(--t2) !important;
   cursor: not-allowed;
 }
 .campo-auto::placeholder {
@@ -1163,6 +1162,8 @@ tbody td {
   box-shadow: var(--shadow-lg);
   padding: 0.75rem;
   min-width: 220px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
 }
 .fluxo-popup.hidden {
   display: none;

@@ -3,7 +3,7 @@
 import { A1 } from '../../../shared/api/config.js';
 import { acoes } from '../../../shared/ui/acoes.js';
 import { emLotes } from '../../../shared/ui/quadro-em-lotes.js';
-import { cor, esc } from '../../../shared/utils/texto.js';
+import { cor, esc, fmtCpf } from '../../../shared/utils/texto.js';
 import { fmtDate, toast } from '../base.js';
 import { filteredCases } from '../dados.js';
 import { G } from '../estado.js';
@@ -80,7 +80,7 @@ function renderCard(c, color, now) {
         <span class="badge-days ${dCls}">${days}d</span>
       </div>
     </div>
-    ${c.client_cpf ? `<div class="kc-cpf" data-acao="copiarCpf" data-cpf="${esc(c.client_cpf)}">${esc(c.client_cpf)}</div>` : ''}
+    ${c.client_cpf ? `<div class="kc-cpf" data-acao="copiarCpf" data-cpf="${esc(c.client_cpf)}">${esc(fmtCpf(c.client_cpf))}</div>` : ''}
     ${c.development ? `<div class="kc-sub"><span class="empr">${esc(c.development)}</span>${c.unit ? ' · ' + esc(c.unit) : ''}</div>` : ''}
     <div class="kc-chips">
       ${itbi === 'pago' ? '<span class="chip chip-itbi-pago">ITBI Pago</span>' : ''}

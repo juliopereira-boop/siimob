@@ -23,10 +23,13 @@ acoes({
 // e analista_id — para que um processo possa ser seguido de ponta a ponta pelo
 // mesmo vínculo. Aqui eram texto solto (`manager_name`) ou nem existiam.
 function selVinculo(id, lista, selecionado, desabilitado) {
+  const itens = Array.isArray(lista) ? lista : [];
+  // Quem saiu do cadastro continua escolhido: salvar não pode soltar o processo.
+  const fora = selecionado && !itens.some(x => x.id === selecionado);
   return (
     `<select id="${id}"${desabilitado ? ' disabled' : ''}>
-    <option value="">— não definido —</option>` +
-    (Array.isArray(lista) ? lista : [])
+    <option value="">— não definido —</option>${fora ? `<option value="${esc(selecionado)}" selected>Não está mais no cadastro</option>` : ''}` +
+    itens
       .map(
         x => `<option value="${esc(x.id)}"${x.id === selecionado ? ' selected' : ''}>${esc(x.name)}</option>`
       )

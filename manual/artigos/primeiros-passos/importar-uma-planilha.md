@@ -1,0 +1,62 @@
+---
+titulo: Importar uma planilha de processos
+resumo: Traga para o Repasse a base que hoje está em uma planilha.
+grupo: Ferramentas do gestor
+ordem: 310
+busca: importar base, excel, xlsx, csv, migração, trazer dados, carga inicial
+---
+
+Se a empresa controla os processos em planilha, você traz tudo de uma vez. O sistema lê as colunas, mostra o que vai fazer e só grava quando você confirma.
+
+> **Quem pode:** só o gestor.
+
+## Preparar a planilha
+
+Uma linha por processo e a primeira linha com os nomes das colunas. O sistema reconhece data da venda, analista, cidade, construtora, modalidade, corretor, coordenador, cliente, CPF do cliente, agência e situação. Aceita **.xlsx** e **.csv**.
+
+## Passo a passo
+
+1. Abra **Configurações** e, em **Ferramentas e suporte**, clique em **Importar base**.
+
+![Cartão Importar base em Ferramentas e suporte](/images/manual/primeiros-passos/importar-uma-planilha-1.webp)
+
+2. Escolha o arquivo ou arraste até o quadro (1).
+3. Confira de qual coluna vem cada informação (2) e ajuste o que estiver trocado.
+4. Clique em **Conferir a base** (3). Nada foi gravado ainda.
+
+![Arquivo escolhido (1), colunas reconhecidas (2) e o botão Conferir a base (3)](/images/manual/primeiros-passos/importar-uma-planilha-2.webp)
+
+5. Leia o que vai acontecer com cada nome. **liga a** usa o cadastro que já existe. **cria** faz um novo.
+
+![Conferência dos corretores, coordenadores e agências: o que liga ao cadastro e o que será criado](/images/manual/primeiros-passos/importar-uma-planilha-3.webp)
+
+6. Escolha a etapa em que cada situação da planilha entra (1). Para deixar linhas de fora, escolha **Não importar estas linhas**.
+7. Clique em **Importar agora** (2).
+
+![Situação da planilha ligada à etapa do SIIMOB (1) e o botão Importar agora (2)](/images/manual/primeiros-passos/importar-uma-planilha-4.webp)
+
+8. Espere a mensagem **Importação concluída** e clique em **Abrir o pipeline**.
+
+![Fim da importação, com o total de processos criados e o link para abrir o quadro](/images/manual/primeiros-passos/importar-uma-planilha-5.webp)
+
+> **Atenção:** importe cada planilha uma vez só. Rodar de novo cria os processos outra vez e deixa clientes repetidos. Teste antes com duas ou três linhas.
+
+## O que não entra
+
+- Empreendimento, valores e telefone. Complete na ficha de cada processo.
+- Analista e regional que não existem: cadastre antes de importar.
+- Senha dos corretores criados: eles entram só com o nome. Complete o cadastro para que façam login.
+
+## Dúvidas comuns
+
+**Uma situação apareceu como "sem etapa igual".** A planilha usa um nome que o seu fluxo não tem. Escolha a etapa mais próxima.
+
+**Importei errado. Dá para desfazer?** Não há botão de desfazer. Arquive ou exclua os processos pela Listagem do Repasse.
+
+**Serve para leads?** Não. Esta ferramenta cria processos no Repasse.
+
+## Veja também
+
+- [Conhecer o quadro do Repasse](/manual/repasse/conhecer-o-quadro)
+- [Editar os dados do processo](/manual/repasse/editar-os-dados)
+- [Cadastrar um corretor](/manual/configuracoes/cadastrar-corretor)

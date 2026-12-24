@@ -38,8 +38,12 @@ function openFluxo(e, caseId, stageId) {
       .join('');
   popup.classList.remove('hidden');
   const r = e.target.getBoundingClientRect();
-  popup.style.top = r.bottom + window.scrollY + 4 + 'px';
-  popup.style.left = r.left + window.scrollX + 'px';
+  // A lista é fixa na janela: perto do rodapé ela abre para cima, senão as
+  // últimas etapas ficam fora da tela e sem como rolar até elas.
+  const { offsetWidth: larg, offsetHeight: alt } = popup;
+  const cabe = r.bottom + 4 + alt <= innerHeight - 8;
+  popup.style.top = Math.max(8, cabe ? r.bottom + 4 : Math.min(r.top - 4, innerHeight - 8) - alt) + 'px';
+  popup.style.left = Math.max(8, Math.min(r.left, innerWidth - 8 - larg)) + 'px';
   setTimeout(() => document.addEventListener('click', closeFluxo, { once: true }), 10);
 }
 // De onde vêm os documentos antigos em base64. Aceita os dois formatos para o

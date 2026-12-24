@@ -44,3 +44,15 @@ export function arquivoEmbutido(u) {
   const s = String(u == null ? '' : u).trim();
   return /^data:(application\/pdf|image\/(png|jpe?g|webp|gif));base64,[A-Za-z0-9+/=\s]*$/i.test(s) ? s : '';
 }
+
+/**
+ * CPF com pontos, que é como o embaçado da LGPD o reconhece. O que não tem 11
+ * dígitos volta como veio: quem põe na tela passa por esc().
+ * @param {string|null|undefined} cpf
+ */
+export function fmtCpf(cpf) {
+  const d = String(cpf || '').replace(/\D/g, '');
+  return d.length === 11
+    ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`
+    : String(cpf || '');
+}

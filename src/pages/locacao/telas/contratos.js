@@ -294,7 +294,7 @@ function abrirContrato(/** @type {string} */ id) {
     .filter(v => v.contrato_id === c.id)
     .map(
       v =>
-        `<li><span>Vistoria de ${esc({ entrada: 'entrada', saida: 'saída', periodica: 'periódica' }[v.tipo] || v.tipo)} · ${esc(data(v.data))}</span><button type="button" class="lc-btn lc-btn-p" data-acao="lcVistAbrir" data-id="${esc(v.id)}">${v.status === 'concluida' ? 'Ver laudo' : 'Editar'}</button></li>`
+        `<li><span>Vistoria ${esc({ entrada: 'de entrada', saida: 'de saída', periodica: 'periódica' }[v.tipo] || v.tipo)} · ${esc(data(v.data))}</span><button type="button" class="lc-btn lc-btn-p" data-acao="lcVistAbrir" data-id="${esc(v.id)}">${v.status === 'concluida' ? 'Ver laudo' : 'Editar'}</button></li>`
     );
   abrirModal(
     `Contrato ${idContrato(c)}`,

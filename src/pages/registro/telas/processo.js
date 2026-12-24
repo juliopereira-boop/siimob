@@ -172,8 +172,7 @@ async function changeStage() {
 
 async function archiveCase() {
   if (!G.activeCase) return;
-  if (!confirm('Arquivar este processo? Ele sai do quadro e da listagem, e pode ser trazido de volta.'))
-    return;
+  if (!confirm('Arquivar este processo? Ele sai do quadro e da listagem. Nada é apagado.')) return;
   const res = await fetch(`${A1.rest('a1_cases')}?id=eq.${G.activeCase.id}`, {
     method: 'PATCH',
     headers: A1.headers(),

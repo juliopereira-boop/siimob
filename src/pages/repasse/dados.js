@@ -66,7 +66,7 @@ export function buscarDados() {
       .then(r => r.json())
       .catch(() => []),
     A1.buscarTudo(
-      `${A1.rest('a1_cases')}?module_key=eq.repasse&archived=eq.${G.verArquivados ? 'true' : 'false'}&order=created_at.desc&select=id,tenant_id,module_key,stage_id,stage_name,stage_entered_at,client_name,client_cpf,client_email,client_phone,development,block,unit,region,contract_value,evaluation_expiry,assigned_user_id,partner_name,broker_name,broker_phone,real_estate_name,manager_name,payload,observations,is_new,new_at,manual_override,archived,created_at,updated_at`
+      `${A1.rest('a1_cases')}?module_key=eq.repasse&archived=eq.${G.verArquivados ? 'true' : 'false'}&order=created_at.desc&select=id,tenant_id,module_key,stage_id,stage_name,stage_entered_at,client_name,client_cpf,client_email,client_phone,development,block,unit,region,contract_value,evaluation_expiry,assigned_user_id,partner_name,broker_name,broker_phone,real_estate_name,manager_name,empresa_id,correspondente_id,analista_id,payload,observations,is_new,new_at,manual_override,archived,created_at,updated_at`
     ).catch(() => ({ linhas: [], total: 0, completo: false, erro: 'falha de rede' })),
     fetch(`${A1.rest('a1_stage_edges')}?select=from_id,to_id`, { headers: A1.headers() })
       .then(r => r.json())

@@ -40,8 +40,10 @@ export function buscarDados() {
     // anexos vira megabytes de JSON que a tela nem usa. E sem buscarTudo o
     // corte em 1.000 acontece EM SILENCIO: a tela mostra mil e diz que sao
     // todos, que e o pior jeito de errar um numero.
+    // Coluna que a ficha GRAVA tem de estar aqui: faltavam os três vínculos, a
+    // ficha abria com eles vazios e Salvar apagava o que estava no banco.
     A1.buscarTudo(
-      `${A1.rest('a1_cases')}?module_key=eq.registro&archived=eq.false&order=created_at.desc&select=id,tenant_id,module_key,stage_id,stage_name,stage_entered_at,client_name,client_cpf,client_email,client_phone,development,block,unit,region,contract_value,partner_name,broker_name,real_estate_name,manager_name,payload,observations,archived,created_at,updated_at`
+      `${A1.rest('a1_cases')}?module_key=eq.registro&archived=eq.false&order=created_at.desc&select=id,tenant_id,module_key,stage_id,stage_name,stage_entered_at,client_name,client_cpf,client_email,client_phone,development,block,unit,region,contract_value,partner_name,broker_name,real_estate_name,manager_name,empresa_id,correspondente_id,analista_id,payload,observations,archived,created_at,updated_at`
     ).catch(() => ({ linhas: [], total: 0, completo: false, erro: 'rede' })),
     // Os três cadastros de vínculo, na mesma carga da tela: um seletor por vez
     // faria o despachante esperar em cada processo que abre.

@@ -304,7 +304,7 @@ export async function abrirVistoria(/** @type {string} */ id, /** @type {any} */
   V.atual = v;
   V.itens = (await lerItens(v.id)).map(x => ({ ...x, fotos: Array.isArray(x.fotos) ? x.fotos : [] }));
   const aberta = v.status === 'rascunho';
-  const titulo = `Vistoria de ${(TIPOS[v.tipo] || v.tipo).toLowerCase()} · ${nomeImovel(imovel(v.imovel_id))}`;
+  const titulo = `Vistoria ${v.tipo === 'periodica' ? '' : 'de '}${(TIPOS[v.tipo] || v.tipo).toLowerCase()} · ${nomeImovel(imovel(v.imovel_id))}`;
   abrirModal(
     titulo,
     `<div class="lc-form">
@@ -481,7 +481,7 @@ function laudo(/** @type {any} */ v, /** @type {any[]} */ itens) {
   const c = v.contrato_id ? contrato(v.contrato_id) : null;
   let comodo = '';
   return `<article class="lc-doc">
-    <h1>Laudo de vistoria de ${esc((TIPOS[v.tipo] || v.tipo).toLowerCase())}</h1>
+    <h1>Laudo de vistoria ${v.tipo === 'periodica' ? '' : 'de '}${esc((TIPOS[v.tipo] || v.tipo).toLowerCase())}</h1>
     <p><b>Imóvel:</b> ${esc(nomeImovel(imovel(v.imovel_id)))}${c ? `<br><b>Contrato:</b> ${esc(idContrato(c))}` : ''}<br>
        <b>Data:</b> ${esc(data(v.data))}${v.responsavel ? `<br><b>Responsável:</b> ${esc(v.responsavel)}` : ''}<br>
        <b>Situação:</b> ${v.status === 'concluida' ? `concluída em ${esc(data(v.concluida_em))}` : 'rascunho'}</p>

@@ -133,6 +133,11 @@
 .ass-aviso.ass-ok {
   color: #166534;
 }
+.ass-janela,
+.ass-janela * {
+  /* A Locação não tem a regra geral: sem isto os campos passam da margem. */
+  box-sizing: border-box;
+}
 .ass-janela {
   width: min(680px, calc(100vw - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
