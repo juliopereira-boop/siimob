@@ -547,3 +547,33 @@ Leads e só para gestor). Especificação do Grupo OLX:
 
 Testes: `testes/sql/prova-portais.sql`, `testes/sql/prova-portais-concorrencia.sh`,
 `testes/conectores/portais-leads.test.mjs`, `testes/t-portais.js`.
+
+## Assinatura eletrônica (Clicksign, DocuSign e ZapSign)
+
+Banco: `database/migrations/2026-12-25_assinatura_eletronica.sql`. Função pública:
+`supabase/functions/assinaturas` (verify_jwt desligado; `handler.mjs` decide, um arquivo
+por provedor conversa com a API). Telas: `src/modules/integracoes/assinatura.js` (cartão em
+Integrações, só gestor com Comercial ou Locação) e `src/modules/assinatura/` (envio e
+andamento, usados no contrato da Venda e no documento da Locação).
+
+- **A conta é da empresa**, e a cobrança por documento também. Pode conectar mais de uma.
+  Chave e tokens ficam no Vault; a tela só recebe o final da chave.
+- **Um pedido aberto por documento** é índice único no banco, não conferência da tela.
+- **O aviso do provedor não é prova.** Ele só faz a função perguntar ao provedor, com a
+  conta da empresa, e é essa resposta que vale. Quem perde o aviso é pego pelo agendador
+  `a1-assinatura-conferir` (a cada 20 minutos).
+- **Só vira "assinado" quando todos assinaram.** Prazo vencido com parte das assinaturas
+  fica "incompleta" e o contrato não muda.
+- **O PDF assinado ninguém troca pela tela**: `assinado_{id}.pdf` tem política restritiva
+  no Storage. Só a função grava, com a chave de serviço.
+- **O PDF da Locação nasce no navegador** (`pdf.js`, sem biblioteca, só Helvetica e
+  alfabeto latino) e leva `[[ass1]]` em branco no lugar de cada assinatura, que a DocuSign
+  usa para posicionar. Contrato com `{{campo}}` vazio não é enviado.
+- **DocuSign exige um app do SIIMOB**: segredos `DOCUSIGN_INTEGRATION_KEY`,
+  `DOCUSIGN_SECRET_KEY` e `DOCUSIGN_AMBIENTE` (`teste` ou `producao`), com retorno em
+  `https://siimob.com/docusign-callback.html`. Sem eles o cartão mostra "ainda não
+  liberada" e as outras duas funcionam.
+
+Testes: `testes/sql/prova-assinatura.sql`, `testes/conectores/assinaturas*.test.mjs`,
+`testes/t-assinatura-*.js` (o banco e o provedor de mentira estão em
+`testes/apoio-assinatura.js`).

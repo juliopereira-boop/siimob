@@ -28,7 +28,9 @@
 --     apontar para o assinado.
 --
 -- O QUE MUDA NO QUE JÁ EXISTE
---   Só a1_co_guarda_contrato: além de quem já podia, aceita a marcação feita
+--   Três políticas novas no Storage, que só alcançam arquivos com o nome
+--   "assinado_{id}.pdf" (não existe nenhum hoje).
+--   E a1_co_guarda_contrato: além de quem já podia, aceita a marcação feita
 --   pela própria assinatura eletrônica (a1_assinatura_aplicar). Nenhuma linha
 --   de nenhum cliente é alterada. Nasce desligado: sem conta conectada, nada
 --   aparece no contrato.
@@ -642,7 +644,24 @@ begin
        and a1_assinatura_acesso(p_origem, coalesce(a.co_contrato_id, a.lc_contrato_id), false)), '[]'::json);
 end $$;
 
--- ── 9. Permissões ───────────────────────────────────────────────────────────
+-- ── 9. O PDF assinado é prova: ninguém troca nem apaga pela tela ────────────
+-- Quem vê a venda pode subir arquivo na pasta dela, e o envio sobrescreve. O
+-- assinado só a função grava (chave de serviço, que não passa por aqui).
+-- "assinado_{id do pedido}.pdf" é um nome que nenhuma tela usa.
+do $$
+declare c text; r constant text := 'bucket_id <> ''case-documents'' or name !~ ''/assinado_[0-9a-f-]{36}\.pdf$''';
+begin
+  if to_regclass('storage.objects') is null then return; end if;
+  foreach c in array array['insert', 'update', 'delete'] loop
+    execute format('drop policy if exists %I on storage.objects', 'assinado_nao_se_troca_' || c);
+    execute format('create policy %I on storage.objects as restrictive for %s to public %s', 'assinado_nao_se_troca_' || c, c,
+      case c when 'insert' then format('with check (%s)', r)
+             when 'update' then format('using (%s) with check (%s)', r, r)
+             else format('using (%s)', r) end);
+  end loop;
+end $$;
+
+-- ── 10. Permissões ───────────────────────────────────────────────────────────
 do $$
 declare f text;
 begin
@@ -666,6 +685,7 @@ commit;
 --     → todas com relrowsecurity = true
 --   select has_table_privilege('anon', 'a1_assinaturas', 'select');   → false
 --   select has_function_privilege('anon', 'a1_assinatura_conexao(uuid,text)', 'execute');   → false
+--   select policyname from pg_policies where schemaname = 'storage' and policyname like 'assinado%';   → 3
 --   select a1_assinatura_disparar();   → {"ok":true,"ignorado":"nada_a_conferir"}
 --   select jobname, schedule from cron.job where jobname = 'a1-assinatura-conferir';
 -- DESFAZER

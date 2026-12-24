@@ -54,6 +54,7 @@ import {
   woModeloApagar
 } from '../../modules/integracoes/conectores.js';
 import { portaisCarregar, portaisMontar } from '../../modules/integracoes/portais.js';
+import { assinaturaCartaoCarregar, assinaturaCartaoMontar } from '../../modules/integracoes/assinatura.js';
 import {
   dispAbrirVista,
   dispAposSalvarEmpreendimento,
@@ -446,6 +447,15 @@ async function init() {
     })
     .catch(() => {});
 
+  // Assinatura eletrônica, em Integrações: vale para Comercial e Locação. Só o
+  // gestor conecta conta; `true` literal pelo mesmo motivo do laço abaixo.
+  if (G.user.role !== 'partner')
+    Promise.all(['COMERCIAL', 'LOCACAO'].map(m => a1HasModule(m)))
+      .then(r => {
+        if (r.includes(true)) assinaturaCartaoMontar();
+      })
+      .catch(() => {});
+
   // Módulos novos: a aba só aparece com a licença liberada. O acesso real aos
   // dados continua barrado por RLS mesmo que alguém force o link na barra.
   // O `ok !== true` é literal de propósito: a1HasModule devolve null quando o
@@ -718,6 +728,7 @@ function openCfgView(view) {
     metaCarregarStatus();
     conectoresCarregar();
     portaisCarregar();
+    assinaturaCartaoCarregar();
   }
   if (view === 'ciclo-pa') cicloCarregar();
   // Telas dos módulos novos. Só existem no DOM (e em CFG_VIEWS) quando a

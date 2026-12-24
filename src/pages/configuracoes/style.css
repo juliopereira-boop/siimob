@@ -1944,6 +1944,19 @@ body.acesso-pendente {
   line-height: 1.6;
   color: var(--t2);
 }
+.mi-assinatura .mi-bloco-cab {
+  margin-bottom: 0;
+}
+.mi-assinatura .mi-bloco:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.mi-assinatura .mi-faixa {
+  margin-top: 0.75rem;
+}
+.mi-assinatura .mi-form {
+  margin-top: 0.9rem;
+}
 .mi-funis {
   display: flex;
   flex-wrap: wrap;

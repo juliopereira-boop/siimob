@@ -271,6 +271,27 @@ select checa('locação assinada', (asn_l(asn('lc1'))).situacao = 'assinada'
 select teste_entrar('tk-ana');
 select checa('locação é só do gestor', a1_assinaturas_lista('locacao', array[md5('asn-lc')::uuid])::text = '[]');
 
+-- ─── O PDF assinado não se troca pela tela ──────────────────────────────────
+reset role;
+\set pasta '11111111-1111-1111-1111-111111111111/comercial/'
+create function asn_arq(p_nome text) returns text language sql as $$
+  select format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'case-documents',
+    '11111111-1111-1111-1111-111111111111/comercial/' || md5('asn-co')::uuid || '/' || p_nome) $$;
+grant execute on function asn_arq(text) to anon;
+insert into storage.objects (bucket_id, name) select 'case-documents', :'pasta' || md5('asn-co')::uuid || '/' || n
+  from unnest(array['assinado_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d.pdf', '1_c.pdf']) n;
+set role anon;
+select teste_entrar('tk-gestor');
+select checa('o gestor abre os dois arquivos da pasta', (select count(*) from storage.objects where name like :'pasta' || md5('asn-co')::uuid || '%') = 2);
+with u as (update storage.objects set name = name where name like :'pasta' || md5('asn-co')::uuid || '%' returning name)
+  select checa('sobrescrever: o assinado não, nem pelo gestor', (select string_agg(name, ',') from u) like '%/1_c.pdf');
+with d as (delete from storage.objects where name like :'pasta' || md5('asn-co')::uuid || '%' returning name)
+  select checa('apagar: o assinado também não', (select string_agg(name, ',') from d) like '%/1_c.pdf');
+select checa('criar com o nome do assinado é recusado, outro nome passa',
+  asn_erro(asn_arq('assinado_9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6e.pdf')) like '%row-level security%' and asn_erro(asn_arq('2_c.pdf')) = 'passou');
+reset role;
+delete from storage.objects where name like :'pasta' || md5('asn-co')::uuid || '%';
+
 -- ─── Sem licença e desconectar ──────────────────────────────────────────────
 select teste_entrar('tk-gestor');
 select a1_assinatura_desconectar('zapsign');
@@ -287,7 +308,7 @@ reset role;
 insert into a1_tenant_modules (tenant_id, module_key) values (:'cred', 'COMERCIAL'), (:'cred', 'LOCACAO') on conflict do nothing;
 select teste_entrar(null);
 
-drop function asn_plc(jsonb), asn_st2(), asn_l(json), asn_ct(), asn_p(jsonb), asn_erro(text), asn(text);
+drop function asn_arq(text), asn_plc(jsonb), asn_st2(), asn_l(json), asn_ct(), asn_p(jsonb), asn_erro(text), asn(text);
 drop table asn;
 
 \o

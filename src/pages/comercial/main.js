@@ -14,6 +14,14 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import {
+  aberta,
+  assinaturaAoMudar,
+  assinaturaEnviar,
+  assinaturaHTML,
+  assinaturaLista,
+  assinaturaOpcoes
+} from '../../modules/assinatura/painel.js';
 import { emLotes } from '../../shared/ui/quadro-em-lotes.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
@@ -38,6 +46,7 @@ exporVariavel('G', () => G);
 acoes({
   abrirDossie: el => abrirDossie(el.dataset.id),
   adicionarCondicaoProposta: () => adicionarCondicaoProposta(),
+  assinarContrato: el => assinarContrato(el.dataset.id),
   baixarContrato: el => baixarContrato(el.dataset.id),
   baixarDocumentoOrigem: el => baixarDocumentoOrigem(el.dataset.id),
   coDragEnd: (el, ev) => coDragEnd(ev, el),
@@ -82,6 +91,9 @@ const G = {
   abaDossie: 'proposta',
   atual: null,
   atualContratos: [],
+  // assinatura eletrônica: contas que a pessoa pode usar (null = não perguntou)
+  assinaturaOpcoes: null,
+  atualAssinaturas: [],
   atualDocs: [],
   atualEv: [],
   atualChecklist: [],
@@ -857,6 +869,8 @@ async function abrirDossie(id) {
       .catch(() => [])
   ]);
   G.atualContratos = Array.isArray(ct) ? ct : [];
+  G.atualAssinaturas = [];
+  carregarAssinaturas(id);
   G.atualDocs = Array.isArray(docs) ? docs : [];
   G.atualEv = Array.isArray(ev) ? ev : [];
   G.atualChecklist = Array.isArray(checklistOperacional) ? checklistOperacional : [];
@@ -1156,35 +1170,115 @@ function dosOrigem() {
     }`;
 }
 
-function dosContrato() {
-  const pode = podeEditarNaSituacao(G.atual.situacao_id);
-  // co_contrato existe exatamente para isto e não era lida por ninguém: quem
-  // vende não carimba o próprio contrato como assinado, senão exigir contrato
-  // assinado numa transição deixa de ser exigência. Era analisar_credito, que
-  // é a decisão de CRÉDITO — outra coisa.
-  const podeAssinar = ehGestor() || perm('gerente') || perm('co_contrato');
-  const linhas = G.atualContratos
-    .map(
-      c => `
+// Contratos e assinaturas chegam depois do dossiê: quem não usa assinatura
+// eletrônica não espera por ela.
+async function carregarAssinaturas(id, reler = false) {
+  const h = { headers: A1.headers() };
+  if (reler) {
+    const ct = await fetch(`${A1.rest('a1_co_contratos')}?comercial_id=eq.${id}&order=versao.desc`, h)
+      .then(r => r.json())
+      .catch(() => null);
+    if (!G.atual || G.atual.id !== id) return;
+    if (Array.isArray(ct)) G.atualContratos = ct;
+  }
+  const [op, lista] = await Promise.all([
+    G.assinaturaOpcoes || assinaturaOpcoes(),
+    assinaturaLista(
+      'comercial',
+      G.atualContratos.map(c => c.id)
+    )
+  ]);
+  G.assinaturaOpcoes = op;
+  if (!G.atual || G.atual.id !== id) return;
+  G.atualAssinaturas = lista;
+  if (G.abaDossie === 'contrato' && (reler || op.length || lista.length)) renderContratos();
+  if (reler) montarRodape();
+}
+// Só a lista: o formulário de novo contrato pode estar no meio do preenchimento.
+function renderContratos() {
+  const el = document.getElementById('ct-lista');
+  if (el) el.innerHTML = linhasDeContrato();
+}
+
+/** Compradores da pré-análise, com o e-mail do cadastro quando a pessoa pode ver. */
+async function compradores() {
+  const ps = (G.atual.origem_snapshot || {}).participantes || [];
+  const ids = ps.map(p => p.pessoa_id).filter(Boolean);
+  const cad = ids.length
+    ? await A1.buscarPorIds(`${A1.rest('a1_pa_pessoas')}?select=id,email`, 'id', ids).catch(() => [])
+    : [];
+  const email = Object.fromEntries((Array.isArray(cad) ? cad : []).map(p => [p.id, p.email || '']));
+  return ps.map(p => ({ nome: p.nome || '', email: email[p.pessoa_id] || '', papel: 'comprador' }));
+}
+async function assinarContrato(id) {
+  const c = G.atualContratos.find(x => x.id === id);
+  if (!c) return;
+  const co = G.atual;
+  const pessoas = await compradores();
+  if (G.atual !== co) return;
+  assinaturaEnviar({
+    origem: 'comercial',
+    contratoId: id,
+    titulo: `Contrato ${tituloDe(co)}${co.unidade ? `, unidade ${co.unidade}` : ''}`.slice(0, 120),
+    opcoes: G.assinaturaOpcoes || [],
+    pessoas,
+    aoEnviar: msg => {
+      toast(msg, 'success');
+      carregarAssinaturas(co.id, true);
+    }
+  });
+}
+assinaturaAoMudar(async () => {
+  if (G.atual) await carregarAssinaturas(G.atual.id, true);
+});
+
+// co_contrato existe exatamente para isto e não era lida por ninguém: quem
+// vende não carimba o próprio contrato como assinado, senão exigir contrato
+// assinado numa transição deixa de ser exigência. Era analisar_credito, que
+// é a decisão de CRÉDITO — outra coisa.
+const podeAssinarContrato = () => ehGestor() || perm('gerente') || perm('co_contrato');
+
+function linhasDeContrato() {
+  const podeAssinar = podeAssinarContrato();
+  const eletronica = podeAssinar && (G.assinaturaOpcoes || []).length > 0;
+  return (
+    G.atualContratos
+      .map(c => {
+        const minhas = G.atualAssinaturas.filter(a => a.contrato_id === c.id);
+        const correndo = minhas.some(aberta);
+        const encerrado = c.status === 'ASSINADO' || c.status === 'CANCELADO';
+        const pdf = /\.pdf$/i.test(c.storage_key || '');
+        return `
     <div class="linha">
       <div><div class="nm">Versão ${c.versao}
         <span class="pill ${c.status === 'ASSINADO' ? 'ok' : c.status === 'CANCELADO' ? 'no' : 'wt'}">${esc(c.status)}</span></div>
         <div class="mt">${esc(dataHoraBR(c.criado_em))}${c.provedor ? ' · ' + esc(c.provedor) : ''}${
           c.assinado_em ? ' · assinado em ' + esc(dataBR(c.assinado_em)) : ''
-        }</div></div>
-      <div style="display:flex;gap:.4rem">
+        }${eletronica && !encerrado && !pdf ? ' · para assinar pelo sistema, registre o contrato com o PDF' : ''}</div></div>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end">
         ${c.storage_key ? `<button class="btn btn-ghost btn-sm" data-acao="baixarContrato" data-id="${esc(c.id)}">Abrir</button>` : ''}
         ${
-          podeAssinar && c.status !== 'ASSINADO' && c.status !== 'CANCELADO'
-            ? `<button class="btn btn-primary btn-sm" data-acao="marcarAssinado" data-id="${esc(c.id)}">Marcar assinado</button>`
+          podeAssinar && !encerrado && !correndo
+            ? `<button class="btn ${eletronica && pdf ? 'btn-ghost' : 'btn-primary'} btn-sm" data-acao="marcarAssinado" data-id="${esc(c.id)}">Marcar assinado</button>`
+            : ''
+        }
+        ${
+          eletronica && pdf && !encerrado && !correndo
+            ? `<button class="btn btn-primary btn-sm" data-acao="assinarContrato" data-id="${esc(c.id)}">Enviar para assinatura</button>`
             : ''
         }
       </div>
-    </div>`
-    )
-    .join('');
+    </div>${minhas.map(assinaturaHTML).join('')}`;
+      })
+      .join('') || '<div class="sub">Nenhum contrato registrado.</div>'
+  );
+}
+
+function dosContrato() {
+  const pode = podeEditarNaSituacao(G.atual.situacao_id);
+  const podeAssinar = podeAssinarContrato();
   return `
-    ${linhas || '<div class="sub">Nenhum contrato registrado.</div>'}
+    <div id="ct-lista">${linhasDeContrato()}</div>
     ${
       pode
         ? `

@@ -20,6 +20,14 @@ import { esc } from '../../shared/utils/texto.js';
 import { hojeISO } from '../../shared/utils/datas.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import {
+  aberta,
+  assinaturaAoMudar,
+  assinaturaEnviar,
+  assinaturaHTML,
+  assinaturaLista,
+  assinaturaOpcoes
+} from '../assinatura/painel.js';
+import {
   G,
   $,
   brl,
@@ -296,20 +304,17 @@ export function dadosDoContrato(/** @type {any} */ c) {
 const FALTA_A = '\uE000';
 const FALTA_F = '\uE001';
 const FALTA_RE = new RegExp(`${FALTA_A}([\\w.]+)${FALTA_F}`, 'g');
-export function renderizar(/** @type {string} */ texto, /** @type {Record<string,string>} */ dados) {
+/** Texto do modelo com os dados, separado em títulos e parágrafos. */
+export function blocos(/** @type {string} */ texto, /** @type {Record<string,string>} */ dados) {
   const comDados = String(texto).replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) =>
     k in dados ? dados[k] : `${FALTA_A}${k}${FALTA_F}`
   );
-  const linha = (/** @type {string} */ t) =>
-    esc(t)
-      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(FALTA_RE, '<mark class="lc-doc-falta">{{$1}}</mark>');
-  const html = [];
+  const out = /** @type {{tipo:'h1'|'h2'|'p', linhas:string[]}[]} */ ([]);
   // Linha em branco fecha o parágrafo; título ("# "/"## ") é sempre uma linha
   // própria, mesmo sem linha em branco antes ou depois.
   let par = /** @type {string[]} */ ([]);
   const fecha = () => {
-    if (par.length) html.push(`<p>${par.map(linha).join('<br>')}</p>`);
+    if (par.length) out.push({ tipo: 'p', linhas: par });
     par = [];
   };
   for (const bruta of comDados.replace(/\r\n/g, '\n').split('\n')) {
@@ -317,14 +322,23 @@ export function renderizar(/** @type {string} */ texto, /** @type {Record<string
     if (!l) fecha();
     else if (l.startsWith('## ')) {
       fecha();
-      html.push(`<h2>${linha(l.slice(3))}</h2>`);
+      out.push({ tipo: 'h2', linhas: [l.slice(3)] });
     } else if (l.startsWith('# ')) {
       fecha();
-      html.push(`<h1>${linha(l.slice(2))}</h1>`);
+      out.push({ tipo: 'h1', linhas: [l.slice(2)] });
     } else par.push(l);
   }
   fecha();
-  return html.join('');
+  return out;
+}
+export function renderizar(/** @type {string} */ texto, /** @type {Record<string,string>} */ dados) {
+  const linha = (/** @type {string} */ t) =>
+    esc(t)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(FALTA_RE, '<mark class="lc-doc-falta">{{$1}}</mark>');
+  return blocos(texto, dados)
+    .map(b => `<${b.tipo}>${b.linhas.map(linha).join('<br>')}</${b.tipo}>`)
+    .join('');
 }
 
 export const modeloDe = (/** @type {string} */ tipo) =>
@@ -335,6 +349,7 @@ const tipoContrato = (/** @type {any} */ c) =>
 // ─── Ações ──────────────────────────────────────────────────────────────────
 acoes({
   lcDocumento: el => abrirDocumento(el.dataset.id || '', el.dataset.tipo || ''),
+  lcAssinar: el => assinarDocumento(el.dataset.id || '', el.dataset.tipo || ''),
   lcModelos: () => editarModelos('contrato_residencial'),
   lcModeloTipo: el => editarModelos(/** @type {HTMLSelectElement} */ (el).value),
   lcModeloPadrao: () => {
@@ -353,6 +368,7 @@ export function abrirDocumento(/** @type {string} */ id, /** @type {string} */ t
   abrirModal(
     `${TIPOS_DOC[t]} · ${idContrato(c)}`,
     `<p class="lc-dica">Gerado do modelo ${G.modelos.some(m => m.tipo === t) ? 'da sua empresa' : 'padrão do SIIMOB'}. Revise antes de assinar; o texto do modelo é editável em Contratos › Modelos.</p>
+     <div id="lc-doc-assinatura"></div>
      <div class="lc-doc-previa" id="lc-doc-previa">${html}</div>`,
     async () => {
       imprimir(html);
@@ -360,6 +376,91 @@ export function abrirDocumento(/** @type {string} */ id, /** @type {string} */ t
     },
     'Imprimir / salvar PDF'
   );
+  mostrarAssinatura(id, t);
+}
+
+// ─── Assinatura eletrônica ──────────────────────────────────────────────────
+/** @type {any[]|null} */
+let contas = null;
+let vendo = '';
+/** O andamento e o botão, acima da prévia. Sem conta conectada, nada aparece. */
+async function mostrarAssinatura(/** @type {string} */ id, /** @type {string} */ tipo) {
+  vendo = `${id}:${tipo}`;
+  const [op, lista] = await Promise.all([contas || assinaturaOpcoes(), assinaturaLista('locacao', [id])]);
+  contas = op;
+  const alvo = document.getElementById('lc-doc-assinatura');
+  // trocou de documento enquanto carregava
+  if (!alvo || vendo !== `${id}:${tipo}`) return;
+  const deste = lista.filter(a => a.documento === tipo);
+  alvo.innerHTML = `${deste.map(assinaturaHTML).join('')}${
+    op.length && !deste.some(a => aberta(a) || a.situacao === 'assinada')
+      ? `<p><button type="button" class="lc-btn lc-btn-forte" data-acao="lcAssinar" data-id="${esc(id)}" data-tipo="${esc(tipo)}">Enviar para assinatura</button></p>`
+      : ''
+  }`;
+}
+assinaturaAoMudar(async () => {
+  const [id, tipo] = vendo.split(':');
+  await mostrarAssinatura(id, tipo);
+});
+
+/** O contrato em PDF, com o lugar de assinar de cada pessoa. */
+export async function documentoPdf(
+  /** @type {any} */ c,
+  /** @type {string} */ tipo,
+  /** @type {{nome:string, papel:string, linha?:string}[]} */ quem
+) {
+  const bs = blocos(modeloDe(tipo), dadosDoContrato(c));
+  const faltam = [...new Set([...JSON.stringify(bs).matchAll(FALTA_RE)].map(m => m[1]))];
+  if (faltam.length)
+    throw new Error(`O documento tem campo sem preencher: ${faltam.join(', ')}. Complete e tente de novo.`);
+  // Testemunha informada assina com o nome dela no lugar da linha em branco.
+  quem
+    .filter(p => p.papel === 'testemunha')
+    .forEach((p, i) => {
+      for (const b of bs)
+        if (b.linhas[1] === `Testemunha ${i + 1} (nome e CPF)`)
+          b.linhas.splice(1, 1, p.nome.replace(/\*/g, ''), 'TESTEMUNHA');
+    });
+  const { gerarPdf } = await import('../assinatura/pdf.js');
+  return gerarPdf({
+    titulo: `${TIPOS_DOC[tipo]} ${idContrato(c)}`,
+    rodape: `${TIPOS_DOC[tipo]}, ${idContrato(c)}`,
+    blocos: bs,
+    ancoras: quem.map((p, i) => ({ ordem: i + 1, linha: p.linha || p.nome }))
+  });
+}
+
+function assinarDocumento(/** @type {string} */ id, /** @type {string} */ tipo) {
+  const c = contrato(id);
+  if (!c) return;
+  const parte = (/** @type {any} */ p, /** @type {string} */ papel) =>
+    p ? [{ nome: p.nome || '', email: p.email || '', papel, linha: p.nome || '' }] : [];
+  assinaturaEnviar({
+    origem: 'locacao',
+    contratoId: id,
+    documento: tipo,
+    titulo: `${TIPOS_DOC[tipo]} ${idContrato(c)}`,
+    opcoes: contas || [],
+    pessoas: [
+      ...G.donos.filter(d => d.imovel_id === c.imovel_id).flatMap(d => parte(pessoa(d.pessoa_id), 'locador')),
+      ...parte(pessoa(c.inquilino_id), 'locatario'),
+      ...(c.garantia_tipo === 'fiador' && tipo !== 'entrega_chaves'
+        ? parte(pessoa(c.fiador_id), 'fiador')
+        : [])
+    ],
+    arquivo: async quem => {
+      const pdf = await documentoPdf(c, tipo, quem);
+      const caminho = `${(A1.user || {}).tenant_id}/locacao/assinaturas/${id}/${Date.now()}_${tipo}.pdf`;
+      const arq = new Blob([/** @type {any} */ (pdf)], { type: 'application/pdf' });
+      if (!(await A1.storageUpload('case-documents', caminho, arq)))
+        throw new Error('Não foi possível guardar o PDF. Tente de novo.');
+      return caminho;
+    },
+    aoEnviar: msg => {
+      aviso(msg);
+      mostrarAssinatura(id, tipo);
+    }
+  });
 }
 
 function editarModelos(/** @type {string} */ tipo) {
