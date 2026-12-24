@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Configuracoes — SIIMOB</title>
+  <title>Configurações — SIIMOB</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -355,11 +355,11 @@
 
   <div id="cfg-view-wf" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Editor de Workflow</div>
     </div>
     <p style="font-size:.8rem;color:var(--t2);margin-bottom:1.25rem;max-width:520px;line-height:1.6">
-      Edite as etapas, conexoes e grupos regionais do pipeline de repasse diretamente no editor visual de nos.
+      Edite as etapas, conexões e grupos regionais do pipeline de repasse diretamente no editor visual de nós.
     </p>
     <a id="link-wf" class="btn btn-primary">Abrir editor de workflow</a>
   </div>
@@ -367,9 +367,11 @@
   <!-- ─── Sub-view: Flags de Etapa ─── -->
   <div id="cfg-view-flags" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Flags de Etapa</div>
     </div>
+    <!-- a1_stage_flags só é lida aqui: nenhum quadro ou ficha mostra a flag. -->
+    <div class="cfg-explica" style="max-width:580px">Por enquanto esta lista é <strong>só um cadastro</strong>: a flag não aparece nos quadros nem nas fichas. Para marcar o papel de uma etapa (ganho, vendido, aprovado), use os selos no Editor de Workflow.</div>
     <div class="panel" style="padding:1.1rem;max-width:580px">
       <div class="tag-list" id="flags-list"><span style="color:var(--t3);font-size:.77rem">Carregando...</span></div>
       <div style="display:flex;gap:.45rem;align-items:center">
@@ -383,7 +385,7 @@
   <!-- ─── Sub-view: Regionais ─── -->
   <div id="cfg-view-regionais" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Regionais</div>
     </div>
     <div class="panel" style="padding:1.1rem;max-width:620px">
@@ -405,7 +407,7 @@
   <!-- ─── Sub-view: Empreendimentos ─── -->
   <div id="cfg-view-empreendimentos" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Empreendimentos</div>
       <button class="btn btn-primary btn-sm" style="margin-left:auto" data-acao="openEmprModal">+ Novo empreendimento</button>
     </div>
@@ -487,7 +489,7 @@
   <!-- ─── Sub-view: Imobiliárias ─── -->
   <div id="cfg-view-imobiliarias" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Imobiliárias</div>
     </div>
     <div class="panel">
@@ -521,7 +523,7 @@
   <!-- ─── Sub-view: Configuração de Comissão ─── -->
   <div id="cfg-view-comissao" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Configuração de Comissão</div>
     </div>
     <div class="panel" style="padding:1.25rem;max-width:520px">
@@ -548,7 +550,7 @@
   <!-- ─── Sub-view: Tipos de documento ─── -->
   <div id="cfg-view-doctypes" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Tipos de documento</div>
     </div>
     <!-- A ordem das abas é a ordem do processo, a mesma de todo o sistema:
@@ -566,6 +568,7 @@
       <button id="dt-mod-registro" class="dt-mod-btn" style="flex:1;border:none;border-radius:6px;padding:.42rem .6rem;font-size:.75rem;font-weight:600;cursor:pointer" data-acao="switchDocTypeModule" data-mod="registro">Registro</button>
       <button class="dt-mod-btn" disabled style="flex:1;border:none;border-radius:6px;padding:.42rem .6rem;font-size:.75rem;font-weight:600;color:var(--t3);cursor:not-allowed" title="Em desenvolvimento">Reserva (em breve)</button>
     </div>
+    <div id="dt-so-cadastro" class="cfg-explica" style="display:none;max-width:620px">Por enquanto a lista do Registro é <strong>só um cadastro</strong>: a ficha do Registro ainda não recebe documentos, e marcar <strong>Obrigatório</strong> aqui não trava nenhum processo.</div>
     <div class="panel">
       <div style="padding:1rem 1rem .25rem">
         <div class="pt-toolbar">
@@ -656,7 +659,7 @@
       <div class="cfg-view-title">Coordenadores</div>
       <button class="btn btn-primary btn-sm" style="margin-left:auto" data-acao="openCoordenador">+ Novo coordenador</button>
     </div>
-    <div style="font-size:.75rem;color:var(--t3);margin:-.4rem 0 .8rem">Coordenador é o gestor de uma equipe de corretores. Não tem acesso ao sistema — serve para organizar a equipe.</div>
+    <div style="font-size:.75rem;color:var(--t3);margin:-.4rem 0 .8rem">Coordenador é o gestor de uma equipe de corretores. Só entra no sistema se tiver CPF e senha no cadastro; sem os dois, serve para organizar a equipe.</div>
     <div class="tbl-wrap"><table>
       <thead><tr><th>Nome</th><th>Contato</th><th>Corretores</th><th style="width:26%">ID</th><th style="width:120px">Ações</th></tr></thead>
       <tbody id="coordenador-tbody"><tr><td colspan="5" style="padding:2rem;text-align:center;color:var(--t3)">Carregando...</td></tr></tbody>
@@ -711,7 +714,7 @@
 
   <div id="cfg-view-perfis" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Perfis de acesso</div>
     </div>
     <div class="cfg-explica">
@@ -772,7 +775,7 @@
   <!-- ─── Sub-view: Correspondentes / CCA ─── -->
   <div id="cfg-view-correspondentes" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Correspondentes / CCA</div>
     </div>
 
@@ -853,7 +856,7 @@
   <!-- ─── Sub-view: Despachantes ─── -->
   <div id="cfg-view-despachantes" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Despachantes</div>
     </div>
     <div class="panel" style="padding:1.1rem;max-width:720px">
@@ -869,7 +872,7 @@
   <!-- ─── Sub-view: Bancos ─── -->
   <div id="cfg-view-bancos" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Bancos</div>
     </div>
     <div class="panel" style="padding:1.1rem;max-width:720px">
@@ -885,7 +888,7 @@
   <!-- ─── Sub-view: Cartórios ─── -->
   <div id="cfg-view-cartorios" style="display:none">
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">Cartórios</div>
     </div>
     <div class="panel" style="padding:1.1rem;max-width:720px">
@@ -1065,7 +1068,7 @@
         <div class="form-group"><label>CPF (login) *</label><input id="co-cpf" placeholder="somente números"></div>
         <div class="form-group"><label>E-mail</label><input id="co-email" type="email"></div>
         <div class="form-group"><label>Telefone</label><input id="co-phone"></div>
-        <div class="form-group"><label>Senha <span id="co-pw-hint" style="font-weight:400;color:var(--t3)"></span></label><input id="co-password" type="password" placeholder="mínimo 6 caracteres"></div>
+        <div class="form-group"><label>Senha <span id="co-pw-hint" style="font-weight:400;color:var(--t3)"></span></label><input id="co-password" type="password" placeholder="mínimo 8 caracteres"></div>
         <div class="form-group"><label>Situação</label>
           <label style="display:flex;align-items:center;gap:.45rem;font-size:.82rem;padding-top:.45rem"><input type="checkbox" id="co-active" checked> Ativo (pode entrar no sistema)</label>
         </div>
@@ -1187,7 +1190,7 @@
         <div class="form-group"><label>Nome *</label><input id="ge-name"></div>
         <div class="form-group"><label>CPF (login) *</label><input id="ge-cpf" placeholder="somente números"></div>
         <div class="form-group full"><label>E-mail</label><input id="ge-email" type="email"></div>
-        <div class="form-group"><label>Senha <span id="ge-pw-hint" style="font-weight:400;color:var(--t3)"></span></label><input id="ge-password" type="password" placeholder="mínimo 6 caracteres"></div>
+        <div class="form-group"><label>Senha <span id="ge-pw-hint" style="font-weight:400;color:var(--t3)"></span></label><input id="ge-password" type="password" placeholder="mínimo 8 caracteres"></div>
         <div class="form-group"><label>Perfil</label>
           <select id="ge-role"><option value="admin">Gestor</option><option value="owner">Gestor (proprietário)</option></select>
         </div>
@@ -1214,7 +1217,7 @@
         <div class="form-group full"><label>Empresa Correspondente *</label><select id="analista-f-empresa"><option value="">Selecione...</option></select></div>
         <div class="form-group full"><label>Nome *</label><input id="analista-f-name" type="text" placeholder="Nome completo do analista"></div>
         <div class="form-group"><label>CPF (login) *</label><input id="analista-f-cpf" type="text" placeholder="somente números"></div>
-        <div class="form-group"><label>Senha <span id="analista-pw-hint" style="font-weight:400;color:var(--t3);text-transform:none;letter-spacing:0"></span></label><input id="analista-f-password" type="password" placeholder="mínimo 6 caracteres"></div>
+        <div class="form-group"><label>Senha <span id="analista-pw-hint" style="font-weight:400;color:var(--t3);text-transform:none;letter-spacing:0"></span></label><input id="analista-f-password" type="password" placeholder="mínimo 8 caracteres"></div>
         <div class="form-group"><label>E-mail</label><input id="analista-f-email" type="email" placeholder="analista@empresa.com"></div>
         <div class="form-group"><label>Telefone</label><input id="analista-f-phone" type="tel" placeholder="(00) 00000-0000"></div>
         <div class="form-group full" style="flex-direction:row;gap:1.5rem;align-items:center">
@@ -1334,7 +1337,7 @@
         <div class="form-group"><label>Regional</label><input id="pt-f-region" type="text" placeholder="Ex.: SP - Interior"></div>
         <div class="form-group full"><label>Senha de acesso</label>
           <input id="pt-f-password" type="password" placeholder="Deixe em branco para manter a atual">
-          <div style="font-size:.68rem;color:var(--t3);margin-top:.2rem">Permite acesso ao portal do parceiro. Hash gerado no cliente.</div>
+          <div style="font-size:.68rem;color:var(--t3);margin-top:.2rem">Permite entrar no sistema com o CPF. Mínimo de 8 caracteres.</div>
         </div>
         <div class="form-group full" style="flex-direction:row;gap:1.5rem;align-items:center">
           <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;text-transform:none;letter-spacing:0;color:var(--t1);cursor:pointer">
@@ -1459,7 +1462,7 @@
 <div class="modal-bg hidden" id="modal-desp-bg" data-acao="fecharPeloFundo">
   <div class="modal" style="max-width:460px">
     <div class="modal-hdr">
-      <div class="modal-title">Novo Despachante</div>
+      <div class="modal-title" id="desp-title">Novo despachante</div>
       <button class="modal-close" data-acao="closeModal" data-id="modal-desp-bg">&#x2715;</button>
     </div>
     <div class="modal-body">
@@ -1484,7 +1487,7 @@
 <div class="modal-bg hidden" id="modal-banco-bg" data-acao="fecharPeloFundo">
   <div class="modal" style="max-width:400px">
     <div class="modal-hdr">
-      <div class="modal-title">Novo Banco</div>
+      <div class="modal-title" id="banco-title">Novo banco</div>
       <button class="modal-close" data-acao="closeModal" data-id="modal-banco-bg">&#x2715;</button>
     </div>
     <div class="modal-body">
@@ -1505,7 +1508,7 @@
 <div class="modal-bg hidden" id="modal-cartorio-bg" data-acao="fecharPeloFundo">
   <div class="modal" style="max-width:460px">
     <div class="modal-hdr">
-      <div class="modal-title">Novo Cartório</div>
+      <div class="modal-title" id="cart-title">Novo cartório</div>
       <button class="modal-close" data-acao="closeModal" data-id="modal-cartorio-bg">&#x2715;</button>
     </div>
     <div class="modal-body">

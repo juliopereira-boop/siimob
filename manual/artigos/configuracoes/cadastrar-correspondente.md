@@ -26,7 +26,7 @@ O correspondente é a empresa que leva os processos ao banco. Primeiro você cad
 
 1. Clique na aba **Usuários Correspondentes** e em **+ Novo usuário**.
 2. Preencha o **Nome** e escolha a **Empresa correspondente** (1).
-3. Preencha o **CPF**, que é o login, e a **Senha de acesso** (2).
+3. Preencha o **CPF**, que é o login, e a **Senha de acesso** (2), com pelo menos 8 caracteres.
 4. Marque **Aprovado** (3).
 5. Escolha o **Perfil de acesso** ou ajuste as [permissões do correspondente](/manual/configuracoes/permissoes-do-correspondente).
 6. Clique em **Salvar**.

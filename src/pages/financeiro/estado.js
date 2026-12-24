@@ -147,6 +147,8 @@ export const G = {
   centros: /** @type {any[]} */ ([]),
   carteiras: /** @type {any[]} */ ([]),
   resumo: /** @type {Map<string, any>} */ (new Map()),
+  // parcelas em aberto da carteira (null = não deu para ler)
+  parcelasAbertas: /** @type {any[]|null} */ ([]),
   cartCfg: /** @type {any[]} */ ([]),
   empreendimentos: /** @type {any[]} */ ([]),
   extrato: /** @type {any[]} */ ([]),

@@ -50,6 +50,15 @@ function banco(opc = {}) {
         saldo_inicial: 0,
         saldo_inicial_em: '2026-01-01',
         ativo: true
+      },
+      // conta parada com dinheiro: não entra no "Saldo em contas"
+      {
+        id: 'ct3',
+        nome: 'Conta antiga',
+        tipo: 'banco',
+        saldo_inicial: 250,
+        saldo_inicial_em: '2026-01-01',
+        ativo: false
       }
     ],
     a1_fin_categorias: [
@@ -365,6 +374,14 @@ const salvar = async p => {
     /Saldo em contas[\s\S]*11\.000,00/.test(painel),
     painel.slice(0, 300)
   );
+  const kSaldo = await p.textContent('.lc-kpi');
+  checa(
+    'painel: o saldo e o texto contam só as contas ativas; o da inativa vai à parte',
+    /11\.000,00/.test(kSaldo) &&
+      /2 conta\(s\) ativa\(s\)/.test(kSaldo) &&
+      /mais R\$\s*250,00 em conta inativa/.test(kSaldo),
+    kSaldo
+  );
   checa(
     'painel: comissões a pagar 4.000 e por pessoa',
     /Comissões a pagar[\s\S]*4\.000,00/.test(painel) && /Comissões a pagar por pessoa[\s\S]*Ana/.test(painel)
@@ -507,6 +524,12 @@ const salvar = async p => {
     (await p.$$('#lc-conteudo tbody tr')).length >= 12 && (await p.$$('.fn-mes-atual')).length === 1
   );
   checa('fluxo: saldo das contas', /Saldo das contas[\s\S]*Caixa[\s\S]*11\.000,00/.test(await texto(p)));
+  const linhaAtual = await p.textContent('.fn-mes-atual');
+  checa(
+    'fluxo: o saldo projetado parte das contas ativas (11.000 + 15.000 − 7.500)',
+    /18\.500,00/.test(linhaAtual) && /250,00[^.]*em conta inativa ficam de fora/.test(await texto(p)),
+    linhaAtual
+  );
 
   await vista(p, 'regras');
   checa(

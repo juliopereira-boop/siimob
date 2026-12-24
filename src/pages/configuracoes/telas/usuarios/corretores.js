@@ -5,7 +5,16 @@ import { COLUNAS_IMOBILIARIA, lerParceiros, urlGravarParceiro } from '../../../.
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { expor } from '../../../../shared/utils/expor.js';
 import { cor, esc } from '../../../../shared/utils/texto.js';
-import { closeModal, etapasLista, idChip, nomeEtapa, openModal, sha256, toast } from '../../base.js';
+import {
+  SENHA_MINIMA,
+  closeModal,
+  etapasLista,
+  idChip,
+  nomeEtapa,
+  openModal,
+  sha256,
+  toast
+} from '../../base.js';
 import { G } from '../../estado.js';
 import { nomeImobiliaria } from '../parceiros/imobiliarias.js';
 import { CAD } from '../repasse/listas-simples.js';
@@ -402,12 +411,12 @@ async function saveCorretor() {
     toast('O CPF deve ter 11 dígitos — é o login do corretor', 'error');
     return;
   }
-  if (!EDIT_CORRETOR_ID && pw.length < 6) {
-    toast('Defina uma senha de ao menos 6 caracteres', 'error');
+  if (!EDIT_CORRETOR_ID && pw.length < SENHA_MINIMA) {
+    toast(`Defina uma senha de ao menos ${SENHA_MINIMA} caracteres`, 'error');
     return;
   }
-  if (pw && pw.length < 6) {
-    toast('A senha deve ter ao menos 6 caracteres', 'error');
+  if (pw && pw.length < SENHA_MINIMA) {
+    toast(`A senha deve ter ao menos ${SENHA_MINIMA} caracteres`, 'error');
     return;
   }
 

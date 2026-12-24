@@ -34,6 +34,8 @@ Clique nas suas iniciais para abrir.
 - **Segurança da conta:** e-mail de recuperação e verificação em duas etapas.
 - **Buscar no sistema:** o mesmo que Ctrl K.
 - **Configurações:** só para o gestor.
+- **Assinatura e faturas:** só para o gestor de empresa com a cobrança automática do SIIMOB.
+- **Minha agenda** e **Avisos:** aparecem aqui no celular, onde os ícones não cabem no alto.
 - **Sair do sistema:** encerra a sua sessão neste aparelho.
 
 > **Dica:** terminou o dia em um computador que não é seu? Use **Sair do sistema**. Fechar a janela não encerra a sessão.

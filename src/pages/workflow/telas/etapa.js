@@ -293,16 +293,31 @@ async function saveStage() {
 
 async function deleteStage() {
   if (!editingStage) return;
-  if (!confirm(`Excluir a etapa "${esc(editingStage.name)}"? Os cards nesta etapa ficarão sem etapa.`))
+  if (
+    !confirm(
+      `Excluir a etapa "${editingStage.name}"? As ligações dela saem junto. Se algum processo está ou já passou por esta etapa, a exclusão é recusada e nada muda.`
+    )
+  )
     return;
   const resDel = await fetch(`${A1.rest(drv().tabelaNo)}?id=eq.${editingStage.id}`, {
     method: 'DELETE',
-    headers: A1.headers()
+    // Com a política do banco, apagar sem permissão volta sucesso com zero
+    // linhas: pede a linha de volta para não anunciar o que não aconteceu.
+    headers: A1.returnHeaders()
   });
+  const resposta = await resDel.json().catch(() => null);
   if (!resDel.ok) {
-    // O banco recusa apagar situação com processo apontando para ela — e faz
-    // bem: apagar deixaria o processo apontando para o nada.
-    epErro('Não foi possível excluir. Provavelmente há processos parados nesta etapa.');
+    // 23503: há processo (ou histórico de processo) apontando para a etapa. O
+    // banco faz bem em recusar: apagar deixaria a história com um buraco.
+    epErro(
+      resposta && resposta.code === '23503'
+        ? 'Esta etapa não pode ser excluída: algum processo está nela ou já passou por ela. Mover os processos não resolve, porque o histórico continua usando a etapa. Mude o nome dela ou leve para o fim.'
+        : 'Não foi possível excluir. Se algum processo está ou já passou por esta etapa, ela não pode ser excluída.'
+    );
+    return;
+  }
+  if (!Array.isArray(resposta) || !resposta.length) {
+    epErro('Nada foi excluído: a etapa não existe mais ou você não tem permissão para excluí-la.');
     return;
   }
   definirStages(stages.filter(s => s.id !== editingStage.id));

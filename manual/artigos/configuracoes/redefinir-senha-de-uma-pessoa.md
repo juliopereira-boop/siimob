@@ -17,7 +17,7 @@ Quando alguém da equipe não consegue entrar, você cria uma senha nova pelo ca
 
 ![Botão Editar na linha do corretor](/images/manual/configuracoes/redefinir-senha-de-uma-pessoa-1.webp)
 
-3. Digite a senha nova no campo de senha (1), com pelo menos 6 caracteres.
+3. Digite a senha nova no campo de senha (1), com pelo menos 8 caracteres.
 4. Clique em **Salvar** (2).
 
 ![Senha nova no cadastro do corretor (1) e o botão Salvar (2)](/images/manual/configuracoes/redefinir-senha-de-uma-pessoa-2.webp)

@@ -22,7 +22,7 @@ Envie o link por onde preferir. O mesmo link serve para vários corretores.
 
 ## O que o corretor preenche
 
-Ele abre o link, informa os dados e a senha e clica em **Enviar cadastro**. Ele ainda não consegue entrar.
+Ele abre o link, informa os dados e uma senha de pelo menos 8 caracteres e clica em **Enviar cadastro**. Ele ainda não consegue entrar.
 
 ![Página Cadastro de corretor, que o corretor vê ao abrir o link](/images/manual/configuracoes/validar-corretores-por-link-2.webp)
 

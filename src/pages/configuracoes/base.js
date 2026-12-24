@@ -1,5 +1,6 @@
 // ─── O que toda tela de Configurações usa ────────────────────────────────
 // Aviso, janela, campo, permissão e os filtros de lista.
+import { A1 } from '../../shared/api/config.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import { expor } from '../../shared/utils/expor.js';
 import { esc } from '../../shared/utils/texto.js';
@@ -107,6 +108,10 @@ export function copiarTexto(txt) {
   );
 }
 
+// Senha nova, em qualquer cadastro de pessoa: a mesma regra da recuperação de
+// senha. Vale só para quem define agora; a senha que já existe continua entrando.
+export const SENHA_MINIMA = 8;
+
 export async function sha256(msg) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
   return Array.from(new Uint8Array(buf))
@@ -147,4 +152,59 @@ export function _combina(texto, termo) {
       .toLowerCase()
       .includes(termo)
   );
+}
+
+// ── Despachantes, bancos e cartórios: gravar e excluir ─────────────────────────
+// Com a política do banco, editar ou excluir sem permissão NÃO dá erro: volta
+// sucesso com zero linhas. Por isso pede a linha de volta e confere.
+async function _escreverCadastro(url, metodo, corpo) {
+  const res = await fetch(url, {
+    method: metodo,
+    headers: A1.returnHeaders(),
+    ...(corpo ? { body: JSON.stringify(corpo) } : {})
+  });
+  const dados = await res.json().catch(() => null);
+  if (!res.ok) {
+    const erro = new Error(
+      dados && dados.code === '42501'
+        ? 'Você não tem permissão para mexer neste cadastro.'
+        : (dados && dados.message) || 'HTTP ' + res.status
+    );
+    erro.codigo = dados && dados.code;
+    throw erro;
+  }
+  return Array.isArray(dados) ? dados.length : 0;
+}
+export async function gravarCadastro(tabela, id, corpo) {
+  if (!id) {
+    await _escreverCadastro(A1.tbl(tabela), 'POST', { ...corpo, tenant_id: G.user.tenant_id });
+    return;
+  }
+  const n = await _escreverCadastro(`${A1.tbl(tabela)}?id=eq.${encodeURIComponent(id)}`, 'PATCH', corpo);
+  if (!n)
+    throw new Error('Nada foi alterado: o cadastro não existe mais ou você não tem permissão para editá-lo.');
+}
+/** Exclui com confirmação. Devolve true se excluiu; o aviso já sai daqui. */
+export async function excluirCadastro(tabela, id, nome) {
+  if (!confirm(`Excluir "${nome || ''}"? Não dá para desfazer.`)) return false;
+  try {
+    const n = await _escreverCadastro(`${A1.tbl(tabela)}?id=eq.${encodeURIComponent(id)}`, 'DELETE');
+    if (!n) {
+      toast('Nada foi excluído: o cadastro não existe mais ou você não tem permissão.', 'error');
+      return false;
+    }
+    toast('Cadastro excluído.', 'info');
+    return true;
+  } catch (e) {
+    // 23503: outra tabela aponta para este cadastro
+    toast(
+      e.codigo === '23503'
+        ? `Não dá para excluir "${nome || ''}": ele já está em uso em outros registros.`
+        : e.codigo === '42501'
+          ? e.message
+          : 'Não foi possível excluir. Tente de novo.',
+      'error'
+    );
+    return false;
+  }
 }

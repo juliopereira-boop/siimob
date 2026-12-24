@@ -98,28 +98,45 @@ export async function carregar() {
   const f2 = (/** @type {Promise<any>} */ pr) => pr.catch(() => []);
   // Extrato: pendentes de qualquer data + o resto dos últimos 120 dias (duas
   // leituras: buscarTudo já usa o "or" da paginação).
-  const [centros, carteiras, resumo, cartCfg, empreendimentos, pendentes, recentes, extratos] =
-    await Promise.all([
-      f2(ler('a1_fin_centros', 'select=*&order=nome.asc,id.asc')),
-      f2(ler('a1_fin_carteiras', 'select=*&order=seq.desc,id.desc')),
-      f2(rpc('a1_fin_carteiras_resumo', {})),
-      f2(ler('a1_fin_carteira_cfg', 'select=*')),
-      f2(ler('a1_developments', 'select=id,name&order=name.asc,id.asc')),
-      f2(ler('a1_fin_extrato_itens', 'select=*&status=eq.pendente&order=data.desc,id.desc')),
-      f2(
-        ler('a1_fin_extrato_itens', `select=*&status=neq.pendente&data=gte.${desde}&order=data.desc,id.desc`)
-      ),
-      f2(
-        ler(
-          'a1_fin_extratos',
-          'select=id,conta_id,arquivo,inicio,fim,itens,novos,criado_em&order=criado_em.desc,id.desc'
-        )
+  const [
+    centros,
+    carteiras,
+    resumo,
+    parcelasAbertas,
+    cartCfg,
+    empreendimentos,
+    pendentes,
+    recentes,
+    extratos
+  ] = await Promise.all([
+    f2(ler('a1_fin_centros', 'select=*&order=nome.asc,id.asc')),
+    f2(ler('a1_fin_carteiras', 'select=*&order=seq.desc,id.desc')),
+    f2(rpc('a1_fin_carteiras_resumo', {})),
+    // Para o fluxo de caixa. Só as abertas e sem lançamento: a parcela recebida
+    // já tem o seu em a1_fin_lancamentos e contaria duas vezes. Leitura que
+    // falha ou vem pela metade vira null: o fluxo avisa em vez de mostrar uma
+    // previsão menor como se fosse a certa.
+    A1.buscarTudo(
+      `${A1.rest('a1_fin_parcelas')}?select=id,vencimento,valor&status=eq.aberta&lancamento_id=is.null&order=vencimento.asc,id.asc`
+    )
+      .then((/** @type {any} */ r) => (r && r.completo ? r.linhas : null))
+      .catch(() => null),
+    f2(ler('a1_fin_carteira_cfg', 'select=*')),
+    f2(ler('a1_developments', 'select=id,name&order=name.asc,id.asc')),
+    f2(ler('a1_fin_extrato_itens', 'select=*&status=eq.pendente&order=data.desc,id.desc')),
+    f2(ler('a1_fin_extrato_itens', `select=*&status=neq.pendente&data=gte.${desde}&order=data.desc,id.desc`)),
+    f2(
+      ler(
+        'a1_fin_extratos',
+        'select=id,conta_id,arquivo,inicio,fim,itens,novos,criado_em&order=criado_em.desc,id.desc'
       )
-    ]);
+    )
+  ]);
   Object.assign(G, {
     centros,
     carteiras,
     resumo: new Map((Array.isArray(resumo) ? resumo : []).map((/** @type {any} */ r) => [r.carteira_id, r])),
+    parcelasAbertas,
     cartCfg,
     empreendimentos,
     extrato: [...pendentes, ...recentes].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0)),

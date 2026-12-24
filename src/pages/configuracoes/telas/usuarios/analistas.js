@@ -5,7 +5,7 @@ import { lerParceiros, urlGravarParceiro } from '../../../../shared/api/parceiro
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { expor } from '../../../../shared/utils/expor.js';
 import { esc } from '../../../../shared/utils/texto.js';
-import { closeModal, idChip, sha256, toast } from '../../base.js';
+import { SENHA_MINIMA, closeModal, idChip, sha256, toast } from '../../base.js';
 import { G } from '../../estado.js';
 import { loadEmpresas } from './correspondentes.js';
 import {
@@ -215,12 +215,12 @@ async function saveAnalista() {
     toast('O CPF deve ter 11 dígitos — é o login do analista', 'error');
     return;
   }
-  if (!G.editingAnalistaId && pw.length < 6) {
-    toast('Defina uma senha de ao menos 6 caracteres', 'error');
+  if (!G.editingAnalistaId && pw.length < SENHA_MINIMA) {
+    toast(`Defina uma senha de ao menos ${SENHA_MINIMA} caracteres`, 'error');
     return;
   }
-  if (pw && pw.length < 6) {
-    toast('A senha deve ter ao menos 6 caracteres', 'error');
+  if (pw && pw.length < SENHA_MINIMA) {
+    toast(`A senha deve ter ao menos ${SENHA_MINIMA} caracteres`, 'error');
     return;
   }
 

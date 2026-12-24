@@ -280,6 +280,8 @@ button.cal-d:hover {
 }
 
 .cal-dia-evento-titulo {
+  /* palavra comprida quebra em vez de passar por baixo da hora */
+  overflow-wrap: anywhere;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--sb-tinta);
@@ -292,6 +294,8 @@ button.cal-d:hover {
 }
 
 .cal-dia-evento-hora {
+  flex: none;
+  margin-left: 0.4rem;
   font-size: 0.68rem;
   font-family: var(--sb-mono);
   color: var(--sb-tinta3);

@@ -3,12 +3,21 @@
 import { A1 } from '../../../../shared/api/config.js';
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { esc } from '../../../../shared/utils/texto.js';
-import { _combina, _listaEl, closeModal, idChip, toast } from '../../base.js';
+import {
+  _combina,
+  _listaEl,
+  closeModal,
+  excluirCadastro,
+  gravarCadastro,
+  idChip,
+  toast
+} from '../../base.js';
 import { G } from '../../estado.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
-  editCartorio: el => editCartorio(el.dataset.id),
+  editCartorio: el => openCartorioModal(el.dataset.id),
+  deleteCartorio: el => deleteCartorio(el.dataset.id),
   filtrarCartorios: () => filtrarCartorios(),
   openCartorioModal: () => openCartorioModal(),
   saveCartorio: () => saveCartorio()
@@ -52,7 +61,8 @@ function renderCartorios() {
         </div>
         <div style="display:flex;align-items:center;gap:.4rem">
           ${idChip(c.id)}
-          <button class="btn-icon" data-acao="editCartorio" data-id="${esc(c.id)}">✏️</button>
+          <button class="btn btn-ghost btn-sm" data-acao="editCartorio" data-id="${esc(c.id)}">Editar</button>
+          <button class="btn btn-ghost btn-sm" style="color:#B8433A;border-color:#fecaca" data-acao="deleteCartorio" data-id="${esc(c.id)}">Excluir</button>
         </div>
       </div>`
     )
@@ -62,14 +72,17 @@ function filtrarCartorios() {
   renderCartorios();
 }
 
-function editCartorio(id) {
-  toast('Em breve: editar cartório', 'info');
-}
+// O que está aberto na janela: null = cadastro novo.
+let EDITANDO = null;
+const CAMPOS = { 'cart-nome': 'nome', 'cart-mun': 'municipio', 'cart-uf': 'uf', 'cart-cns': 'cns' };
 
-function openCartorioModal() {
-  ['cart-nome', 'cart-mun', 'cart-uf', 'cart-cns'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
+function openCartorioModal(id) {
+  const atual = id ? (G.cartorios || []).find(x => x.id === id) : null;
+  EDITANDO = atual ? atual.id : null;
+  document.getElementById('cart-title').textContent = atual ? 'Editar cartório' : 'Novo cartório';
+  Object.entries(CAMPOS).forEach(([campo, coluna]) => {
+    const el = document.getElementById(campo);
+    if (el) el.value = (atual && atual[coluna]) || '';
   });
   document.getElementById('cart-err').style.display = 'none';
   document.getElementById('modal-cartorio-bg').classList.remove('hidden');
@@ -88,22 +101,23 @@ async function saveCartorio() {
   const body = {
     nome,
     municipio: document.getElementById('cart-mun').value.trim() || null,
-    uf: (document.getElementById('cart-uf').value.trim() || null)?.toUpperCase(),
+    // null (e não ausente) quando vazio: na edição, apagar a UF tem de apagar mesmo
+    uf: document.getElementById('cart-uf').value.trim().toUpperCase() || null,
     cns: document.getElementById('cart-cns').value.trim() || null
   };
-  const res = await fetch(A1.tbl('cartorios'), {
-    method: 'POST',
-    headers: { ...A1.headers(), Prefer: 'return=minimal' },
-    body: JSON.stringify(body)
-  });
-  if (res.ok || res.status === 201) {
-    toast('Cartório cadastrado.', 'success');
-    closeModal('modal-cartorio-bg');
-    G.cartoriosLoaded = false;
-    loadCartorios();
-  } else {
-    const err = await res.json().catch(() => ({}));
-    errEl.textContent = err.message || 'Erro ao salvar.';
+  try {
+    await gravarCadastro('cartorios', EDITANDO, body);
+  } catch (e) {
+    errEl.textContent = e.message || 'Erro ao salvar.';
     errEl.style.display = '';
+    return;
   }
+  toast(EDITANDO ? 'Cartório atualizado.' : 'Cartório cadastrado.', 'success');
+  closeModal('modal-cartorio-bg');
+  loadCartorios();
+}
+
+async function deleteCartorio(id) {
+  const atual = (G.cartorios || []).find(x => x.id === id);
+  if (await excluirCadastro('cartorios', id, atual?.nome)) loadCartorios();
 }

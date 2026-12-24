@@ -27,7 +27,7 @@ Arrastar cartão não funciona no toque. Faça assim:
 
 ## O que muda na tela pequena
 
-- A agenda e o sino não aparecem no cabeçalho. Use a **Agenda do mês**, na tela Geral.
+- A agenda e o sino ficam no menu da conta. Toque nas suas iniciais e escolha **Minha agenda** ou **Avisos**.
 - Para ler um telefone ou CPF embaçado, toque nele.
 - Listas largas rolam para o lado.
 

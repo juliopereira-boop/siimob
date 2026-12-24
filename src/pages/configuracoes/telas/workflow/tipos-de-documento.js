@@ -125,6 +125,8 @@ function renderDocTypesList() {
   const tb = document.getElementById('dt-tbody');
   if (!tb) return;
   pintarDocTypesPadrao();
+  // Só Pré-análise e Repasse leem estes tipos; a do Registro fica guardada.
+  document.getElementById('dt-so-cadastro').style.display = G.docTypeModule === 'registro' ? '' : 'none';
   const list = (G.docTypes || []).filter(t => t.module === (G.docTypeModule || 'repasse'));
   if (!list.length) {
     tb.innerHTML = '<tr><td colspan="4" class="pt-empty">Nenhum tipo cadastrado para este módulo.</td></tr>';

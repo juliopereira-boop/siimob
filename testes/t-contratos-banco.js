@@ -97,15 +97,16 @@ const corretor = {
       'com a dica de quem corrige',
       /Para corrigir o nome, fale com o gestor/.test(await p.textContent('#modal-profile-bg'))
     );
-    checa('senha de cinco não passa', /6 caracteres/.test(await salvar('12345')) && mandados.length === 0);
+    // A mesma regra da recuperação de senha: oito.
+    checa('senha de sete não passa', /8 caracteres/.test(await salvar('1234567')) && mandados.length === 0);
     resposta = { __status: 400, corpo: { message: 'nome_so_o_gestor_altera' } };
     checa(
       'a recusa do nome vem em português',
-      (await salvar('123456')) === 'Para corrigir o nome, fale com o gestor.'
+      (await salvar('12345678')) === 'Para corrigir o nome, fale com o gestor.'
     );
     resposta = true;
-    await salvar('123456');
-    checa('com seis, salva', mandados.length === 2 && mandados[1].p_nome === 'Ana Corretora');
+    await salvar('12345678');
+    checa('com oito, salva', mandados.length === 2 && mandados[1].p_nome === 'Ana Corretora');
     checa(
       'e avisa que os outros aparelhos vão pedir a senha',
       /outros aparelhos/.test(await p.evaluate(() => document.body.innerText))

@@ -4,7 +4,7 @@ import { A1 } from '../../../../shared/api/config.js';
 import { a1ClearModuleCache, a1HasModule } from '../../../../shared/auth/auth.js';
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { esc } from '../../../../shared/utils/texto.js';
-import { closeModal, idChip, openModal, sha256, toast } from '../../base.js';
+import { SENHA_MINIMA, closeModal, idChip, openModal, sha256, toast } from '../../base.js';
 import { G } from '../../estado.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
@@ -101,8 +101,13 @@ async function saveGestor() {
   const name = document.getElementById('ge-name').value.trim(),
     cpf = document.getElementById('ge-cpf').value.replace(/\D/g, ''),
     pw = document.getElementById('ge-password').value;
-  if (!name || cpf.length !== 11 || (!EDIT_GESTOR_ID && pw.length < 6)) {
-    toast('Informe nome, CPF e senha válida.', 'error');
+  if (!name || cpf.length !== 11) {
+    toast('Informe o nome e o CPF com 11 dígitos.', 'error');
+    return;
+  }
+  // Na edição, em branco mantém a atual.
+  if ((!EDIT_GESTOR_ID || pw) && pw.length < SENHA_MINIMA) {
+    toast(`A senha deve ter ao menos ${SENHA_MINIMA} caracteres`, 'error');
     return;
   }
   const body = {

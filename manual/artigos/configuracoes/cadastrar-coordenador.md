@@ -18,7 +18,7 @@ O coordenador responde por um grupo de corretores. Ele pode existir só como cad
 ![Lista de coordenadores e o botão + Novo coordenador](/images/manual/configuracoes/cadastrar-coordenador-1.webp)
 
 3. Preencha o **Nome**.
-4. Para ele entrar no sistema, preencha **CPF (login)** (1) e **Senha de acesso** (2). Sem os dois, ele é só um cadastro.
+4. Para ele entrar no sistema, preencha **CPF (login)** (1) e **Senha de acesso** (2), com pelo menos 8 caracteres. Sem os dois, ele é só um cadastro.
 5. Marque **Vê os processos de toda a sua equipe** (3) se ele deve acompanhar os corretores.
 6. Escolha o **Perfil de acesso**, se tiver um para o cargo.
 7. Em **Corretores desta equipe** (4), marque os corretores dele.

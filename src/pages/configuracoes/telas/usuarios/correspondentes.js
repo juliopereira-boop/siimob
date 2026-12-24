@@ -6,7 +6,7 @@ import { lerParceiros, urlGravarParceiro } from '../../../../shared/api/parceiro
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { expor } from '../../../../shared/utils/expor.js';
 import { esc } from '../../../../shared/utils/texto.js';
-import { closeModal, sha256, toast } from '../../base.js';
+import { SENHA_MINIMA, closeModal, sha256, toast } from '../../base.js';
 import { G } from '../../estado.js';
 import {
   CO_ETAPAS,
@@ -130,7 +130,7 @@ function renderPtPagination(total) {
     }
     html += `<button class="pt-pg-btn ${i === G.ptPage ? 'active' : ''}" data-acao="ptGo" data-n="${esc(i)}">${i + 1}</button>`;
   }
-  html += `<button class="pt-pg-btn" ${G.ptPage === pages - 1 ? 'disabled' : ''} data-acao="ptGo" data-n="${esc(G.ptPage + 1)}">Proximo</button>`;
+  html += `<button class="pt-pg-btn" ${G.ptPage === pages - 1 ? 'disabled' : ''} data-acao="ptGo" data-n="${esc(G.ptPage + 1)}">Próximo</button>`;
   el.innerHTML = html;
 }
 
@@ -257,11 +257,16 @@ async function savePartner() {
   const name = document.getElementById('pt-f-name').value.trim();
   const empresaId = document.getElementById('pt-f-empresa').value;
   if (!name) {
-    toast('Nome e obrigatorio', 'error');
+    toast('Nome é obrigatório', 'error');
     return;
   }
   if (!empresaId) {
     toast('Selecione a empresa correspondente', 'error');
+    return;
+  }
+  const senhaNova = document.getElementById('pt-f-password').value;
+  if (senhaNova && senhaNova.length < SENHA_MINIMA) {
+    toast(`A senha deve ter ao menos ${SENHA_MINIMA} caracteres`, 'error');
     return;
   }
   // O cadastro já tinha mapa de etapas? A resposta muda o que o salvamento faz
@@ -369,7 +374,7 @@ async function savePartner() {
 }
 
 async function deletePartner(id, name) {
-  if (!confirm(`Excluir o cadastro de "${name}"? Esta acao nao pode ser desfeita.`)) return;
+  if (!confirm(`Excluir o cadastro de "${name}"? Esta ação não pode ser desfeita.`)) return;
   const partner = G.partners.find(p => p.id === id);
   const res = await fetch(`${A1.rest('a1_partners')}?id=eq.${id}`, {
     method: 'DELETE',
@@ -390,9 +395,23 @@ async function deletePartner(id, name) {
   } else toast('Erro ao remover', 'error');
 }
 
+// Quantos acessos ao mesmo tempo o plano dá. O banco não deixa ler a1_tenants
+// daqui (a consulta volta vazia, e a tela mostrava 999 para todo mundo): o valor
+// certo é o que o login devolveu. A regra é a do login: 0 ou vazio = sem limite;
+// 999 é o que o plano sob medida grava quando não há teto combinado.
+function textoAcessos() {
+  // Em sessão de suporte o "login" é montado à mão, com um número que não é o da
+  // empresa: melhor não dizer nenhum.
+  if (sessionStorage.getItem('a1_sa_mode')) return '';
+  const gravado = G.tenant?.max_users ?? G.user?.max_users;
+  if (gravado === undefined) return '';
+  const n = Number(gravado || 0);
+  if (!(n > 0) || n === 999) return 'sem limite de acessos simultâneos';
+  return `${n} acesso${n !== 1 ? 's' : ''} simultâneo${n !== 1 ? 's' : ''}`;
+}
+
 function refreshCorrLimits() {
   const tipo = G.tenant?.tipo_cliente || '';
-  const maxUsers = G.tenant?.max_users || 999;
 
   // ── Empresas: limite de 1 para correspondente_bancario
   const EMPRESA_LIMIT = { correspondente_bancario: 1, imobiliaria: 1 };
@@ -425,7 +444,9 @@ function refreshCorrLimits() {
 
   // Cadastro de usuários é ILIMITADO; o plano limita apenas acessos simultâneos.
   if (counter)
-    counter.textContent = `${qtdUsers} cadastrado${qtdUsers !== 1 ? 's' : ''} · ${maxUsers} acesso${maxUsers !== 1 ? 's' : ''} simultâneo${maxUsers !== 1 ? 's' : ''}`;
+    counter.textContent = [`${qtdUsers} cadastrado${qtdUsers !== 1 ? 's' : ''}`, textoAcessos()]
+      .filter(Boolean)
+      .join(' · ');
   if (btnUser) btnUser.style.display = '';
   if (bannerUser) bannerUser.style.display = 'none';
 }
@@ -523,7 +544,7 @@ function openEmpresaModal(id) {
 async function saveEmpresa() {
   const name = document.getElementById('ce-f-name').value.trim();
   if (!name) {
-    toast('Nome da empresa e obrigatorio', 'error');
+    toast('Nome da empresa é obrigatório', 'error');
     return;
   }
   const payload = {

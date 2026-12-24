@@ -13,7 +13,7 @@ const { cumprir, responder, liberarModulos } = require('./fake');
 const { checa, resumo } = require('./comum');
 const BASE = 'http://localhost:' + (process.env.PORTA_TESTE || 8099);
 
-async function abrirWf({ modulos = [], modulo = null } = {}) {
+async function abrirWf({ modulos = [], modulo = null, antes = null } = {}) {
   liberarModulos(modulos);
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1500, height: 950 } });
@@ -46,7 +46,9 @@ async function abrirWf({ modulos = [], modulo = null } = {}) {
     pedidos.push(r.request().method() + ' ' + r.request().url());
     let d;
     try {
-      d = responder(r.request().url(), r.request().method(), r.request().postData(), r.request().headers());
+      const q = r.request();
+      d = antes ? antes(q.url(), q.method()) : undefined;
+      if (d === undefined) d = responder(q.url(), q.method(), q.postData(), q.headers());
     } catch (e) {
       d = [];
     }
@@ -285,6 +287,14 @@ const escritas = (p, re, metodo) =>
       tr && tr.body
     );
     checa('requisito grava a chave que o banco lê', ct && ct.requisitos.documentos_aprovados === true);
+    await p.evaluate(() => abrirTransicao('pt2'));
+    checa(
+      'e a caixa do requisito mostra o visto (alpha.css tira a aparência dos campos)',
+      await p.evaluate(() => {
+        const c = document.querySelector('#tr-requisitos input[data-req]');
+        return c.checked && getComputedStyle(c).appearance !== 'none';
+      })
+    );
 
     console.log('\n-- criar situação --');
     await p.evaluate(() => {
@@ -354,11 +364,98 @@ const escritas = (p, re, metodo) =>
       })
     );
     checa(
+      'as ações que o banco não executa não são oferecidas',
+      await p.evaluate(() => {
+        const t = document.getElementById('tr-acao').textContent;
+        return !/assinatura|contrato assinado/i.test(t) && document.querySelector('#tr-acao').value !== '';
+      })
+    );
+    checa(
       'e o requisito é contrato assinado',
       /contrato assinado/i.test(await p.locator('#tr-requisitos').textContent())
     );
 
     checa('sem erro de JS', erros.length === 0, erros[0] || '');
+    await b.close();
+  }
+
+  console.log('\n== VENDA: AÇÃO ANTIGA QUE NINGUÉM EXECUTA ==');
+  {
+    const { b, p, erros } = await abrirWf({
+      modulos: ['COMERCIAL'],
+      modulo: 'COMERCIAL',
+      antes: (url, metodo) =>
+        metodo === 'GET' && /a1_co_transicoes/.test(url)
+          ? [
+              {
+                id: 'ct1',
+                de_id: 'cs1',
+                para_id: 'cs2',
+                papeis: [],
+                requisitos: {},
+                acao: 'SEND_TO_SIGNATURE',
+                acao_modo: 'AUTO'
+              }
+            ]
+          : undefined
+    });
+    await p.evaluate(() => abrirTransicao('ct1'));
+    await p.waitForTimeout(300);
+    const escolhida = await p.evaluate(() => {
+      const s = document.getElementById('tr-acao');
+      return s.options[s.selectedIndex].textContent;
+    });
+    checa(
+      'a gravada aparece como "sem efeito"',
+      escolhida === 'Enviar para assinatura (sem efeito)',
+      escolhida
+    );
+    checa('com o aviso de como retirar', await p.isVisible('#tr-sem-efeito'));
+    checa('e sem escolher "quando", que não se aplica', await p.isDisabled('#tr-modo'));
+    await p.selectOption('#tr-acao', '');
+    checa('escolher "nenhuma" tira o aviso', await p.isHidden('#tr-sem-efeito'));
+    await p.click('#tr-panel .btn-primary');
+    await p.waitForTimeout(400);
+    const w = (await escritas(p, /a1_co_transicoes/, 'PATCH')).pop();
+    checa('e salvar retira a ação do banco', !!w && JSON.parse(w.body).acao === null, w && w.body);
+    checa('sem erro de JS', erros.length === 0, erros[0] || '');
+    await b.close();
+  }
+
+  console.log('\n== EXCLUIR ETAPA ==');
+  {
+    const respostas = [{ __status: 409, corpo: { code: '23503', message: 'fk' } }, [], undefined];
+    const { b, p, erros } = await abrirWf({
+      antes: (url, metodo) => (metodo === 'DELETE' && /a1_stages/.test(url) ? respostas.shift() : undefined)
+    });
+    await p.evaluate(() => {
+      window.__PERGUNTAS = [];
+      window.confirm = t => window.__PERGUNTAS.push(t) > 0;
+      openEdit('s1');
+    });
+    const apagar = async () => {
+      await p.click('#edit-panel [data-acao="deleteStage"]');
+      await p.waitForTimeout(300);
+      return p.textContent('#ep-err');
+    };
+    let erro = await apagar();
+    const pergunta = await p.evaluate(() => window.__PERGUNTAS[0]);
+    checa(
+      'a confirmação diz que é recusada se algum processo está ou já passou',
+      /está ou já passou/.test(pergunta) && !/sem etapa/.test(pergunta) && !/&lt;/.test(pergunta),
+      pergunta
+    );
+    checa('com processo, a recusa explica o motivo', /está nela ou já passou por ela/.test(erro), erro);
+    erro = await apagar();
+    checa('zero linhas não vira "Etapa excluída"', /Nada foi excluído/.test(erro), erro);
+    checa('e a etapa continua no quadro', await p.evaluate(() => stages.some(s => s.id === 's1')));
+    await apagar();
+    checa('livre, sai do quadro', await p.evaluate(() => !stages.some(s => s.id === 's1')));
+    checa(
+      'nenhum XSS e sem erro de JS',
+      (await p.evaluate(() => window.__XSS)) === 0 && erros.filter(e => !/409/.test(e)).length === 0,
+      erros.join(' | ')
+    );
     await b.close();
   }
 

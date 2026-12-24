@@ -18,7 +18,7 @@ Cadastre o corretor para que ele entre no sistema e receba leads e processos.
 ![Lista de corretores e o botão + Novo corretor](/images/manual/configuracoes/cadastrar-corretor-1.webp)
 
 3. Preencha **Nome** e **CPF (login)** (1). O CPF é o usuário dele.
-4. Crie a **Senha** (2), com pelo menos 6 caracteres.
+4. Crie a **Senha** (2), com pelo menos 8 caracteres.
 5. Escolha a **Imobiliária** e o **Coordenador** (3).
 6. Escolha o **Perfil de acesso** (4). Sem perfil, marque as permissões uma a uma em **O que o corretor pode fazer**.
 

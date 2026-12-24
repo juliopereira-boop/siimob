@@ -150,6 +150,14 @@ const IA = {
       'o link aparece para mandar a quem cuida do número',
       (await p.getAttribute('#wo-painel a', 'href')) === LINK
     );
+    checa(
+      'e o link não fica colado nos botões',
+      (await p.evaluate(
+        () =>
+          document.querySelector('#wo-card .mi-acoes').getBoundingClientRect().top -
+          document.querySelector('#wo-painel a').getBoundingClientRect().bottom
+      )) >= 12
+    );
     checa('selo "Aguardando conexão"', /Aguardando conexão/.test(await p.textContent('#wo-selo')));
     checa(
       'nenhum token na página',

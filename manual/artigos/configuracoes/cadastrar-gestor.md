@@ -18,7 +18,7 @@ O gestor administra o sistema. Ele pode cuidar de tudo ou só dos módulos que v
 ![Lista de gestores e o botão + Novo gestor](/images/manual/configuracoes/cadastrar-gestor-1.webp)
 
 3. Preencha **Nome** e **CPF (login)** (1). É com o CPF que a pessoa entra.
-4. Crie uma **Senha** com pelo menos 6 caracteres.
+4. Crie uma **Senha** com pelo menos 8 caracteres.
 5. Escolha o **Perfil** (2): **Gestor** ou **Gestor (proprietário)**.
 6. Em **Módulos liberados** (3), marque os módulos que ele vai administrar.
 

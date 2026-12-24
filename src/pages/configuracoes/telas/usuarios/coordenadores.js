@@ -5,7 +5,7 @@ import { lerParceiros, urlGravarParceiro } from '../../../../shared/api/parceiro
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { expor } from '../../../../shared/utils/expor.js';
 import { esc } from '../../../../shared/utils/texto.js';
-import { closeModal, idChip, openModal, sha256, toast } from '../../base.js';
+import { SENHA_MINIMA, closeModal, idChip, openModal, sha256, toast } from '../../base.js';
 import { G } from '../../estado.js';
 import { CAD } from '../repasse/listas-simples.js';
 import { CORRETORES, definirCorretores } from './corretores.js';
@@ -125,8 +125,8 @@ async function saveCoordenador() {
     toast('CPF deve ter 11 dígitos', 'error');
     return;
   }
-  if (senha && senha.length < 6) {
-    toast('A senha precisa de pelo menos 6 caracteres', 'error');
+  if (senha && senha.length < SENHA_MINIMA) {
+    toast(`A senha precisa de pelo menos ${SENHA_MINIMA} caracteres`, 'error');
     return;
   }
 

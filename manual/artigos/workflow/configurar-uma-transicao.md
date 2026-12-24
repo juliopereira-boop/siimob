@@ -45,7 +45,7 @@ Na **Venda**:
 
 ![Transição da Venda com a ação (1) e o requisito Exigir contrato assinado (2)](/images/manual/workflow/configurar-uma-transicao-3.webp)
 
-> **Atenção:** **Enviar para assinatura** e **Marcar contrato assinado** aparecem na lista, mas ainda não fazem nada sozinhas. Faça essas ações no dossiê da venda.
+> **Atenção:** se a transição mostra uma ação marcada como **sem efeito**, ela foi escolhida antes e o sistema não a executa. Escolha **nenhuma** e salve para retirá-la. O contrato é enviado e marcado como assinado no dossiê da venda.
 
 ## Dúvidas comuns
 

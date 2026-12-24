@@ -832,7 +832,11 @@ function desenharAgenda() {
 
             const titulo = item.titulo || 'Sem título';
 
-            const sub = [rotulo, item.sub, item.etapa].filter(Boolean).join(' · ');
+            // O evento criado à mão já traz o tipo no começo do texto; os do
+            // Repasse, não.
+            const jaTemTipo = String(item.sub || '').split(' · ')[0] === rotulo;
+
+            const sub = [jaTemTipo ? '' : rotulo, item.sub, item.etapa].filter(Boolean).join(' · ');
 
             return `
 

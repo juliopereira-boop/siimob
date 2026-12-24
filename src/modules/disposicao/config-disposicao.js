@@ -1030,7 +1030,7 @@ async function telaRegras() {
     <div class="dc-grade">
       <label class="dc-f"><span>Prazo da reserva (horas)</span><input id="dcg-horas" type="number" min="0" max="8760" value="${esc(c.reserva_horas)}">
         <small>Passado o prazo sem a venda andar, a unidade volta a ficar disponível. 0 = não vence.</small></label>
-      <label class="dc-f"><span>Reservas ativas por CPF</span><input id="dcg-cpf" type="number" min="0" value="${esc(c.max_reservas_por_cpf)}">
+      <label class="dc-f"><span>Reservas ativas por CPF</span><input id="dcg-cpf" data-lgpd-livre type="number" min="0" value="${esc(c.max_reservas_por_cpf)}">
         <small>Quantas unidades o mesmo cliente pode segurar ao mesmo tempo. 0 = sem limite.</small></label>
     </div>
     <label class="dc-c"><input type="checkbox" id="dcg-fecha"${c.exige_fluxo_fechado ? ' checked' : ''}> O fluxo de pagamento tem de fechar no valor da unidade para reservar</label>

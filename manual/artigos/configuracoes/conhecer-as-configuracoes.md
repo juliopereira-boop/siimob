@@ -21,7 +21,7 @@ A busca deixa na tela só os cartões que combinam com o que você digitou.
 
 ![Busca por corretores, com os cartões encontrados](/images/manual/configuracoes/conhecer-as-configuracoes-2.webp)
 
-Para voltar aos cartões, clique no botão **Configuracoes** ou **Voltar**, no alto da tela.
+Para voltar aos cartões, clique no botão **Configurações** ou **Voltar**, no alto da tela.
 
 ## O que há em cada grupo
 

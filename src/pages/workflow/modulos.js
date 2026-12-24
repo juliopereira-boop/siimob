@@ -134,10 +134,16 @@ export const WF_ACOES = {
   ],
   co: [
     ['', 'nenhuma'],
-    ['CREATE_REPASS', 'Criar cartão no Repasse'],
-    ['SEND_TO_SIGNATURE', 'Enviar para assinatura'],
-    ['MARK_CONTRACT_SIGNED', 'Marcar contrato assinado']
+    ['CREATE_REPASS', 'Criar cartão no Repasse']
   ]
+};
+
+// Ações que o banco aceita guardar e ninguém executa: a1_co_executar_acao só
+// conhece CREATE_REPASS. Não são oferecidas; servem para dar nome ao que uma
+// transição antiga ainda tenha gravado. Ver abrirTransicao.
+export const WF_ACOES_SEM_EFEITO = {
+  SEND_TO_SIGNATURE: 'Enviar para assinatura',
+  MARK_CONTRACT_SIGNED: 'Marcar contrato assinado'
 };
 
 export const WF_REQUISITOS = {

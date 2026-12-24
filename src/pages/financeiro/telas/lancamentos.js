@@ -30,7 +30,7 @@ import {
   vencido
 } from '../base.js';
 import { FORMAS, G, TIPOS_CONTA } from '../estado.js';
-import { saldos } from './painel.js';
+import { emInativas, saldos, somaSaldos } from './painel.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -96,19 +96,26 @@ export function fluxo() {
   const meses = Array.from({ length: 12 }, (_, i) => somaMes(base, i - 5));
   const atual = hojeISO().slice(0, 7);
   const sal = saldos();
-  let saldo = sal.reduce((s, c) => s + c.saldo, 0);
+  // Parte do mesmo "Saldo em contas" do Painel: só as ativas.
+  let saldo = somaSaldos(sal.filter(c => c.ativo));
+  const parado = emInativas(sal);
+  // previsto: em aberto pelo vencimento; o atrasado entra no mês atual
+  const previsto = (/** @type {any} */ x, /** @type {string} */ m) => {
+    const v = String(x.vencimento).slice(0, 7);
+    return v === m || (m === atual && v < atual);
+  };
+  const somaValor = (/** @type {any[]} */ l) => l.reduce((s, x) => s + Number(x.valor), 0);
+  const parcelas = G.parcelasAbertas || [];
   const linhas = meses.map(m => {
     const real = G.lancamentos.filter(l => l.status === 'pago' && String(l.pago_em).slice(0, 7) === m);
     const ent = real.filter(l => l.tipo === 'receber').reduce((s, l) => s + Number(l.valor_pago), 0);
     const sai = real.filter(l => l.tipo === 'pagar').reduce((s, l) => s + Number(l.valor_pago), 0);
-    // previsto: em aberto pelo vencimento; o atrasado entra no mês atual
-    const prev = G.lancamentos.filter(
-      l =>
-        l.status === 'aberto' &&
-        (String(l.vencimento).slice(0, 7) === m || (m === atual && String(l.vencimento).slice(0, 7) < atual))
-    );
-    const pe = prev.filter(l => l.tipo === 'receber').reduce((s, l) => s + Number(l.valor), 0);
-    const ps = prev.filter(l => l.tipo === 'pagar').reduce((s, l) => s + Number(l.valor), 0);
+    const prev = G.lancamentos.filter(l => l.status === 'aberto' && previsto(l, m));
+    // A parcela da carteira só vira lançamento quando é recebida: até lá, a
+    // previsão dela vem da própria parcela.
+    const cart = somaValor(parcelas.filter(p => previsto(p, m)));
+    const pe = somaValor(prev.filter(l => l.tipo === 'receber')) + cart;
+    const ps = somaValor(prev.filter(l => l.tipo === 'pagar'));
     let proj = '';
     if (m >= atual) {
       saldo += pe - ps;
@@ -117,12 +124,15 @@ export function fluxo() {
     return `<tr${m === atual ? ' class="fn-mes-atual"' : ''}><td><b>${esc(mes(m + '-01'))}</b></td>
       <td class="lc-num fn-entrada">${ent ? esc(brl(ent)) : '—'}</td><td class="lc-num fn-saida">${sai ? esc(brl(sai)) : '—'}</td>
       <td class="lc-num">${ent || sai ? esc(brl(ent - sai)) : '—'}</td>
-      <td class="lc-num fn-entrada">${pe ? esc(brl(pe)) : '—'}</td><td class="lc-num fn-saida">${ps ? esc(brl(ps)) : '—'}</td>
+      <td class="lc-num fn-entrada">${pe ? esc(brl(pe)) : '—'}${cart ? `<small>${esc(brl(cart))} da Carteira</small>` : ''}</td><td class="lc-num fn-saida">${ps ? esc(brl(ps)) : '—'}</td>
       <td class="lc-num"><b>${esc(proj || '—')}</b></td></tr>`;
   });
-  return `<div class="lc-tbl"><table><thead><tr><th>Mês</th><th>Entrou</th><th>Saiu</th><th>Resultado</th><th>A receber</th><th>A pagar</th><th>Saldo projetado</th></tr></thead>
+  const falhou = G.parcelasAbertas
+    ? ''
+    : '<p class="lc-previa fn-aviso">Não deu para ler as parcelas da Carteira agora: elas estão fora do A receber e do saldo projetado abaixo. Atualize a página para tentar de novo.</p>';
+  return `${falhou}<div class="lc-tbl"><table><thead><tr><th>Mês</th><th>Entrou</th><th>Saiu</th><th>Resultado</th><th>A receber</th><th>A pagar</th><th>Saldo projetado</th></tr></thead>
     <tbody>${linhas.join('')}</tbody></table></div>
-    <p class="lc-dica">Realizado pela data da baixa; previsto pelo vencimento (o que está atrasado conta no mês atual). O saldo projetado parte do saldo de hoje nas contas.</p>
+    <p class="lc-dica">Realizado pela data da baixa; previsto pelo vencimento (o que está atrasado conta no mês atual). O saldo projetado parte do saldo de hoje nas contas ativas${parado ? ` (${esc(brl(parado))} em conta inativa ficam de fora)` : ''}. As parcelas em aberto da Carteira entram pelo valor original, sem a correção futura.</p>
     <h3 class="lc-ficha-h">Saldo das contas</h3>${tabela(
       ['Conta', 'Tipo', 'Saldo inicial', 'Saldo hoje'],
       sal.map(

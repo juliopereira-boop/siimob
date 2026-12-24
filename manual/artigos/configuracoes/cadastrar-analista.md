@@ -18,7 +18,7 @@ O analista cuida dos processos de crédito. Ele sempre pertence a uma empresa co
 ![Lista de analistas e o botão + Novo analista](/images/manual/configuracoes/cadastrar-analista-1.webp)
 
 3. Escolha a **Empresa Correspondente** (1).
-4. Preencha **Nome**, **CPF (login)** (2) e **Senha**.
+4. Preencha **Nome**, **CPF (login)** (2) e **Senha**, com pelo menos 8 caracteres.
 5. Escolha o **Perfil de acesso** (3) ou marque as permissões em **O que o analista pode fazer**.
 
 ![Novo analista com a empresa (1), o CPF (2) e o perfil (3)](/images/manual/configuracoes/cadastrar-analista-2.webp)

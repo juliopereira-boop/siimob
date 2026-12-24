@@ -98,11 +98,20 @@ export function abrirModal(
        <button type="button" class="lc-btn lc-btn-forte" data-acao="fnSalvarModal" id="lc-modal-ok">${esc(rotulo)}</button>`
     : '<button type="button" class="lc-btn" data-acao="fnFechar">Fechar</button>';
   G.salvar = salvar;
+  // A largura é de cada janela: quem precisa da larga pede depois de abrir. Sem
+  // tirar aqui, a janela seguinte herdava a largura da ficha da carteira.
+  document.querySelector('.lc-modal')?.classList.remove('fn-modal-largo');
   $('lc-fundo').hidden = false;
+  // Janela de formulário começa no 1º campo. A de consulta (sem salvar) não: na
+  // ficha da carteira o 1º campo é a caixa de uma parcela lá no meio, e o foco
+  // rolava a ficha até ela, escondendo o resumo.
   const primeiro = /** @type {HTMLElement|null} */ (
-    $('lc-modal-corpo').querySelector('input,select,textarea')
+    salvar
+      ? $('lc-modal-corpo').querySelector('input,select,textarea')
+      : document.querySelector('.lc-modal .lc-x')
   );
-  if (primeiro) primeiro.focus();
+  if (primeiro) primeiro.focus({ preventScroll: true });
+  $('lc-fundo').scrollTop = 0;
 }
 export function fecharModal() {
   $('lc-fundo').hidden = true;

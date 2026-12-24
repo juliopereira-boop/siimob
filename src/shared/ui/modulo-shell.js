@@ -52,6 +52,10 @@ acoes({
   },
   a1BuscaSubmeter: (el, ev) => a1BuscaSubmeter(ev),
   a1MenuPessoa: (el, ev) => a1MenuPessoa(ev, el),
+  a1MinhaAssinatura: async () => {
+    a1PopFechar();
+    await (await import('./cobranca-aviso.js')).A1Cobranca.minhaAssinatura();
+  },
   a1Seguranca: async () => {
     a1PopFechar();
     (await import('../auth/acesso-conta.js')).segurancaDaConta();
@@ -1303,7 +1307,10 @@ export function a1PopAbrir(nome, botao, largura, html) {
   el.id = 'sb-pop';
   el.innerHTML = html;
   document.body.appendChild(el);
-  const r = botao.getBoundingClientRect();
+  // Aberto por um item do menu da conta (é assim no celular), o botão acabou de
+  // sair da tela junto com o menu e não tem posição: ancora no avatar.
+  const ancora = botao.isConnected ? botao : document.getElementById('sb-avatar') || botao;
+  const r = ancora.getBoundingClientRect();
   const L = Math.min(largura, window.innerWidth - 16);
   let esq = r.right - L;
   if (esq < 8) esq = 8;
@@ -1339,6 +1346,7 @@ export function a1MenuPessoa(ev, bt) {
   // pessoa mora em Configuracoes — e o parceiro, que nao entra la, edita o
   // proprio perfil pela mesma funcao quando ela existir.
   const temPerfil = user.role === 'partner' && typeof openProfile === 'function';
+  const avisos = Number(document.getElementById('sb-avisos-n')?.textContent || 0);
   const el = a1PopAbrir(
     'pessoa',
     bt,
@@ -1353,6 +1361,10 @@ export function a1MenuPessoa(ev, bt) {
         }</div>
       </div>
     </div>
+    <button class="sb-menu-item sb-menu-estreito" type="button" data-pop="agenda" data-acao="a1AgendaAbrir">
+      ${a1Svg('calend', 15)} Minha agenda</button>
+    <button class="sb-menu-item sb-menu-estreito" type="button" data-pop="avisos" data-acao="a1AvisosAbrir">
+      ${a1Svg('sino', 15)} Avisos${avisos ? ` <span class="sb-menu-n">${avisos}</span>` : ''}</button>
     ${
       temPerfil
         ? `<button class="sb-menu-item" type="button" data-acao="a1MeuCadastro">
@@ -1370,13 +1382,28 @@ export function a1MenuPessoa(ev, bt) {
       ${a1Svg('lupa', 15)} Buscar no sistema <small style="margin-left:auto;color:var(--sb-tinta3);font-family:var(--sb-mono);font-size:.68rem">Ctrl K</small></button>
     ${
       user.role !== 'partner'
-        ? `<a class="sb-menu-item" href="/${a1Esc(slug)}/configuracoes">${a1Svg('config', 15)} Configurações</a>`
+        ? `<a class="sb-menu-item" href="/${a1Esc(slug)}/configuracoes">${a1Svg('config', 15)} Configurações</a>
+    <button class="sb-menu-item" type="button" id="sb-menu-assinatura" data-acao="a1MinhaAssinatura" hidden>
+      ${a1Svg('financeiro', 15)} Assinatura e faturas</button>`
         : ''
     }
     <button class="sb-menu-item saida" type="button" data-acao="a1Logout">
       ${a1Svg('sair', 15)} Sair do sistema</button>`
   );
   if (el) bt.setAttribute('aria-expanded', 'true');
+  if (el && user.role !== 'partner') a1MostrarAssinatura();
+}
+
+// As faturas só abriam pela faixa de atraso: quem está em dia não tinha por onde
+// vê-las. O item nasce escondido e aparece quando o banco confirma que há
+// assinatura automática (a1_cob_minha, que só responde a gestor). A pergunta é
+// feita uma vez por página, e só quando alguém abre este menu.
+let a1Assinatura = null;
+async function a1MostrarAssinatura() {
+  a1Assinatura ??= import('./cobranca-aviso.js').then(m => m.A1Cobranca.temAssinatura()).catch(() => false);
+  if (!(await a1Assinatura)) return;
+  const item = document.getElementById('sb-menu-assinatura');
+  if (item) item.hidden = false;
 }
 
 /* 

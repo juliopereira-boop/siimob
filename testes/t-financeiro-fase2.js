@@ -385,6 +385,15 @@ function banco(opc = {}) {
         );
       if (m[1] === 'a1_fin_carteiras' && /id=eq\./.test(url))
         l = l.filter(c => url.includes(`id=eq.${c.id}`));
+      if (m[1] === 'a1_fin_parcelas') {
+        if (opc.parcelasFalham) return { __status: 500, corpo: { message: 'fora do ar' } };
+        // como o banco: só filtra o que a tela pedir (a paga tem lançamento)
+        l = PARCELAS.map(p => ({ ...p, lancamento_id: p.status === 'paga' ? 'l-' + p.id : null })).filter(
+          p =>
+            (!/status=eq\.aberta/.test(url) || p.status === 'aberta') &&
+            (!/lancamento_id=is\.null/.test(url) || !p.lancamento_id)
+        );
+      }
       return l;
     }
     est.escritas.push({ tabela: m[1], metodo, url, corpo: corpo ? JSON.parse(corpo) : null });
@@ -475,6 +484,16 @@ const ultimo = (est, fn) => [...est.rpc].reverse().find(r => r.fn === fn);
   checa(
     'ficha: parcela vencida com correção, encargos e total do dia',
     /15 dia\(s\) de atraso/.test(f) && /25,25/.test(f) && /1\.035,25/.test(f)
+  );
+  const topo = await p.evaluate(() => ({
+    rolagem: document.getElementById('lc-fundo').scrollTop,
+    foco: document.activeElement.className,
+    largo: document.querySelector('.lc-modal').classList.contains('fn-modal-largo')
+  }));
+  checa(
+    'ficha: abre no topo, sem o foco puxar para a 1ª caixa de parcela',
+    topo.rolagem === 0 && !/fn-reneg/.test(topo.foco) && topo.largo,
+    JSON.stringify(topo)
   );
   checa('ficha: parcela do banco sem caixa de renegociar', (await p.$$('.fn-reneg')).length === 2);
   checa('ficha: último lembrete aparece', /lembrete D\+1 enviado/.test(f));
@@ -572,6 +591,19 @@ const ultimo = (est, fn) => [...est.rpc].reverse().find(r => r.fn === fn);
   );
 
   await p.click('[data-acao="fnCartNova"]');
+  const rotulos = await p.$$eval('.fn-serie label', l =>
+    l.map(x => {
+      const campo = x.querySelector('input,select').getBoundingClientRect();
+      const faixa = document.createRange();
+      faixa.selectNodeContents(x.firstChild);
+      return { r: x.firstChild.textContent, emCima: faixa.getBoundingClientRect().bottom <= campo.top + 1 };
+    })
+  );
+  checa(
+    'carteira à mão: os seis rótulos da série ficam em cima do campo',
+    rotulos.length === 6 && rotulos.every(x => x.emCima),
+    JSON.stringify(rotulos)
+  );
   await p.fill('#fc-cliente', 'Caio ' + XSS);
   await p.fill('#fc-tel', '(98) 98111-2222');
   await p.selectOption('#fc-emp', 'emp1');
@@ -611,6 +643,53 @@ const ultimo = (est, fn) => [...est.rpc].reverse().find(r => r.fn === fn);
   );
   await p.waitForTimeout(400);
   await p.click('#lc-modal-pe [data-acao="fnFechar"]').catch(() => {});
+
+  console.log('\n== Fluxo de caixa com a carteira ==');
+  await vista(p, 'fluxo');
+  const fluxo = await p.$$eval('#lc-conteudo .lc-tbl:first-of-type tbody tr', l =>
+    l.map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim()))
+  );
+  const mesesPrev = fluxo.filter(l => /da Carteira/.test(l[4]));
+  const vencida = fluxo.find(l => /1\.000,00 da Carteira|2\.000,00 da Carteira/.test(l[4]));
+  checa(
+    'as parcelas em aberto entram no A receber; a vencida conta no mês atual',
+    !!vencida &&
+      vencida[0] === (await p.textContent('.fn-mes-atual td')).trim() &&
+      mesesPrev.some(l => /150\.000,00 da Carteira/.test(l[4])),
+    JSON.stringify(mesesPrev)
+  );
+  checa(
+    'saldo projetado soma 152.000 das abertas (a paga já é lançamento) menos a tarifa',
+    /151\.964,10/.test(fluxo[11][6]),
+    JSON.stringify(fluxo[11])
+  );
+
+  // A janela da ficha é larga; a seguinte não pode herdar.
+  await vista(p, 'carteira');
+  await p.click('[data-acao="fnCartAbrir"][data-id="k1"]');
+  await p.waitForTimeout(400);
+  await p.click('#lc-modal-pe [data-acao="fnFechar"]');
+  await vista(p, 'pagar');
+  await p.click('[data-acao="fnNovoLanc"]');
+  checa(
+    'janela aberta depois da ficha volta à largura normal',
+    await p.evaluate(() => !document.querySelector('.lc-modal').classList.contains('fn-modal-largo'))
+  );
+  checa(
+    'formulário continua abrindo no primeiro campo',
+    await p.evaluate(() => document.activeElement.id === 'fl-desc')
+  );
+  await p.click('#lc-modal-pe [data-acao="fnFechar"]');
+  {
+    const f2 = banco({ parcelasFalham: true });
+    const t2 = await abrir('thecred/financeiro?vista=fluxo', { antes: f2.antes, modulos: ['financeiro'] });
+    await t2.p.waitForSelector('.fn-mes-atual');
+    checa(
+      'sem ler as parcelas, o fluxo avisa que a previsão está incompleta',
+      /Não deu para ler as parcelas da Carteira/.test(await texto(t2.p))
+    );
+    await t2.b.close();
+  }
 
   console.log('\n== Conciliação ==');
   await vista(p, 'conciliacao');
