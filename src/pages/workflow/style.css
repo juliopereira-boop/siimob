@@ -47,6 +47,11 @@ body {
   font-family: inherit;
   cursor: pointer;
 }
+/* O nome do funil é comprido: sem teto, empurrava o título para duas linhas. */
+#wf-funil {
+  max-width: 9.5rem;
+  text-overflow: ellipsis;
+}
 .wf-modulos {
   display: flex;
   gap: 0.25rem;

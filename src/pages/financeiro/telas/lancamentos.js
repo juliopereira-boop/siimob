@@ -99,10 +99,11 @@ export function fluxo() {
   // Parte do mesmo "Saldo em contas" do Painel: só as ativas.
   let saldo = somaSaldos(sal.filter(c => c.ativo));
   const parado = emInativas(sal);
-  // previsto: em aberto pelo vencimento; o atrasado entra no mês atual
+  // previsto: em aberto pelo vencimento; o atrasado entra no mês atual, e só nele.
+  // Mês que passou não tem previsão: mostrar o atrasado lá e aqui repetia a conta.
   const previsto = (/** @type {any} */ x, /** @type {string} */ m) => {
     const v = String(x.vencimento).slice(0, 7);
-    return v === m || (m === atual && v < atual);
+    return m === atual ? v <= atual : m > atual && v === m;
   };
   const somaValor = (/** @type {any[]} */ l) => l.reduce((s, x) => s + Number(x.valor), 0);
   const parcelas = G.parcelasAbertas || [];

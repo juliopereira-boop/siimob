@@ -388,11 +388,16 @@ function banco(opc = {}) {
       if (m[1] === 'a1_fin_parcelas') {
         if (opc.parcelasFalham) return { __status: 500, corpo: { message: 'fora do ar' } };
         // como o banco: só filtra o que a tela pedir (a paga tem lançamento)
-        l = PARCELAS.map(p => ({ ...p, lancamento_id: p.status === 'paga' ? 'l-' + p.id : null })).filter(
-          p =>
-            (!/status=eq\.aberta/.test(url) || p.status === 'aberta') &&
-            (!/lancamento_id=is\.null/.test(url) || !p.lancamento_id)
-        );
+        l = PARCELAS.map(p => ({
+          ...p,
+          ...(opc.vencidaHaMeses && p.id === 'p2' ? { vencimento: dias(-70) } : {})
+        }))
+          .map(p => ({ ...p, lancamento_id: p.status === 'paga' ? 'l-' + p.id : null }))
+          .filter(
+            p =>
+              (!/status=eq\.aberta/.test(url) || p.status === 'aberta') &&
+              (!/lancamento_id=is\.null/.test(url) || !p.lancamento_id)
+          );
       }
       return l;
     }
@@ -680,6 +685,22 @@ const ultimo = (est, fn) => [...est.rpc].reverse().find(r => r.fn === fn);
     await p.evaluate(() => document.activeElement.id === 'fl-desc')
   );
   await p.click('#lc-modal-pe [data-acao="fnFechar"]');
+  {
+    const f2 = banco({ vencidaHaMeses: true });
+    const t2 = await abrir('thecred/financeiro?vista=fluxo', { antes: f2.antes, modulos: ['financeiro'] });
+    await t2.p.waitForSelector('.fn-mes-atual');
+    // p3 vale o mesmo e vence logo à frente: o que não pode é mês passado prever.
+    const linhas = await t2.p.$$eval('#lc-conteudo .lc-tbl:first-of-type tbody tr', l =>
+      l.map(tr => ({ atual: tr.className === 'fn-mes-atual', carteira: /da Carteira/.test(tr.textContent) }))
+    );
+    const iAtual = linhas.findIndex(l => l.atual);
+    checa(
+      'a parcela vencida há meses conta só no mês atual, sem repetir no mês em que venceu',
+      iAtual > 0 && linhas[iAtual].carteira && !linhas.slice(0, iAtual).some(l => l.carteira),
+      JSON.stringify(linhas)
+    );
+    await t2.b.close();
+  }
   {
     const f2 = banco({ parcelasFalham: true });
     const t2 = await abrir('thecred/financeiro?vista=fluxo', { antes: f2.antes, modulos: ['financeiro'] });
