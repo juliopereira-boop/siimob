@@ -164,7 +164,7 @@ export function renderDash() {
   const pct = v => (v == null ? '—' : Math.round(v * 100) + '%');
 
   const kpi = (rot, val, sub, tom, tit) => `
-    <div class="sb-kpi" data-tom="${tom || 'marca'}"${tit ? ` title="${esc(tit)}"` : ''}>
+    <div class="sb-kpi${String(val).length > 8 ? ' longo' : ''}" data-tom="${tom || 'marca'}"${tit ? ` title="${esc(tit)}"` : ''}>
       <div class="sb-kpi-valor">${esc(String(val))}</div>
       <div class="sb-kpi-rot">${esc(rot)}</div>
       <div class="sb-kpi-sub">${esc(sub)}</div></div>`;
@@ -382,23 +382,20 @@ export function renderDash() {
     ${secaoPrazo()}
 
     <div class="sb-card" style="margin-top:.8rem">
-      <div class="sb-card-cab"><div><div class="sb-card-tit">Depende de cadastro que ainda não existe</div></div></div>
+      <div class="sb-card-cab"><div><div class="sb-card-tit">Ainda não calculado</div></div></div>
       <div class="sb-card-corpo">
         <div class="sb-kpis" style="margin-top:0">
           ${[
-            [
-              'Custo por lead e retorno por canal',
-              'a1_config guarda o custo na origem, mas não há gasto lançado por período'
-            ],
+            ['Custo por lead e retorno por canal', 'falta lançar o gasto de cada canal por período'],
             ...(DASH.prazo[DASH.dias]
               ? []
               : [
                   [
                     'Tempo até o primeiro contato',
-                    'o lead não registra quando alguém falou com ele pela primeira vez'
+                    'aparece quando a cobrança de prazo do primeiro contato está ligada'
                   ]
                 ]),
-            ['Motivo de perda agrupado', 'há catálogo de motivos, mas o lead perdido não grava qual foi']
+            ['Motivo de perda agrupado', 'o motivo fica no histórico de cada lead']
           ]
             .map(
               ([t, p]) => `<div class="sb-kpi" data-tom="neutro" title="${esc(p)}">

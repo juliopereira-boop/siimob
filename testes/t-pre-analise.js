@@ -203,6 +203,51 @@ async function preencherAssistente(p) {
     await b.close();
   }
 
+  console.log('\n0b. Quem compra junto é gravado com o titular');
+  for (const quem of ['conjuge', 'associado']) {
+    const { b, p, erros } = await abrir({ user: GESTOR });
+    await p.evaluate(q => {
+      G.regras.exige_conjuge = q === 'conjuge';
+      G.geral.permitir_cpf_duplicado = true;
+      abrirAssistente();
+    }, quem);
+    await escolher(p, '#w-empr', 'd1');
+    await p.evaluate(() => passoSeguinte());
+    await p.waitForTimeout(200);
+    await p.fill('#w-doc', '529.982.247-25');
+    await p.fill('#w-nome', 'Cliente de Teste');
+    if (quem === 'conjuge') {
+      await p.selectOption('#w-ec', { label: 'Casado(a)' });
+      await p.waitForTimeout(200);
+      await p.fill('#w-cj-doc', '111.444.777-35');
+      await p.fill('#w-cj-nome', 'Pessoa Conjuge');
+    }
+    await p.evaluate(() => passoSeguinte());
+    await p.waitForTimeout(200);
+    if (quem === 'associado') {
+      await p.evaluate(() => addAssociado());
+      await p.waitForTimeout(150);
+      await p.evaluate(() => {
+        G.rascunho.associados[0].nome = 'Pessoa Associada';
+      });
+    }
+    await p.evaluate(() => passoSeguinte());
+    await p.waitForTimeout(900);
+    const lote = (await posts(p, /a1_pa_participantes/, 'POST'))[0] || [];
+    checa(
+      `${quem}: o lote leva o titular e quem compra junto`,
+      lote.length === 2 && lote[0].papel === 'TITULAR' && lote[1].papel === 'ASSOCIADO',
+      JSON.stringify(lote)
+    );
+    checa(
+      `${quem}: todas as linhas com as mesmas chaves, como o banco exige`,
+      lote.length === 2 && Object.keys(lote[0]).sort().join() === Object.keys(lote[1]).sort().join(),
+      JSON.stringify(lote.map(x => Object.keys(x)))
+    );
+    todosErros.push(...erros);
+    await b.close();
+  }
+
   // ── 1. A imobiliária do corretor ─────────────────────────────────────────
   console.log('\n1. A imobiliária do corretor vem preenchida e não se troca');
   {

@@ -57,4 +57,4 @@ Ordenam empresas, correspondentes e analistas pelo volume. Quem tem menos de 5 p
 
 - [Entender os prazos da esteira](/manual/pre-analise/prazos-da-esteira)
 - [Ler o dashboard da Venda](/manual/venda/dashboard)
-- [Configurações](/manual/configuracoes)
+- [Definir as regras da pré-análise](/manual/configuracoes/definir-regras-da-pre-analise)

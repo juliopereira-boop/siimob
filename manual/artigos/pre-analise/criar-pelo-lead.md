@@ -42,5 +42,5 @@ A pré-análise entra na primeira etapa e o dossiê abre. O lead continua no fun
 ## Veja também
 
 - [Criar uma pré-análise](/manual/pre-analise/criar-pre-analise)
-- [Leads](/manual/leads)
-- [Workflow](/manual/workflow)
+- [Enviar para a pré-análise](/manual/leads/enviar-para-a-pre-analise)
+- [Usar selos nas etapas de Leads](/manual/workflow/usar-selos-nas-etapas-de-leads)

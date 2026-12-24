@@ -53,15 +53,17 @@ export function dosComercial() {
     // Onde o botão está, e por que ele não está aqui. Dizer só "ainda não
     // existe uma Venda" deixa o gestor adivinhando se falta configuração,
     // permissão ou etapa — três lugares diferentes para procurar.
+    // Com a Disposição contratada o botão muda de nome: a venda nasce da reserva.
+    const botao = G.temDisposicao ? 'Reservar unidade' : 'Iniciar venda';
     const ondeEstaOBotao = abre
       ? G.podeVender && G.podeVender.ok === false
         ? `<div class="aviso w">O banco ainda não libera: <strong>${esc(G.podeVender.motivo)}</strong>.</div>`
         : `<div class="aviso s">Esta etapa é o <strong>fim positivo</strong> da esteira: o botão verde
-             <strong>Iniciar venda</strong> está aqui embaixo.</div>`
+             <strong>${botao}</strong> está aqui embaixo.</div>`
       : situacaoEncerra(p.situacao_id)
         ? `<div class="aviso w">Esta etapa <strong>encerra</strong> o processo: a esteira termina aqui e
              não segue para a Venda.</div>`
-        : `<div class="aviso i">O botão <strong>Iniciar venda</strong> aparece quando o processo chega a
+        : `<div class="aviso i">O botão <strong>${botao}</strong> aparece quando o processo chega a
              uma etapa marcada como <strong>fim positivo</strong> no Editor de Workflow — a etapa em que a
              análise termina bem. Hoje ele está em <strong>${esc(nomeSituacao(p.situacao_id))}</strong>.</div>`;
     return `${ondeEstaOBotao}

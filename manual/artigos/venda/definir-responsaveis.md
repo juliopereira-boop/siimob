@@ -33,4 +33,4 @@ A **Imobiliária** e o **Corretor** vêm da origem da venda e não mudam aqui.
 
 - [Montar a proposta](/manual/venda/montar-a-proposta)
 - [Concluir a venda e enviar ao repasse](/manual/venda/concluir-e-enviar-ao-repasse)
-- [Configurações](/manual/configuracoes)
+- [Cadastrar um analista de crédito](/manual/configuracoes/cadastrar-analista)

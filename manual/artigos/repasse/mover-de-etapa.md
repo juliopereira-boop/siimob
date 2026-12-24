@@ -58,5 +58,5 @@ A mudança aparece no **Historico** da ficha com a data. O contador de dias na e
 
 - [Anexar documentos ao processo](/manual/repasse/anexar-documentos)
 - [Consultar o histórico e comentar](/manual/repasse/consultar-o-historico)
-- [Workflow](/manual/workflow)
+- [Ligar uma etapa à outra](/manual/workflow/ligar-etapas)
 - [Financeiro](/manual/financeiro)

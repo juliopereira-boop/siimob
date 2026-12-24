@@ -2,15 +2,7 @@
 const { palco } = require('../../ferramentas/palco');
 const { campo, vista, janela, tela } = require('./comum');
 
-palco('configuracoes', async ({ abrir, foto, calmo, sql }) => {
-  // As três telas de despachantes, bancos e cartórios pedem a tabela por outro
-  // nome; aqui ela existe com os dois, para o roteiro mostrar a tela funcionando.
-  sql(`create view despachantes with (security_invoker) as select * from a1_despachantes;
-       create view bancos with (security_invoker) as select * from a1_bancos;
-       create view cartorios with (security_invoker) as select * from a1_cartorios;
-       grant all on despachantes, bancos, cartorios to anon, authenticated;
-       notify pgrst, 'reload schema'`);
-
+palco('configuracoes', async ({ abrir, foto, calmo }) => {
   // ── O hub ──
   let p = await abrir('configuracoes');
   await foto(p, 'conhecer-as-configuracoes-1', {

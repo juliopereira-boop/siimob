@@ -142,8 +142,8 @@ function renderKpis() {
   const comRepasse = G.lista.filter(c => c.repasse_case_id).length;
   document.getElementById('kpis').innerHTML = `
     <div class="kpi-card v"><div class="kpi-label">Negócios</div><div class="kpi-value">${G.lista.length}</div></div>
-    <div class="kpi-card g"><div class="kpi-label">Valor em esteira</div>
-      <div class="kpi-value" style="font-size:1.15rem">${esc(brl(soma))}</div></div>
+    <div class="kpi-card g" style="container-type:inline-size"><div class="kpi-label">Valor em esteira</div>
+      <div class="kpi-value" style="font-size:min(1.15rem,10.5cqi);white-space:nowrap">${esc(brl(soma))}</div></div>
     <div class="kpi-card a"><div class="kpi-label">Atenção</div><div class="kpi-value">${conta('at')}</div></div>
     <div class="kpi-card r"><div class="kpi-label">Estourado</div><div class="kpi-value">${conta('ex')}</div></div>
     <div class="kpi-card g"><div class="kpi-label">Repasse criado</div><div class="kpi-value">${comRepasse}</div></div>`;

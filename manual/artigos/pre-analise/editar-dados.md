@@ -34,4 +34,4 @@ O campo **Prazo desta etapa** mostra quanto falta e desde quando o processo est�
 
 - [Compradores e renda](/manual/pre-analise/compradores-e-renda)
 - [Consultar o histórico](/manual/pre-analise/historico)
-- [Configurações](/manual/configuracoes)
+- [Definir as regras da pré-análise](/manual/configuracoes/definir-regras-da-pre-analise)

@@ -31,11 +31,11 @@ O mais recente fica em cima, com a data, a hora e o nome de quem fez. O históri
 
 ## Dúvidas comuns
 
-**Uma tarefa OBRIGATÓRIO pendente impede a venda?** Só se o gestor exigiu o checklist para aquela mudança de etapa.
+**Uma tarefa OBRIGATÓRIO pendente impede a venda?** Não. O selo é um aviso de que a empresa considera a tarefa indispensável. O que pode impedir a mudança de etapa é a falta do contrato assinado.
 
 **Aparece "Nenhum item configurado para o checklist da Venda."** O gestor cria os itens em Configurações.
 
 ## Veja também
 
 - [Mover uma venda de etapa](/manual/venda/mover-de-etapa)
-- [Configurações](/manual/configuracoes)
+- [Montar o checklist operacional](/manual/configuracoes/montar-checklist-operacional)

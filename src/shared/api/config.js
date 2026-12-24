@@ -71,11 +71,11 @@ export const A1 = {
     return `${A1_URL}/rest/v1/rpc/${fn}`;
   },
 
-  // Apelido de rest(). Os cadastros de despachantes, bancos e cartórios chamam
-  // A1.tbl(), que nunca existiu — as três telas quebravam antes da primeira
-  // requisição, sem listar e sem salvar.
+  // Os cadastros de despachantes, bancos e cartórios chamam pelo nome curto. A
+  // tabela é a1_<nome>: sem o prefixo a API respondia que ela não existe, a lista
+  // vinha vazia e nada salvava.
   tbl(table) {
-    return this.rest(table);
+    return this.rest('a1_' + table);
   },
 
   // ─── Leitura completa, em páginas ───────────────────────────────────────────

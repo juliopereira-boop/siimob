@@ -664,6 +664,16 @@ body.sb {
   font-variant-numeric: tabular-nums;
   color: var(--sb-tinta);
 }
+/* Valor em reais não cabe no corpo do número grande: a partir de R$ 100 mil o
+   cartão cortava os últimos dígitos. O tamanho acompanha a largura do cartão. */
+.sb-kpi.longo {
+  container-type: inline-size;
+}
+.sb-kpi.longo .sb-kpi-valor {
+  font-size: min(1.92rem, 12cqi);
+  line-height: 2.016rem;
+  white-space: nowrap;
+}
 .sb-kpi-rot {
   font-size: 0.735rem;
   font-weight: 600;

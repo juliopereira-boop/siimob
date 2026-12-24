@@ -54,4 +54,4 @@ A tela do Registro não tem botão para criar processo, e concluir um repasse n�
 - [Mover o processo no Registro](/manual/registro/mover-de-etapa)
 - [Usar a listagem do Registro](/manual/registro/usar-a-listagem)
 - [Conhecer o quadro do Repasse](/manual/repasse/conhecer-o-quadro)
-- [Workflow](/manual/workflow)
+- [Criar e editar uma etapa](/manual/workflow/criar-e-editar-etapa)

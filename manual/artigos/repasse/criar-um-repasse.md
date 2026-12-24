@@ -56,5 +56,5 @@ Ele já chega na primeira etapa com nome, CPF, unidade, equipe e valores do cré
 
 - [Editar os dados do processo](/manual/repasse/editar-os-dados)
 - [Anexar documentos ao processo](/manual/repasse/anexar-documentos)
-- [Venda](/manual/venda)
-- [Configurações](/manual/configuracoes)
+- [Concluir a venda e enviar ao repasse](/manual/venda/concluir-e-enviar-ao-repasse)
+- [Cadastrar um empreendimento](/manual/configuracoes/cadastrar-empreendimento)

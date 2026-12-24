@@ -49,7 +49,7 @@ export function dosCredito() {
 
   if (!podeAnalisar) {
     return `<div class="aviso i">Você não tem permissão para registrar decisão de crédito.
-      Quem vende não aprova — é a permissão <strong>analisar_credito</strong> que libera esta aba.</div>
+      Quem vende não aprova — é a permissão <strong>Analisar crédito e documentos</strong> que libera esta aba.</div>
       ${hist || '<div class="sub">Nenhuma decisão registrada.</div>'}`;
   }
   const prox = (G.atualCred[0] ? G.atualCred[0].versao : 0) + 1;

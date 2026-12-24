@@ -45,4 +45,4 @@ A mensagem **Salvo com sucesso** confirma, e a edição entra no histórico com 
 - [Preencher os valores de repasse](/manual/repasse/preencher-os-valores)
 - [Agendar e acompanhar a entrevista](/manual/repasse/agendar-entrevista)
 - [Entender quem vê e quem edita cada processo](/manual/repasse/quem-ve-e-quem-edita)
-- [Configurações](/manual/configuracoes)
+- [Cadastrar convênios, modalidades e agências](/manual/configuracoes/cadastrar-convenios-modalidades-e-agencias)

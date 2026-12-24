@@ -43,4 +43,4 @@ A empresa pode marcar tipos obrigatórios. Sem eles, o processo não muda de eta
 
 - [Conferir os documentos](/manual/pre-analise/conferir-documentos)
 - [Mover uma pré-análise de etapa](/manual/pre-analise/mover-de-etapa)
-- [Configurações](/manual/configuracoes)
+- [Definir os tipos de documento](/manual/configuracoes/definir-tipos-de-documento)

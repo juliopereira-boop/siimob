@@ -56,4 +56,4 @@ Clique no cartão para abrir o dossiê completo do cliente.
 - [Filtrar e listar pré-análises](/manual/pre-analise/filtrar-pre-analises)
 - [Mover uma pré-análise de etapa](/manual/pre-analise/mover-de-etapa)
 - [Entender os prazos da esteira](/manual/pre-analise/prazos-da-esteira)
-- [Workflow](/manual/workflow)
+- [Classificar etapas da Pré-análise e da Venda](/manual/workflow/classificar-etapas-da-pre-analise-e-da-venda)

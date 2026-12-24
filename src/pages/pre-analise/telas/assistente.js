@@ -909,12 +909,11 @@ async function criarPreAnalise() {
           renda_declarada: paraCentavos(a.renda)
         });
     }
-    // Inserção em lote pede as mesmas chaves em todas as linhas: com cônjuge
-    // ou segundo associado, todas levam o parentesco (nulo nas outras).
-    if (participantes.some(x => 'parentesco' in x))
-      participantes.forEach(x => {
-        if (!('parentesco' in x)) /** @type {any} */ (x).parentesco = null;
-      });
+    // Inserção em lote pede as mesmas chaves em todas as linhas. Igualar só o
+    // parentesco deixava a fonte_renda de fora: com cônjuge ou associado o banco
+    // recusava o lote e a pré-análise nascia sem ninguém, nem o titular.
+    const chaves = new Set(participantes.flatMap(x => Object.keys(x)));
+    for (const x of participantes) for (const k of chaves) if (!(k in x)) /** @type {any} */ (x)[k] = null;
     const resPart = await fetch(A1.rest('a1_pa_participantes'), {
       method: 'POST',
       headers: A1.headers(),

@@ -43,4 +43,4 @@ Os tipos e a obrigatoriedade são definidos pelo gestor nas Configurações, em 
 
 - [Mover o processo de etapa](/manual/repasse/mover-de-etapa)
 - [Consultar o histórico e comentar](/manual/repasse/consultar-o-historico)
-- [Configurações](/manual/configuracoes)
+- [Definir os tipos de documento](/manual/configuracoes/definir-tipos-de-documento)

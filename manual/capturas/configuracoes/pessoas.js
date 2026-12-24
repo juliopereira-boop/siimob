@@ -139,6 +139,14 @@ palco('configuracoes', async ({ abrir, foto, calmo, sql }) => {
   });
 
   // ── Nova senha e desativação de uma pessoa ──
+  await foto(p, 'redefinir-senha-de-uma-pessoa-1', {
+    de: vista('corretores'),
+    marcas: [
+      p
+        .locator('#corretor-tbody tr', { hasText: 'Diego Farias' })
+        .getByRole('button', { name: 'Editar', exact: true })
+    ]
+  });
   await p
     .locator('#corretor-tbody tr', { hasText: 'Diego Farias' })
     .getByRole('button', { name: 'Editar', exact: true })
@@ -146,7 +154,7 @@ palco('configuracoes', async ({ abrir, foto, calmo, sql }) => {
   await calmo(p, 500);
   await p.fill('#co-password', 'nova-senha-1');
   await topo(p, janela('corretor'));
-  await foto(p, 'redefinir-senha-de-uma-pessoa-1', {
+  await foto(p, 'redefinir-senha-de-uma-pessoa-2', {
     de: janela('corretor'),
     marcas: [campo(p, '#co-password', 1), { em: '#co-save-btn', n: 2 }]
   });

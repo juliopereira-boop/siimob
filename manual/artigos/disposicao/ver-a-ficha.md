@@ -44,4 +44,4 @@ O histórico não pode ser editado nem apagado.
 
 - [Reservar uma unidade pelo mapa](/manual/disposicao/reservar-pelo-mapa)
 - [Bloquear e desbloquear uma unidade](/manual/disposicao/bloquear-unidade)
-- [Configurações](/manual/configuracoes)
+- [Editar as fichas das unidades](/manual/configuracoes/editar-fichas-das-unidades)

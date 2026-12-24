@@ -1,5 +1,5 @@
 // Documentos, checklist, comissão, flags, regras da pré-análise, Disposição,
-// registro de integrações, exclusão definitiva, importação e sugestão.
+// exclusão definitiva e sugestão de melhoria.
 const { palco } = require('../../ferramentas/palco');
 const { campo, vista, tela } = require('./comum');
 
@@ -239,35 +239,21 @@ palco('configuracoes', async ({ abrir, foto, calmo, sql }) => {
   await u.locator('[data-acao]', { hasText: 'R$ 206 mil' }).first().click();
   await foto(u, 'definir-regras-da-reserva-2', {});
 
-  // ── Registro de integrações ──
-  p = await abrir('configuracoes', { tela: { width: 1240, height: 2600 } });
-  await foto(p, 'consultar-registro-de-integracoes-1', {
-    de: [
-      p.locator('.cfg-hub-card', { hasText: 'Importar base' }),
-      p.locator('.cfg-hub-card', { hasText: 'Registro de integrações' })
-    ],
-    folga: 14,
-    marcas: [p.locator('.cfg-hub-card', { hasText: 'Registro de integrações' })]
-  });
-  p = await abrir('configuracoes/integracoes/registro', { tela });
-  await foto(p, 'consultar-registro-de-integracoes-2', {
-    de: vista('integra'),
-    marcas: [p.locator('#cfg-view-integra tbody tr', { hasText: 'BLOQUEADO' }).first()]
-  });
-
   // ── Sugerir melhoria ──
   p = await abrir('configuracoes', { tela });
   await p.click('.cfg-hub-card[data-acao=openFeedbackModal]');
   await p.fill('#fb-title', 'Exportar a lista de corretores');
   await p.fill('#fb-desc', 'Baixar em planilha a lista de corretores com a imobiliária e o coordenador.');
   await foto(p, 'sugerir-melhoria-1', {
-    de: ['#modal-feedback-bg .modal-hdr', '#fb-desc'],
-    folga: 10,
-    marcas: [campo(p, '#fb-title', 1), campo(p, '#fb-desc', 2)]
+    de: '#modal-feedback-bg .modal',
+    marcas: [
+      { em: '#fb-title', n: 1 },
+      { em: '#fb-save-btn', n: 2 }
+    ]
   });
   await p.click('#fb-save-btn');
   await p.waitForSelector('#feedback-success-wrap:visible');
-  await foto(p, 'sugerir-melhoria-2', { de: '#feedback-success-wrap', folga: 0 });
+  await foto(p, 'sugerir-melhoria-2', { de: '#modal-feedback-bg .modal' });
 
   // ── Exclusão definitiva ──
   const cod = sql(
@@ -304,47 +290,4 @@ palco('configuracoes', async ({ abrir, foto, calmo, sql }) => {
   await p.click('#exc-btn-apagar');
   await calmo(p, 1200);
   await foto(p, 'excluir-definitivamente-4', { de: '#exc-historico' });
-
-  // ── Importar base ──
-  const csv = [
-    'Data da venda;Cliente;CPF;Cidade;Construtora;Modalidade;Corretor;Coordenador;Analista;Agência;Situação',
-    `05/11/2026;Aline Ferraz;${sql('select demo.cpf(201)')};São Luís;Capital;Imóvel novo;Camila Rocha;Renata Moura;Ingrid Lopes;0001 - Centro;Documentação`,
-    `12/11/2026;Caio Bezerra;${sql('select demo.cpf(202)')};São Luís;Capital;Imóvel na planta;Diego Farias;Renata Moura;Marcelo Pinho;0002 - Renascença;Análise do banco`,
-    `18/11/2026;Denise Lobo;${sql('select demo.cpf(203)')};São José de Ribamar;Interior;Imóvel novo;Igor Matos;Paulo Siqueira;Ingrid Lopes;0004 - Turu;Entrevista`,
-    `22/11/2026;Fábio Leite;${sql('select demo.cpf(204)')};São Luís;Capital;Imóvel usado;Larissa Mendes;Paulo Siqueira;Carla Dias;0001 - Centro;Aguardando vistoria`
-  ].join('\r\n');
-  p = await abrir('importar', { tela: { width: 1240, height: 900 } });
-  await p.setInputFiles('#arq', {
-    name: 'carteira.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from('﻿' + csv)
-  });
-  await p.waitForSelector('#p-colunas:visible');
-  await p.evaluate(() => scrollTo(0, 0));
-  await foto(p, 'importar-base-1', {
-    de: ['.topo', '#p-colunas'],
-    folga: 0,
-    marcas: [
-      { em: '#zona', n: 1 },
-      { em: '#mapa', n: 2 },
-      { em: '[data-acao=conferir]', n: 3 }
-    ]
-  });
-  await p.click('[data-acao=conferir]');
-  await calmo(p, 1200);
-  await p.setViewportSize({ width: 1240, height: 3200 });
-  await calmo(p, 300);
-  await foto(p, 'importar-base-2', { de: '#p-conf', folga: 8 });
-  await foto(p, 'importar-base-3', {
-    de: ['#p-etapas', '#p-importar'],
-    folga: 8,
-    marcas: [
-      { em: '#tb-etapas', n: 1 },
-      { em: '#btn-importar', n: 2 }
-    ]
-  });
-  await p.click('#btn-importar');
-  await p.waitForSelector('#imp-antes .aviso.a-ok, #imp-antes .aviso.a-alerta', { timeout: 15000 });
-  await calmo(p, 600);
-  await foto(p, 'importar-base-4', { de: '#p-importar', folga: 8 });
 });

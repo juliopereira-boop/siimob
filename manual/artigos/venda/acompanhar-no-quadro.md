@@ -46,4 +46,4 @@ O cartão nasce sozinho quando alguém reserva uma unidade ou inicia a venda por
 - [Filtrar e listar as vendas](/manual/venda/filtrar-e-listar-vendas)
 - [Mover uma venda de etapa](/manual/venda/mover-de-etapa)
 - [Levar o cliente aprovado para a venda](/manual/pre-analise/levar-para-a-venda)
-- [Workflow](/manual/workflow)
+- [Definir o prazo de uma etapa](/manual/workflow/definir-prazo-da-etapa)

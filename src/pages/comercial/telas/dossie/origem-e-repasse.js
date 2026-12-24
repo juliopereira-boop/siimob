@@ -82,6 +82,7 @@ function rotuloEvento(e) {
     {
       transicao: 'Mudança de situação',
       criado_da_pre_analise: 'Criado a partir da pré-análise',
+      criado_da_reserva: 'Criado a partir da reserva da unidade',
       repasse_criado: 'Cartão de Repasse criado',
       dados_atualizados: 'Dados da venda atualizados',
       contrato_registrado: 'Contrato registrado',

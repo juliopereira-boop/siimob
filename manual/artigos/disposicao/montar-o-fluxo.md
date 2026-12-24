@@ -49,4 +49,4 @@ Clique em **Conferir →** para seguir.
 
 - [Reservar uma unidade pelo mapa](/manual/disposicao/reservar-pelo-mapa)
 - [Lançar as condições de pagamento da venda](/manual/venda/condicoes-de-pagamento)
-- [Configurações](/manual/configuracoes)
+- [Definir os parâmetros de pagamento](/manual/configuracoes/definir-parametros-de-pagamento)

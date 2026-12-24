@@ -27,7 +27,7 @@ Se as etapas não estão ligadas, o cartão volta e o aviso lista para onde dá 
 
 ![Aviso com as etapas para onde a venda pode ir](/images/manual/venda/mover-de-etapa-3.webp)
 
-O gestor também pode exigir algo antes da mudança, como contrato assinado ou itens do checklist. O aviso diz o que falta.
+O gestor também pode exigir o contrato assinado antes da mudança. O aviso diz o que falta.
 
 > **Atenção:** sair da primeira etapa faz a reserva parar de vencer sozinha. Avance só quando o cliente estiver decidido.
 
@@ -41,4 +41,4 @@ O gestor também pode exigir algo antes da mudança, como contrato assinado ou i
 
 - [Concluir a venda e enviar ao repasse](/manual/venda/concluir-e-enviar-ao-repasse)
 - [Cancelar uma venda](/manual/venda/cancelar-a-venda)
-- [Workflow](/manual/workflow)
+- [Configurar uma transição](/manual/workflow/configurar-uma-transicao)

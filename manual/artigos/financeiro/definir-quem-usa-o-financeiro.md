@@ -42,4 +42,4 @@ A mudança vale para todas as pessoas que usam esse perfil.
 
 - [Ver as minhas comissões](/manual/financeiro/ver-minhas-comissoes)
 - [Conhecer o painel do Financeiro](/manual/financeiro/conhecer-o-painel)
-- [Configurações](/manual/configuracoes)
+- [Entender as permissões](/manual/configuracoes/entender-as-permissoes)

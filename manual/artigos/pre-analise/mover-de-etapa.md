@@ -49,4 +49,4 @@ Arraste o cartão de volta do mesmo jeito. Só funciona se o gestor ligou as dua
 
 - [Registrar a decisão de crédito](/manual/pre-analise/registrar-decisao-de-credito)
 - [Enviar os documentos do comprador](/manual/pre-analise/enviar-documentos)
-- [Workflow](/manual/workflow)
+- [Configurar uma transição](/manual/workflow/configurar-uma-transicao)

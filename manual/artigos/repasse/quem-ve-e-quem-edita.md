@@ -56,4 +56,4 @@ O gestor também pode definir, por etapa, onde o corretor só vê e onde ele edi
 
 - [Editar os dados do processo](/manual/repasse/editar-os-dados)
 - [Conhecer o quadro do Repasse](/manual/repasse/conhecer-o-quadro)
-- [Configurações](/manual/configuracoes)
+- [Entender as permissões](/manual/configuracoes/entender-as-permissoes)

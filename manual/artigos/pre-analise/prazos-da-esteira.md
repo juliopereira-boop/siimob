@@ -41,4 +41,4 @@ Etapas sem prazo, como as de encerramento, mostram só há quanto tempo o proces
 
 - [Acompanhar as pré-análises no quadro](/manual/pre-analise/acompanhar-no-quadro)
 - [Ler o dashboard da Pré-análise](/manual/pre-analise/dashboard)
-- [Workflow](/manual/workflow)
+- [Definir o prazo de uma etapa](/manual/workflow/definir-prazo-da-etapa)

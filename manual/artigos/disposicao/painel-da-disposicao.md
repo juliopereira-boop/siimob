@@ -53,4 +53,4 @@ O painel também mostra **Por bloco** e **Quem mais reserva**.
 
 - [Acompanhar as reservas](/manual/disposicao/acompanhar-reservas)
 - [Ler o dashboard da Venda](/manual/venda/dashboard)
-- [Configurações](/manual/configuracoes)
+- [Montar um mapa de preço](/manual/configuracoes/montar-mapa-de-preco)

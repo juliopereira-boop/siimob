@@ -1,0 +1,42 @@
+---
+titulo: Falar com o lead pelo WhatsApp
+resumo: Abra a conversa no WhatsApp direto do cartão ou da ficha e deixe o contato registrado.
+grupo: Ficha do lead
+ordem: 100
+busca: mandar mensagem, conversar, zap, botão verde, contato
+---
+O botão verde abre a conversa com o lead no seu WhatsApp, sem precisar copiar o número.
+
+> **Quem pode:** quem vê o lead. O lead precisa ter telefone.
+
+## Abrir pelo cartão
+
+1. No **Andamento**, ache o cartão do lead.
+2. Clique no botão verde do WhatsApp.
+
+![Botão do WhatsApp no cartão do lead](/images/manual/leads/falar-pelo-whatsapp-1.webp)
+
+O WhatsApp abre em outra aba, já na conversa. O mesmo botão existe em cada linha da **Listagem**.
+
+## Abrir pela ficha
+
+Na ficha do lead, clique em **WhatsApp**, no rodapé.
+
+![Botão WhatsApp no rodapé da ficha](/images/manual/leads/falar-pelo-whatsapp-2.webp)
+
+## O que acontece depois
+
+O histórico recebe a linha **[WhatsApp] conversa iniciada**, com o seu nome e a hora. Se o lead estava com prazo de primeiro contato, o relógio para.
+
+> **Atenção:** esse botão usa o seu WhatsApp, e o sistema não guarda o texto da conversa. Para conversar pelo número da empresa, com tudo registrado, use a [Central de atendimento](/manual/atendimento/responder-um-lead).
+
+## Dúvidas comuns
+
+**O botão não aparece.** O lead está sem telefone. Preencha na aba **Dados** e salve.
+
+**Nada abriu.** O navegador pode ter bloqueado a nova aba. Libere as janelas do SIIMOB e clique de novo.
+
+## Veja também
+
+- [Registrar contato e ver o histórico](/manual/leads/registrar-contato-e-ver-o-historico)
+- [Atender no prazo do primeiro contato](/manual/leads/atender-no-prazo)

@@ -54,4 +54,4 @@ A coluna carrega 15 cartões por vez. Role para baixo dentro dela e os próximos
 - [Mover o processo de etapa](/manual/repasse/mover-de-etapa)
 - [Filtrar e buscar processos](/manual/repasse/filtrar-os-processos)
 - [Entender quem vê e quem edita cada processo](/manual/repasse/quem-ve-e-quem-edita)
-- [Workflow](/manual/workflow)
+- [Criar e editar uma etapa](/manual/workflow/criar-e-editar-etapa)

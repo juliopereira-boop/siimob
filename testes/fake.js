@@ -1431,6 +1431,14 @@ const lePassword = qs => {
 function recusado(p, qs, metodo, corpo0, cab) {
   if (!p.startsWith('/rest/v1/') || p.includes('/rpc/')) return null;
   const t = p.slice('/rest/v1/'.length);
+  // Lote com chaves diferentes entre as linhas: o PostgREST recusa inteiro. Sem
+  // isto aqui, a pré-análise com cônjuge passava no teste e, no banco de verdade,
+  // nascia sem ninguém dentro.
+  if (metodo === 'POST' && /^\s*\[/.test(corpo0 || '') && !/[?&]columns=/.test(qs)) {
+    const formatos = new Set(JSON.parse(corpo0).map(x => Object.keys(x).sort().join()));
+    if (formatos.size > 1)
+      return { __status: 400, corpo: { code: 'PGRST102', message: 'All object keys must match' } };
+  }
   if (metodo === 'POST' && EXIGE_TENANT.includes(t)) {
     let c = null;
     try {
@@ -1892,9 +1900,9 @@ function responder(url, metodo, corpo0, cab) {
     const uf = (qs.match(/uf=eq\.([A-Z]{2})/) || [])[1];
     return (D.municipios[uf] || []).map(n => ({ nome: n, uf, codigo_ibge: 1 }));
   }
-  if (t === 'despachantes') return D.despachantes;
-  if (t === 'bancos') return D.bancos;
-  if (t === 'cartorios') return D.cartorios;
+  if (t === 'a1_despachantes') return D.despachantes;
+  if (t === 'a1_bancos') return D.bancos;
+  if (t === 'a1_cartorios') return D.cartorios;
   if (t === 'a1_perfis') {
     let r = D.perfis.slice();
     if (/ativo=is\.true/.test(qs)) r = r.filter(x => x.ativo !== false);

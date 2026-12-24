@@ -168,7 +168,7 @@ const texto = (p, sel) => p.evaluate(s => (document.querySelector(s) || {}).text
     );
     await p.selectOption('select.mi-funil[data-form="901"]', 'lancamentos');
 
-    await p.click('.mi-pagina[data-pagina="111"] .mi-form:nth-child(2) .mi-item');
+    await p.click('.mi-pagina[data-pagina="111"] .mi-formulario:nth-child(2) .mi-item');
     await p.click('.mi-pagina[data-pagina="111"] [data-acao="metaSalvarFormularios"]');
     await p.waitForTimeout(400);
     const sf = estado.chamadas.filter(c => c.action === 'save_forms').pop() || {};

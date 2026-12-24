@@ -32,7 +32,7 @@ Tarefas com o texto **Concluído automaticamente quando a ação ocorrer.** se m
 
 ## Dúvidas comuns
 
-**O que quer dizer OBRIGATÓRIO?** A empresa considera a tarefa indispensável. O gestor pode exigir isso para mudar de etapa.
+**O que quer dizer OBRIGATÓRIO?** A empresa considera a tarefa indispensável. O selo é um aviso: a tarefa pendente não impede de mudar de etapa.
 
 **Quero criar ou mudar as tarefas.** Isso é do gestor, nas configurações da Pré-análise.
 
@@ -40,4 +40,4 @@ Tarefas com o texto **Concluído automaticamente quando a ação ocorrer.** se m
 
 - [Conferir os documentos](/manual/pre-analise/conferir-documentos)
 - [Mover uma pré-análise de etapa](/manual/pre-analise/mover-de-etapa)
-- [Configurações](/manual/configuracoes)
+- [Montar o checklist operacional](/manual/configuracoes/montar-checklist-operacional)

@@ -44,4 +44,4 @@ Clique em uma linha para abrir o dossiê.
 
 - [Acompanhar as pré-análises no quadro](/manual/pre-analise/acompanhar-no-quadro)
 - [Ler o dashboard da Pré-análise](/manual/pre-analise/dashboard)
-- [Configurações](/manual/configuracoes)
+- [Cadastrar um empreendimento](/manual/configuracoes/cadastrar-empreendimento)

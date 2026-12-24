@@ -50,4 +50,4 @@ Se o cadastro tem a lista de unidades, mas as fichas ainda não existem, a tela 
 
 - [Filtrar as unidades](/manual/disposicao/filtrar-unidades)
 - [Ver a ficha de uma unidade](/manual/disposicao/ver-a-ficha)
-- [Configurações](/manual/configuracoes)
+- [Editar as fichas das unidades](/manual/configuracoes/editar-fichas-das-unidades)

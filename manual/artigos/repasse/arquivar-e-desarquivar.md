@@ -47,4 +47,4 @@ A mensagem **Desarquivado. Voltou para o quadro.** confirma, e o processo volta 
 
 - [Usar a listagem do Repasse](/manual/repasse/usar-a-listagem)
 - [Conhecer o quadro do Repasse](/manual/repasse/conhecer-o-quadro)
-- [Configurações](/manual/configuracoes)
+- [Excluir um processo definitivamente](/manual/configuracoes/excluir-definitivamente)
