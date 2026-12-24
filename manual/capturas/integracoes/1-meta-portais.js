@@ -117,19 +117,22 @@ palco('integracoes', async ({ abrir, foto, calmo, sql }) => {
     ]
   });
   await p.click('#meta-pages-save');
-  await p.waitForSelector('.mi-pagina .mi-form');
+  await p.waitForSelector('.mi-pagina .mi-formulario');
   await calmo(p, 400);
-  await p.locator('.mi-form', { hasText: 'Parque dos Mangues' }).locator('.mi-item').click();
-  await p.locator('.mi-form', { hasText: 'Aluguel no Renascença' }).locator('.mi-item').click();
-  await p.locator('.mi-form', { hasText: 'Aluguel no Renascença' }).locator('select').selectOption('locacao');
+  await p.locator('.mi-formulario', { hasText: 'Parque dos Mangues' }).locator('.mi-item').click();
+  await p.locator('.mi-formulario', { hasText: 'Aluguel no Renascença' }).locator('.mi-item').click();
+  await p
+    .locator('.mi-formulario', { hasText: 'Aluguel no Renascença' })
+    .locator('select')
+    .selectOption('locacao');
   const bloco = p.locator('#meta-config .mi-bloco').nth(1);
   await bloco.scrollIntoViewIfNeeded();
   await foto(p, 'escolher-paginas-e-formularios-2', {
     de: await area(p, bloco, -8, 34, 0),
     folga: 0,
     marcas: [
-      { em: p.locator('.mi-form', { hasText: 'Aluguel no Renascença' }).locator('.mi-item'), n: 1 },
-      { em: p.locator('.mi-form', { hasText: 'Aluguel no Renascença' }).locator('select'), n: 2 },
+      { em: p.locator('.mi-formulario', { hasText: 'Aluguel no Renascença' }).locator('.mi-item'), n: 1 },
+      { em: p.locator('.mi-formulario', { hasText: 'Aluguel no Renascença' }).locator('select'), n: 2 },
       { em: p.locator('[data-acao=metaSalvarFormularios]'), n: 3 }
     ]
   });
