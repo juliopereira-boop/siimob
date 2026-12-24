@@ -3,6 +3,7 @@ import { A1 } from '../../shared/api/config.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import { expor } from '../../shared/utils/expor.js';
 import { esc } from '../../shared/utils/texto.js';
+import { lerTravaDoWorkflow, workflowLivre } from '../../shared/utils/trava-do-workflow.js';
 import { populateSelect } from './base.js';
 import { G } from './estado.js';
 import { renderDashboard } from './telas/dashboard.js';
@@ -56,13 +57,8 @@ export function buscarDados() {
     fetch(`${A1.rest('a1_partners')}?type=eq.analista&select=id,name&order=name.asc`, h)
       .then(r => r.json())
       .catch(() => []),
-    // As setas e a trava do workflow. Ver regras.js.
-    fetch(`${A1.rest('a1_stage_edges')}?select=from_id,to_id`, h)
-      .then(r => r.json())
-      .catch(() => []),
-    fetch(`${A1.rest('a1_config')}?key=eq.wf_lock_registro&select=key,value`, h)
-      .then(r => r.json())
-      .catch(() => [])
+    // As setas e a trava do workflow (Workflow bloqueado no editor).
+    lerTravaDoWorkflow('registro')
   ]);
 }
 // Quem alterna entre duas abas do navegador voltava para cá várias vezes por
@@ -71,7 +67,7 @@ export const VOLTA_RECENTE_MS = 30_000;
 export let carregadoEm = 0;
 
 export async function loadData(dados = buscarDados()) {
-  const [stages, cases, emps, ccas, anas, setas, trava] = await dados;
+  const [stages, cases, emps, ccas, anas, trava] = await dados;
   // Leitura recusada não conta: a próxima volta tenta de novo.
   if (!cases || !cases.erro) carregadoEm = Date.now();
   G.stages = Array.isArray(stages) ? stages : [];
@@ -86,12 +82,7 @@ export async function loadData(dados = buscarDados()) {
   G.empresas = Array.isArray(emps) ? emps : [];
   G.ccas = Array.isArray(ccas) ? ccas : [];
   G.analistas = Array.isArray(anas) ? anas : [];
-  G.edges = {};
-  for (const s of Array.isArray(setas) ? setas : []) (G.edges[s.from_id] ||= []).push(s.to_id);
-  // Só 'true' trava. Quem nunca abriu o cadeado do Workflow não tem a chave, e
-  // continua movendo para onde quiser, como sempre foi.
-  G.wfLock =
-    Array.isArray(trava) && trava.some(c => c.key === 'wf_lock_registro' && String(c.value) === 'true');
+  G.trava = trava || workflowLivre();
 
   // Populate datalists
   const emprs = [...new Set(G.cases.map(c => c.development).filter(Boolean))];

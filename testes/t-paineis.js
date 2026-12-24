@@ -257,7 +257,7 @@ function kpi(lista, rotulo) {
 
     checa(
       'o painel diz o que NÃO dá para calcular hoje',
-      /Depende de cadastro que ainda não existe/.test(await p.locator('#painel-modulo').textContent())
+      /Ainda não calculado/.test(await p.locator('#painel-modulo').textContent())
     );
     checa(
       'e não promete meta nem forecast',

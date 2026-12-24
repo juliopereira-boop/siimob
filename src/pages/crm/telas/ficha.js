@@ -32,7 +32,7 @@ acoes({
   archiveLead: () => archiveLead(),
   changeLeadStage: () => changeLeadStage(),
   clearTask: () => clearTask(),
-  corretorDaFicha: () => corretorDaFicha(),
+  corretorEscolhido: el => corretorEscolhido(el.id.split('-')[0]),
   criarPreAnaliseDoLead: () => criarPreAnaliseDoLead(),
   openLead: el => openLead(el.dataset.id),
   saveProposta: () => saveProposta(),
@@ -214,7 +214,7 @@ function renderLeadDados() {
       <div class="fg"><label>E-mail</label><input id="e-email" value="${esc(l.client_email || '')}"></div>
       <div class="fg"><label>Origem / Campanha</label><select id="e-source">${crmOpcoes(getCad('origens'), refs.origem_id, l.partner_name || '', '— selecione —')}</select></div>
       <div class="fg"><label>Corretor responsável</label>
-        <select id="e-broker" data-acao-change="corretorDaFicha" ${souCorretor() ? 'disabled title="O lead é seu. Só um gestor pode transferi-lo."' : ''}>${crmOpcoes(G.corretores, refs.corretor_id, l.broker_name || '', '— sem corretor —')}</select></div>
+        <select id="e-broker" data-acao-change="corretorEscolhido" ${souCorretor() ? 'disabled title="O lead é seu. Só um gestor pode transferi-lo."' : ''}>${crmOpcoes(G.corretores, refs.corretor_id, l.broker_name || '', '— sem corretor —')}</select></div>
       <div class="fg"><label>Imobiliária</label>
         <select id="e-imob" ${souCorretor() ? 'disabled title="Vem do seu cadastro. Quem altera é o gestor."' : ''}>${crmOpcoes(G.imobiliarias, refs.imobiliaria_id, l.real_estate_name || '', '— sem imobiliária —')}</select></div>
       <div class="fg full"><label>Interesse (empreendimento/imóvel)</label><input id="e-interest" value="${esc(l.development || '')}"></div>
@@ -224,9 +224,10 @@ function renderLeadDados() {
 }
 // A imobiliária acompanha o corretor, como no assistente da Pré-análise: quem tem
 // uma vinculada no cadastro leva o lead para ela. Sem vínculo, fica a que estava.
-function corretorDaFicha() {
-  const sc = /** @type {HTMLSelectElement} */ (document.getElementById('e-broker'));
-  const si = /** @type {HTMLSelectElement} */ (document.getElementById('e-imob'));
+// Vale para a ficha (e-) e para a janela Novo lead (n-).
+function corretorEscolhido(/** @type {string} */ pre) {
+  const sc = /** @type {HTMLSelectElement} */ (document.getElementById(`${pre}-broker`));
+  const si = /** @type {HTMLSelectElement} */ (document.getElementById(`${pre}-imob`));
   const c = G.corretores.find(x => String(x.id) === sc.value);
   const v = c && c.extra && c.extra.imobiliaria_id;
   if (v && !si.disabled && [...si.options].some(o => o.value === String(v))) si.value = String(v);

@@ -61,9 +61,9 @@ const EST_DEF = {
     flags: ['INICIAL', 'CONTRATO_ASSINADO', 'CANCELADO', 'ENCERRADO'],
     acoes: [
       ['', 'nenhuma'],
-      ['CREATE_REPASS', 'Criar cartão no Repasse'],
-      ['SEND_TO_SIGNATURE', 'Enviar para assinatura'],
-      ['MARK_CONTRACT_SIGNED', 'Marcar contrato assinado']
+      // Enviar para assinatura e Marcar contrato assinado: o banco guarda e ninguém
+      // executa. Ver WF_ACOES_SEM_EFEITO em src/pages/workflow/modulos.js.
+      ['CREATE_REPASS', 'Criar cartão no Repasse']
     ],
     requisitos: [['contrato_assinado', 'Exigir contrato assinado']],
     padrao: [
@@ -202,7 +202,7 @@ function renderEsteira() {
                 </select></td>
             <td><select data-acao-change="editarTransicaoOuNulo" data-id="${esc(t.id)}" data-campo="acao"
                         style="padding:.28rem .45rem;border:1px solid var(--border);border-radius:5px;font-size:.75rem">
-                  ${d.acoes.map(([v, r]) => `<option value="${v}" ${(t.acao || '') === v ? 'selected' : ''}>${esc(r)}</option>`).join('')}
+                  ${(t.acao && !d.acoes.some(([v]) => v === t.acao) ? [...d.acoes, [t.acao, `${t.acao} (sem efeito)`]] : d.acoes).map(([v, r]) => `<option value="${v}" ${(t.acao || '') === v ? 'selected' : ''}>${esc(r)}</option>`).join('')}
                 </select></td>
             <td><select data-acao-change="editarTransicao" data-id="${esc(t.id)}" data-campo="acao_modo"
                         ${t.acao ? '' : 'disabled'}

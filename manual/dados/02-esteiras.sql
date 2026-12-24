@@ -29,5 +29,5 @@ select demo.id('co-'||n), demo.t(), n, f, c, o, h, s, 60 + (o % 4) * 270, 80 + (
   ('Proposta','INICIAL','#6366f1',0,24,'INICIO'), ('Negociação',null,'#8b5cf6',1,72,null), ('Contrato',null,'#0ea5e9',2,48,null),
   ('Contrato assinado','CONTRATO_ASSINADO','#22c55e',3,null,'VENDIDO'), ('Cancelado','CANCELADO','#ef4444',4,null,'FIM_NEGATIVO')) v(n,f,c,o,h,s);
 insert into a1_co_transicoes (tenant_id, de_id, para_id, acao, acao_modo) values
-  (demo.t(), demo.id('co-Proposta'), demo.id('co-Negociação'), null, 'CONFIRMAR'), (demo.t(), demo.id('co-Negociação'), demo.id('co-Contrato'), 'SEND_TO_SIGNATURE', 'CONFIRMAR'),
+  (demo.t(), demo.id('co-Proposta'), demo.id('co-Negociação'), null, 'CONFIRMAR'), (demo.t(), demo.id('co-Negociação'), demo.id('co-Contrato'), null, 'CONFIRMAR'),
   (demo.t(), demo.id('co-Contrato'), demo.id('co-Contrato assinado'), 'CREATE_REPASS', 'CONFIRMAR'), (demo.t(), null, demo.id('co-Cancelado'), null, 'CONFIRMAR');

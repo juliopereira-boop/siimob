@@ -161,8 +161,8 @@ async function createUserForTenant() {
     errEl.style.display = 'block';
     return;
   }
-  if (pw.length < 6) {
-    errEl.textContent = 'Senha mínima: 6 caracteres.';
+  if (pw.length < 8) {
+    errEl.textContent = 'Senha mínima: 8 caracteres.';
     errEl.style.display = 'block';
     return;
   }
@@ -234,8 +234,8 @@ async function remover2fa(cpf, nome) {
 }
 
 async function resetPw(userId) {
-  const pw = prompt('Nova senha (mínimo 6 caracteres):');
-  if (!pw || pw.length < 6) {
+  const pw = prompt('Nova senha (mínimo 8 caracteres):');
+  if (!pw || pw.length < 8) {
     toast('Senha inválida.', 'error');
     return;
   }

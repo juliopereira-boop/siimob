@@ -222,8 +222,8 @@ async function createTenant() {
     nErr('Preencha os dados do usuário owner.');
     return;
   }
-  if (ownerPw.length < 6) {
-    nErr('Senha mínima: 6 caracteres.');
+  if (ownerPw.length < 8) {
+    nErr('Senha mínima: 8 caracteres.');
     return;
   }
 

@@ -1,6 +1,8 @@
 // ─── O estado do Registro ────────────────────────────────────────────────
 // A pessoa, os processos e a vista que o endereço pediu.
 
+import { workflowLivre } from '../../shared/utils/trava-do-workflow.js';
+
 export const G = {
   user: null,
   slug: '',
@@ -13,9 +15,8 @@ export const G = {
   dashFilters: { empr: '', banco: '', cartorio: '', search: '' },
   activeCase: null,
   verArquivados: false,
-  /** @type {Record<string, string[]>} */
-  edges: {},
-  wfLock: false,
+  // A trava do Editor de Workflow. Livre até o banco dizer o contrário.
+  trava: workflowLivre(),
   itbiStatus: ''
 };
 

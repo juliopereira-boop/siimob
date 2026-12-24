@@ -311,6 +311,16 @@ const tostou = p => p.textContent('#toast-wrap');
     await b.close();
   }
 
+  console.log('\n== Corretor e imobiliária na janela Novo lead ==');
+  {
+    const { b, p } = await abre('thecred/crm', { leads: [lead('l1', 'Joana')] });
+    await p.click('[data-acao="openNewLead"]');
+    await p.evaluate(() => (document.getElementById('n-extra').hidden = false));
+    await p.selectOption('#n-broker', 'co2');
+    checa('a imobiliária do corretor entra no lead novo', (await p.inputValue('#n-imob')) === 'im2');
+    await b.close();
+  }
+
   console.log('\n== Corretor e imobiliária na ficha ==');
   {
     const { b, p } = await abre('thecred/crm', { leads: [lead('l1', 'Joana')] });

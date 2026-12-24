@@ -4,10 +4,10 @@ import { A1 } from '../../../shared/api/config.js';
 import { acoes } from '../../../shared/ui/acoes.js';
 import { emLotes } from '../../../shared/ui/quadro-em-lotes.js';
 import { cor, esc, fmtCpf } from '../../../shared/utils/texto.js';
+import { avisoDaTrava, podeMoverNoWorkflow } from '../../../shared/utils/trava-do-workflow.js';
 import { fmtDate, toast } from '../base.js';
 import { filteredCases } from '../dados.js';
 import { G } from '../estado.js';
-import { avisoBloqueio, podeMover } from '../regras.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -128,8 +128,8 @@ function onDrop(e, stageId, col) {
 
 /** Muda a etapa. Devolve false quando a mudança não valeu, e aí nada muda na tela. */
 export async function updateStage(c, stageId, stageName) {
-  if (!podeMover(c.stage_id, stageId)) {
-    toast(avisoBloqueio(c.stage_id), 'error');
+  if (!podeMoverNoWorkflow(G.trava, c.stage_id, stageId)) {
+    toast(avisoDaTrava(G.trava, c.stage_id, G.stages), 'error');
     return false;
   }
   const prev = c.stage_name;

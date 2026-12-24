@@ -1551,10 +1551,10 @@ export function pnDesenharPA(alvo) {
       tabela
     )}
     ${pnNaoCalculavel([
-      'Meta e cobertura de pipeline — não existe cadastro de meta por cliente, empreendimento ou corretor.',
-      'Origem e campanha do lead — a1_pre_analises guarda lead_id, mas não tem coluna de origem.',
+      'Meta e cobertura de pipeline — o sistema ainda não tem cadastro de metas.',
+      'Origem e campanha do lead — a pré-análise ainda não guarda de onde o lead veio.',
       'Aprovação e prazo por banco — a decisão de crédito não guarda a instituição da proposta.',
-      'Motivo de reprovação agrupado — a1_pa_analises_credito.motivo é texto livre, e agrupar texto digitado gera número errado com cara de verdade.'
+      'Motivo de reprovação agrupado — o motivo é escrito à mão, e somar textos diferentes daria um número errado.'
     ])}
   `;
 }
@@ -1564,7 +1564,7 @@ export function pnDesenharPA(alvo) {
 // em vez de achar que o painel esqueceu.
 export function pnNaoCalculavel(itens) {
   return `<div class="panel pn-secao" style="padding:1.15rem">
-    <div class="sec-title">Depende de cadastro que ainda não existe</div>
+    <div class="sec-title">Ainda não calculado</div>
     <div class="pn-faixas">${itens
       .map(
         t =>
@@ -2426,10 +2426,10 @@ export function pnDesenharCO(alvo) {
       tabela
     )}
     ${pnNaoCalculavel([
-      'Meta, cobertura e forecast — não existe cadastro de meta por cliente, empreendimento ou corretor.',
-      'Pipeline ponderado — a1_co_situacoes não tem probabilidade por etapa.',
-      'Motivo de perda — não há campo de motivo em a1_comerciais nem catálogo de motivos.',
-      'VSO e estoque em meses — a1_developments guarda as unidades como texto de identificação, sem preço nem reserva, então a absorção sairia estimada.'
+      'Meta, cobertura e forecast — o sistema ainda não tem cadastro de metas.',
+      'Pipeline ponderado — as etapas ainda não têm chance de fechamento.',
+      'Motivo de perda — a venda ainda não guarda o motivo do cancelamento.',
+      'VSO e estoque em meses — estão no painel da Disposição, que tem o preço e a situação de cada unidade.'
     ])}
   `;
 }
