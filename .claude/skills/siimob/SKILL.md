@@ -27,6 +27,13 @@ Vieram do dono, repetidas, e valem acima de qualquer conveniência técnica:
    já quebrou antes e é conferida por teste.
 6. **Não invente escopo.** Se a tarefa é o módulo novo, o Repasse em produção
    não é tocado.
+7. **Cada tela com o seu endereço e o seu arquivo.** *"quero tudo separadinho
+   (...) e a partir de agora faça sempre assim"* (24/12/2026). Tela que ocupa a
+   página ganha endereço (`/:slug/<módulo>/<tela>`, por `criarRota` em
+   `src/shared/ui/rota.js`), recarregar fica nela, e o código dela mora em
+   `src/pages/<módulo>/telas/<tela>.js`, nunca no `main.js`. Módulo novo entra em
+   `vercel.json` **e** `public/_redirects` com `/:pasta*`. Janela por cima da
+   tela não tem endereço. Provas: `t-enderecos` e `t-estrutura`.
 
 Antes de qualquer alteração que chegue a produção, a pergunta é: *se isto
 estiver errado, quem é o cliente que descobre, e como?*
@@ -78,8 +85,8 @@ navegador → PostgREST (chave anon + x-session-token) → RLS → dados
 | `src/shared/auth/permissoes.js` | **O catálogo de permissões.** Fonte única do que existe e em que módulo vive. |
 | `src/shared/ui/modulo-shell.js` | Cabeçalho e abas comuns aos módulos: `a1MontarShell`, `A1_ORDEM_PAINEIS`, `a1VistaDaURL`. |
 | `src/modules/paineis/paineis.js` | Dashboards de Pré-análise e Comercial. |
-| `src/pages/repasse` | Dashboard, quadro (kanban) e listagem do Repasse: **uma tela, três vistas**. A rota decide (`VISTA` no topo do `main.js`): `/repasse` → dashboard, `/andamento` → quadro, `/listagem` → lista. |
-| `src/pages/registro` | Quadro e listagem do Registro, idem (`/registro`, `/registro-listagem`). |
+| `src/pages/repasse` | Dashboard, quadro (kanban) e listagem do Repasse: **uma tela, três vistas**. A rota decide (`VISTA` no `estado.js`): `/repasse` → dashboard, `/repasse/andamento` → quadro, `/repasse/listagem` → lista. |
+| `src/pages/registro` | Quadro e listagem do Registro, idem (`/registro`, `/registro/listagem`). |
 | `src/shared/utils/texto.js` | `esc()`: o ÚNICO escape, para conteúdo e atributo (inclusive os `data-*` das ações). Nenhuma tela declara o seu (`t-escapes` reprova). |
 | `src/shared/ui/acoes.js` | Delegação de eventos: `data-acao` no HTML, `acoes({...})` no módulo. Fiel ao onclick antigo (ordem de dentro para fora, `stopPropagation`, eventos sem bolha); provado no `t-acoes`. |
 | `src/shared/utils/datas.js` | `hojeISO()`: "hoje" no fuso de quem usa. `toISOString().slice(0,10)` é UTC e erra depois das 21h. |
@@ -330,7 +337,9 @@ as pessoas são vinculadas por `a1_partners.perfil_id`. Quem tem perfil segue
 - Modais: `openModal`/`closeModal` por id, rodapé `.modal-ftr`. Cada página tem
   a sua cópia dessas funções; siga a da página em que está mexendo.
 - Configurações é um roteador de sub-telas: `CFG_VIEWS` + `openCfgView(nome)` +
-  `closeCfgView()`. Cartão novo entra no grupo certo do hub e na busca.
+  `closeCfgView()`, no `hub.js`; o código de cada uma está em `telas/`. Cartão novo
+  entra no grupo certo do hub, na busca **e em `enderecos.js`**, e abre por
+  `irParaTela(nome)`, que grava o endereço.
 - A paleta atual é azul `#3D5CC8`. (A marca é verde-azulada; ver Dívidas.)
 
 ## Testar — e por que os testes daqui são assim

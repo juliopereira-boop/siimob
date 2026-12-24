@@ -26,7 +26,7 @@ function modulosDe(arquivo, vistos = new Set()) {
   if (vistos.has(arquivo) || !fs.existsSync(path.join(RAIZ, arquivo))) return vistos;
   vistos.add(arquivo);
   const s = lerFonte(arquivo);
-  for (const m of s.matchAll(/^import\s(?:[\s\S]*?\sfrom\s)?'([^']+)';/gm)) {
+  for (const m of s.matchAll(/^import\s(?:[^;']*?\sfrom\s)?'([^']+)';/gm)) {
     modulosDe(path.posix.normalize(path.posix.join(path.posix.dirname(arquivo), m[1])), vistos);
   }
   return vistos;

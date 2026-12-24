@@ -8,7 +8,7 @@
 // agora ele recusa como o banco (testes/fake.js), e aqui se confere que nada volta
 // recusado.
 const { abrir, checa, resumo } = require('./comum');
-const { lerFonte } = require('./fonte');
+const { lerPagina } = require('./fonte');
 
 function ouvir(p) {
   const r = { ok: [], recusados: [] };
@@ -162,7 +162,7 @@ function ouvir(p) {
 
   console.log('\n== NENHUM INSERT SEM TENANT ==');
   for (const f of ['repasse', 'crm', 'registro']) {
-    const s = lerFonte(`src/pages/${f}/main.js`);
+    const s = lerPagina(f);
     const partes = s.split(/rest\('a1_(?:events|stage_history)'\)/).slice(1);
     const sem = partes.filter(x => /^,\s*\{\s*method: 'POST'/.test(x) && !/tenant_id/.test(x.slice(0, 420)));
     checa(`${f}: todos levam o tenant_id`, sem.length === 0, sem.map(x => x.slice(0, 160)).join('\n'));

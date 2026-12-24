@@ -22,7 +22,7 @@ const { abrir, checa, resumo } = require('./comum');
 const fs = require('fs');
 const path = require('path');
 
-const { lerFonte, lerPagina } = require('./fonte');
+const { lerFonte, lerPagina, arquivosDaTela } = require('./fonte');
 const lerArq = f => (/^[\w-]+\.html$/.test(f) ? lerPagina(f) : lerFonte(f));
 
 // Extrai as declarações de esc do arquivo e as avalia. Um arquivo pode
@@ -130,16 +130,25 @@ const TELAS_COM_ESC = [
   );
 
   console.log('\n== TODA TELA USA O ESCAPE ÚNICO ==');
+  const IMPORTA_ESC = /^import \{[^}]*\besc\b[^}]*\} from '(?:\.\.\/)+shared\/utils\/texto\.js';$/m;
   for (const tela of TELAS_COM_ESC) {
     const html = lerFonte(`src/pages/${tela}/index.html`);
-    const js = lerFonte(`src/pages/${tela}/main.js`);
+    const partes = arquivosDaTela(tela).map(f => ({ f, js: lerFonte(f) }));
     // Módulo ES: a tela carrega só o main.js, e o escape chega por import.
     checa(
       `${tela}: importa o escape único`,
       html.includes(`<script type="module" src="/src/pages/${tela}/main.js">`) &&
-        /^import \{[^}]*\besc\b[^}]*\} from '\.\.\/\.\.\/shared\/utils\/texto\.js';$/m.test(js)
+        partes.some(p => IMPORTA_ESC.test(p.js)) &&
+        partes.every(p => !/\besc\(/.test(p.js.replace(/^\s*\/\/.*$/gm, '')) || IMPORTA_ESC.test(p.js)),
+      partes
+        .filter(p => /\besc\(/.test(p.js) && !IMPORTA_ESC.test(p.js))
+        .map(p => p.f)
+        .join(', ')
     );
-    checa(`${tela}: e não redefine esc()`, !/^(function\s+esc\b|(const|let|var)\s+esc\s*=)/m.test(js));
+    checa(
+      `${tela}: e não redefine esc()`,
+      partes.every(p => !/^(export\s+)?(function\s+esc\b|(const|let|var)\s+esc\s*=)/m.test(p.js))
+    );
   }
 
   // ── Cor e endereço: o esc() não resolve ───────────────────────────────────

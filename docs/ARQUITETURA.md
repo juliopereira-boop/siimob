@@ -26,7 +26,9 @@ Cada tela é `src/pages/<tela>/`:
 | Arquivo      | Papel                                                                 |
 |--------------|-----------------------------------------------------------------------|
 | `index.html` | Só a marcação da tela e a lista de scripts, na ordem em que carregam. |
-| `main.js`    | O comportamento da tela.                                              |
+| `main.js`    | A partida: quem entra, o que carrega primeiro, o cabeçalho.           |
+| `telas/`     | Um arquivo por sub-tela, na mesma pasta do endereço dela.             |
+| `base.js`, `estado.js`, `dados.js` | O que as sub-telas dividem: aviso e formatação, o estado `G`, a carga. |
 | `style.css`  | O estilo próprio da tela.                                             |
 | `index.css`  | Quando a tela usa estilo compartilhado: declara a ordem da cascata.   |
 
@@ -58,6 +60,20 @@ mesma tela. O endereço é `/:slug/<módulo>/<tela>`, em minúsculas e com hífe
 - **Janela e painel lateral não têm endereço**: abrem por cima da tela, e recarregar os fecha.
 - **Módulo novo** entra em `vercel.json` **e** em `public/_redirects` com `/:slug/<módulo>` e
   `/:slug/<módulo>/:pasta*`. O `t-enderecos` compara os dois.
+
+### Um arquivo por sub-tela
+
+Regra do dono (24/12/2026): **tela nova é arquivo novo**, em `telas/`, com o caminho do endereço:
+`/configuracoes/usuarios/corretores` está em `src/pages/configuracoes/telas/usuarios/corretores.js`.
+Antes disso Configurações tinha 5.700 linhas num arquivo e o Repasse, 6.900.
+
+- Cada arquivo registra as próprias ações (`acoes({...})`) e importa o que usa. Tela que ninguém chama
+  pelo nome é importada pelo `main.js` só para registrar as ações dela.
+- Sub-tela não importa o `main.js`. O que duas telas usam vai para `base.js`, `estado.js` ou `dados.js`.
+- Variável exportada só pode ser trocada no arquivo dela: quem está fora usa a função `definirX(valor)`.
+- O `t-estrutura` reprova arquivo de `src/pages` com mais de 1.000 linhas, arquivo de `telas/` que ninguém
+  importa e sub-tela que importa o `main.js`. Os testes que leem o código usam `lerPagina(tela)`, que
+  junta a pasta inteira.
 
 ### Compartilhado
 
@@ -147,7 +163,7 @@ nomes de cliente.
 `/cliente/registro/listagem` (lista). As rotas de `vercel.json` levam todos esses endereços (e os
 antigos `/cliente/andamento`, `/cliente/listagem`, `/cliente/registro-listagem` e os `.html`) para a
 mesma página, e a
-constante `VISTA` no topo do `main.js` lê o caminho e decide o que aparece. Uma correção vale para
+constante `VISTA` do `estado.js` lê o caminho e decide o que aparece. Uma correção vale para
 todas as vistas de uma vez.
 
 Ao juntar as cópias, as correções que existiam em só uma delas foram preservadas e passaram a valer
