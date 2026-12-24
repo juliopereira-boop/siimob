@@ -21,7 +21,7 @@ Uma linha por processo e a primeira linha com os nomes das colunas. O sistema re
 ![Cartão Importar base em Ferramentas e suporte](/images/manual/primeiros-passos/importar-uma-planilha-1.webp)
 
 2. Escolha o arquivo ou arraste até o quadro (1).
-3. Confira de qual coluna vem cada informação (2) e ajuste o que estiver trocado.
+3. Confira de qual coluna vem cada informação (2) e ajuste o que estiver trocado. O que a sua planilha não traz fica em **não tem na planilha**.
 4. Clique em **Conferir a base** (3). Nada foi gravado ainda.
 
 ![Arquivo escolhido (1), colunas reconhecidas (2) e o botão Conferir a base (3)](/images/manual/primeiros-passos/importar-uma-planilha-2.webp)

@@ -38,6 +38,8 @@ Em **Corretores**, a coluna **Parados** mostra quem tem leads esquecidos. Em **O
 
 O quadro **Motivos de perda** conta os leads perdidos por motivo, do mais comum para o menos. **Sem motivo registrado** reúne os que foram perdidos sem essa informação.
 
+![Quadro Motivos de perda, com a quantidade e a parte de cada motivo](/images/manual/leads/ler-o-dashboard-de-leads-4.webp)
+
 ## Medir o primeiro contato
 
 O gestor vê ainda **Primeiro contato dos corretores**, quando a empresa cobra prazo.

@@ -49,7 +49,14 @@ palco('leads', async ({ abrir, foto: tirar, calmo, sql }) => {
   const cartao = t => p.locator('.sb-card', { has: p.locator('.sb-card-tit', { hasText: t }) }).first();
   await cartao('Primeiro contato').scrollIntoViewIfNeeded();
   await calmo(p, 300);
+  await cartao(/^Corretores/).evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await calmo(p, 300);
   await foto(p, 'ler-o-dashboard-de-leads-2', { de: [cartao(/^Corretores/), cartao(/^Origens/)], folga: 12 });
+  await p.locator('#dash-motivos').evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await calmo(p, 300);
+  await foto(p, 'ler-o-dashboard-de-leads-4', { de: '#dash-motivos', folga: 12 });
+  await cartao('Primeiro contato').evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await calmo(p, 300);
   await foto(p, 'ler-o-dashboard-de-leads-3', { de: cartao('Primeiro contato'), folga: 12 });
 
   // O corretor

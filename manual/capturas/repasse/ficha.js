@@ -21,7 +21,7 @@ palco('repasse', async ({ abrir, foto, calmo }) => {
     (async () => {
       const p = await ficha('Felipe Arruda');
       await foto(p, 'editar-os-dados-1', { de: M });
-      const venc = p.locator('#mc-body .form-group', { hasText: 'Venc. Avaliacao' }).first();
+      const venc = p.locator('#mc-body .form-group', { hasText: 'Venc. Avaliação' }).first();
       await foto(p, 'acompanhar-prazos-1', { de: await topo(p, 460), marcas: [venc] });
       await p.locator('#mc-body textarea').last().scrollIntoViewIfNeeded();
       await foto(p, 'editar-os-dados-2', { de: M });

@@ -56,7 +56,7 @@ palco('leads', async ({ abrir, foto: tirar, calmo, sql }) => {
   // Qualificação
   p = await ficha('Elisa Rangel');
   await aba(p, 'qual');
-  await p.selectOption('#q-finalidade', { label: 'Compra' });
+  await p.selectOption('#q-finalidade', { label: 'Moradia' });
   await p.selectOption('#q-tipo', { label: 'Apartamento' });
   await p.selectOption('#q-dorms', { index: 2 }).catch(() => p.fill('#q-dorms', '2'));
   await p.fill('#q-bairro', 'Araçagi');
