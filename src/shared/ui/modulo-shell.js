@@ -1338,7 +1338,7 @@ export function a1MenuPessoa(ev, bt) {
   // openProfile() e das telas do Repasse. Onde ela nao existe, o cadastro da
   // pessoa mora em Configuracoes — e o parceiro, que nao entra la, edita o
   // proprio perfil pela mesma funcao quando ela existir.
-  const temPerfil = typeof openProfile === 'function';
+  const temPerfil = user.role === 'partner' && typeof openProfile === 'function';
   const el = a1PopAbrir(
     'pessoa',
     bt,
@@ -1357,7 +1357,11 @@ export function a1MenuPessoa(ev, bt) {
       temPerfil
         ? `<button class="sb-menu-item" type="button" data-acao="a1MeuCadastro">
            ${a1Svg('pessoa', 15)} Meu cadastro</button>`
-        : `<a class="sb-menu-item" href="/${a1Esc(slug)}/repasse?perfil=1">
+        : `<a class="sb-menu-item" href="/${a1Esc(slug)}/${
+            // A janela do Repasse edita o cadastro de parceiro; o do gestor mora
+            // em Usuários Gestores.
+            user.role === 'partner' ? 'repasse?perfil=1' : 'configuracoes/usuarios/gestores'
+          }">
            ${a1Svg('pessoa', 15)} Meu cadastro</a>`
     }
     <button class="sb-menu-item" type="button" data-acao="a1Seguranca">

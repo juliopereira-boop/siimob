@@ -223,6 +223,7 @@ async function init() {
     </div>`;
     _dash.style.display = '';
     a1StartHeartbeat('repasse');
+    perfilDoEndereco();
     return;
   }
 
@@ -343,6 +344,7 @@ async function init() {
   G.activeTab = 'repasse';
   switchView(VISTA);
   a1StartHeartbeat(VISTA);
+  perfilDoEndereco();
   abrirDoEndereco();
 }
 
@@ -400,6 +402,13 @@ function switchView(view) {
     switchTab('repasse', repasseBtn);
   }
 }
+// "Meu cadastro" clicado noutro módulo chega aqui e já abre a janela.
+function perfilDoEndereco() {
+  if (!new URLSearchParams(location.search).get('perfil')) return;
+  history.replaceState(null, '', location.pathname);
+  window.openProfile();
+}
+
 document.addEventListener('DOMContentLoaded', iniciarFiltros);
 
 // ─── Filter events ────────────────────────────────────────────────────────────

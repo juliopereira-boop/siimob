@@ -32,16 +32,21 @@ async function saveFeedback() {
   btn.disabled = true;
   btn.textContent = 'Enviando...';
   try {
-    await fetch(A1.rest('a1_feedback'), {
+    const res = await fetch(A1.rest('a1_feedback'), {
       method: 'POST',
       headers: { ...A1.headers(), 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        // As mesmas colunas do envio pelo Repasse. Ia um user_id que a tabela não
+        // tem: o banco recusava todas, e a tela agradecia mesmo assim.
         tenant_id: G.user.tenant_id,
-        user_id: G.user.id,
+        tenant_name: G.slug || '',
+        author_name: G.user.name,
+        author_role: G.user.role,
         title,
         description: document.getElementById('fb-desc').value.trim()
       })
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     document.getElementById('feedback-form-wrap').classList.add('hidden');
     document.getElementById('feedback-success-wrap').classList.remove('hidden');
     document.getElementById('feedback-footer').style.display = 'none';

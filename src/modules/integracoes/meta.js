@@ -460,7 +460,7 @@ async function carregarFormulariosDa(/** @type {string} */ pageId) {
     lista.innerHTML = forms
       .map(
         f =>
-          `<div class="mi-form">${linhaEscolha(
+          `<div class="mi-formulario">${linhaEscolha(
             `meta-form-${pageId}`,
             f.id,
             f.selected === true,

@@ -632,6 +632,9 @@ tbody td {
   overflow-y: auto;
   padding: 1.1rem 1.25rem;
 }
+.modal-body.hidden {
+  display: none;
+}
 
 /* ── Form ── */
 .form-grid {
@@ -1654,7 +1657,7 @@ body.acesso-pendente {
 }
 
 /* Funil por formulário, recebimento da página e últimos leads */
-.mi-form {
+.mi-formulario {
   display: grid;
   gap: 0.4rem;
   align-content: start;
