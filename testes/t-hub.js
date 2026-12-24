@@ -63,6 +63,7 @@ const { abrir, checa, resumo } = require('./comum');
     // Usuários e acesso
     'Perfis de acesso',
     'Usuários Gestores',
+    'Segurança de acesso',
     'Analistas de Crédito',
     'Corretores',
     'Validação de corretores',
