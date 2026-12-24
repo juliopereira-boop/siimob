@@ -76,8 +76,7 @@ begin
     update a1_reservas set criado_em = v_cria, atualizado_em = v_etapa, expira_em = case when r.vence is null then v_cria + interval '48 hours' else now() + make_interval(hours => r.vence) end where id = v_rs;
     update a1_unidades set status_em = case when r.sit in ('Contrato assinado','Cancelado') then v_etapa else v_cria end where id = v_un;
     update a1_unidade_eventos set criado_em = case when para = 'reservado' then v_cria else v_etapa end where unidade_id = v_un and evento = 'STATUS';
-    update a1_cases set created_at = v_etapa, new_at = v_etapa, stage_entered_at = v_etapa, client_phone = '98900003'||(700 + r.hc % 100), development = (select name from a1_developments where id = demo.id(r.emp)), contract_value = v_val,
-      payload = jsonb_set(payload, '{valores}', (select jsonb_object_agg(k, translate(to_char(x::numeric / 100, 'FM999,999,990.00'), ',.', '.,')) from jsonb_each_text(payload->'valores') e(k, x)))
+    update a1_cases set created_at = v_etapa, new_at = v_etapa, stage_entered_at = v_etapa, client_phone = '98900003'||(700 + r.hc % 100)
      where id = (select repasse_case_id from a1_comerciais where id = v_co);
     perform set_config('session_replication_role','origin',true);
   end loop;

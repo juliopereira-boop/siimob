@@ -38,7 +38,7 @@ Para trazer de volta, escolha **Ignoradas** em **Situação** e clique em **Desf
 
 Em **Situação**, escolha **Conciliadas** e clique em **Desfazer**. O lançamento criado pelo extrato é apagado e a linha volta a pendente. Depois crie de novo com os dados certos.
 
-> **Atenção:** não use **Estornar** em **A pagar** ou **A receber** para esses lançamentos. A conta ficaria em aberto, sem opção de editar ou cancelar, e a linha continuaria conciliada.
+O botão **Estornar**, em **A pagar** ou **A receber**, faz a mesma coisa.
 
 ## Dúvidas comuns
 

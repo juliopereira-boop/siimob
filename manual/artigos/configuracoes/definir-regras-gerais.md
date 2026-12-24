@@ -26,7 +26,7 @@ As regras gerais valem para a empresa inteira e ficam acima das permissões. Use
 ## O que cada regra faz
 
 - **Permitir criar pré-análise avulsa:** desligada, a pré-análise só nasce de um lead.
-- **Permitir criar venda avulsa:** desligada, a venda só nasce de uma pré-análise aprovada.
+- **Permitir criar venda avulsa:** desligada, a venda só nasce de uma pré-análise aprovada ou de uma reserva. Ligada, a Venda ganha o botão **+ Nova Venda**.
 - **Permitir criar repasse avulso:** desligada, o repasse só nasce de uma venda concluída.
 - **Habilitar cadastro de CPF duplicado:** desligada, impede cadastrar a mesma pessoa duas vezes na Pré-análise. Não muda o CPF usado para entrar no sistema.
 
@@ -40,6 +40,7 @@ Com uma criação avulsa desligada, ninguém cria direto, nem o gestor. Com ela 
 
 ## Veja também
 
+- [Criar uma venda avulsa](/manual/venda/criar-venda-avulsa)
 - [Entender as permissões](/manual/configuracoes/entender-as-permissoes)
 - [Criar uma pré-análise](/manual/pre-analise/criar-pre-analise)
 - [Criar um processo de repasse](/manual/repasse/criar-um-repasse)

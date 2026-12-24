@@ -36,7 +36,7 @@ Na ficha da carteira, clique em **Estornar** na linha da parcela e confirme. O l
 
 ![Parcela paga, com o botão Estornar na ficha da carteira](/images/manual/financeiro/receber-parcela-3.webp)
 
-> **Atenção:** estorne sempre por aqui, e não pela aba **A receber**. Pela aba **A receber**, a parcela continua marcada como paga na carteira.
+Estornar o recebimento na aba **A receber** tem o mesmo efeito.
 
 ## Dúvidas comuns
 

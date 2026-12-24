@@ -46,7 +46,7 @@ A tela confirma com o código da reserva e o prazo. A unidade fica laranja no ma
 
 Clique em **Abrir a venda** para seguir a proposta ou em **Voltar ao mapa**.
 
-> **Atenção:** venda que nasce de reserva direta, sem pré-análise, não é aceita no envio ao Repasse, que exige o titular da pré-análise. Se o cliente vai financiar, comece pela pré-análise.
+> **Dica:** se o cliente vai financiar, comece pela pré-análise. A venda já nasce com o crédito aprovado.
 
 ## Dúvidas comuns
 

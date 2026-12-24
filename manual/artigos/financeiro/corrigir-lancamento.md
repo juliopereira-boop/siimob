@@ -28,13 +28,12 @@ Só a conta aberta muda. As outras parcelas da mesma série ficam iguais.
 
 A conta volta a ficar em aberto e o valor sai do caixa.
 
-### Baixas que se desfazem em outra tela
+### O que muda conforme a origem
 
-- Parcela de cliente: na ficha da **Carteira**, e não em **A receber**.
-- Aluguel e repasse: no módulo **Locação**.
-- Lançamento criado pelo extrato: na **Conciliação**, em **Desfazer**.
-
-> **Atenção:** nos lançamentos da Carteira e do extrato, o botão **Estornar** também aparece aqui, mas deixa a outra tela errada. Use o caminho acima.
+- **Parcela da Carteira:** a parcela volta a ficar em aberto na ficha do cliente e o recebimento some da lista.
+- **Conta ligada ao extrato:** a linha do extrato volta a ficar pendente na **Conciliação**.
+- **Lançamento criado pelo extrato:** é apagado, e a linha do extrato volta a ficar pendente.
+- **Aluguel e repasse da Locação:** o estorno é feito no módulo **Locação**.
 
 ## Cancelar
 

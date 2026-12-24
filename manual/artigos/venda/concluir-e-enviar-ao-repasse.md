@@ -26,7 +26,7 @@ A venda termina na etapa que o gestor marcou com o selo **Vendido**. Neste manua
 
 A mensagem **Situação alterada e cartão de Repasse criado.** confirma. Três coisas acontecem juntas:
 
-- O processo nasce na primeira etapa do Repasse, com o cliente, a unidade e os responsáveis da venda.
+- O processo nasce na primeira etapa do Repasse, com o cliente, o empreendimento, a unidade, os responsáveis e os valores da venda.
 - A unidade passa para **Vendida** na Disposição.
 - A reserva passa para **Virou venda**.
 
@@ -40,7 +40,7 @@ A mensagem **Situação alterada e cartão de Repasse criado.** confirma. Três 
 
 ## Dúvidas comuns
 
-**Aparece "sem titular: o cartão de Repasse exige o nome do cliente".** A venda não veio de uma pré-análise com titular. Isso acontece com reserva feita direto no mapa. Fale com o gestor. Para o próximo cliente, comece pela pré-análise.
+**Aparece "sem titular: o cartão de Repasse exige o nome do cliente".** A venda foi criada sem o nome do cliente. Confira os participantes na aba **Origem**. Se estiver vazia, crie a venda de novo com o nome preenchido e cancele esta.
 
 **O contrato assinado é obrigatório?** Depende da regra que o gestor marcou no Workflow.
 

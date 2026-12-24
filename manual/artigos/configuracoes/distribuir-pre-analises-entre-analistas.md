@@ -33,7 +33,9 @@ Salvar não liga o ciclo. Clique em **Ativar configuração** e confirme. A conf
 
 Só uma configuração fica ativa por vez. Ativar outra desliga a anterior.
 
-> **Atenção:** a tela permite trocar a configuração ativa, mas não tem botão para desligar o ciclo. Ative só quando a equipe estiver pronta para usar.
+## Desligar
+
+Abra a configuração ativa, clique em **Desativar** e confirme. As próximas pré-análises deixam de ser distribuídas sozinhas. As que já têm analista continuam com ele, e a configuração fica salva para você ativar de novo quando quiser.
 
 ## O que muda no cadastro
 
