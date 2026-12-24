@@ -1,5 +1,6 @@
 -- =============================================================================
--- PROVA DA SENHA RECUPERÁVEL E DO 2FA (2026-12-24_senha_e_2fa.sql)
+-- PROVA DA SENHA RECUPERÁVEL E DO 2FA (2026-12-24_senha_e_2fa.sql e
+-- 2026-12-28_recuperar_senha_pelo_cadastro.sql)
 --
 -- A tela roda como anon com o token no cabeçalho; a Edge Function acesso-conta,
 -- como service_role. Pessoas da prova da revisão: Ana (corretora) e o gestor.
@@ -51,15 +52,15 @@ select checa('Nem chama o que devolve segredo de e-mail', tenta($$select a1_senh
 select checa('Nem as peças internas', tenta($$select a1_2fa_conferir('11111111-1111-1111-1111-111111111111','1','1')$$) like '%permission%'
   and tenta($$select a1_2fa_apagar('11111111-1111-1111-1111-111111111111','1','1')$$) like '%permission%'
   and tenta($$select a1_2fa_gerar_reserva('11111111-1111-1111-1111-111111111111','1')$$) like '%permission%'
-  and tenta($$select * from a1_acesso_quem(null)$$) like '%permission%');
+  and tenta($$select * from a1_acesso_quem(null)$$) like '%permission%'
+  and tenta($$select a1_acesso_email('11111111-1111-1111-1111-111111111111','1')$$) like '%permission%');
 select checa('Sem sessão, Minha conta não responde', a1_acesso_meu()->>'error' = 'sem_sessao');
 
 -- ── E-mail de recuperação ────────────────────────────────────────────────────
 select sessao(g('ana')->>'token');
 select checa('Minha conta sugere o e-mail do cadastro, sem dar por confirmado',
-  a1_acesso_meu()->>'sugestao' = 'cadastro@x.com' and a1_acesso_meu()->>'email' is null and (a1_acesso_meu()->>'dois_fatores') = 'false');
+  a1_acesso_meu()->>'sugestao' = 'cadastro@x.com' and a1_acesso_meu()->>'link_para' = 'cadastro@x.com' and a1_acesso_meu()->>'email' is null and (a1_acesso_meu()->>'dois_fatores') = 'false');
 reset role; set local role service_role;
-select checa('E-mail do cadastro não confirmado não recupera senha', a1_senha_pedir(slug(), '11111111111', 'o1')->>'motivo' = 'sem_email');
 select checa('Pedir o código exige a senha', a1_email_pedir('ana@x.com', 'errada')->>'error' = 'senha_incorreta');
 select checa('E um e-mail de verdade', a1_email_pedir('ana@x', 'senha-da-ana')->>'error' = 'email_invalido'
   and a1_email_pedir('ana@x.com,outro@y.com', 'senha-da-ana')->>'error' = 'email_invalido'
@@ -203,6 +204,38 @@ select checa('O superadmin socorre a empresa de um dono só', a1_sa_2fa_remover(
 select a1_email_registrar('senha', true, null, 77);
 reset role;
 select checa('Tudo fica no registro, com quem fez', (select count(*) = 2 from a1_acesso_log where o_que = 'desligou o 2FA' and por in ('Dona', 'suporte SIIMOB')));
+
+-- ── Sem e-mail confirmado, vale o do cadastro ───────────────────────────────
+create function de_novo() returns void language sql security definer as $$ update a1_acesso_codigos set criado_em = criado_em - interval '2 days'; delete from a1_login_tentativas $$;
+create function pede(p_cpf text default '11111111111') returns json language sql security definer as $$ select a1_senha_pedir(slug(), p_cpf, 'oc') $$;
+create function cadastro(p text) returns void language sql security definer as
+  $$ update a1_partners set email = p where id = 'b0000000-0000-0000-0000-000000000001'; select de_novo() $$;
+select de_novo();
+select checa('Com e-mail confirmado, o do cadastro não recebe nada', pede()->>'email' = 'ana@x.com');
+update a1_acesso set email = null, email_em = null where cpf = '11111111111'; delete from a1_acesso where cpf = '90000000001';
+select cadastro(' Cadastro@X.com ');
+select checa('Sem confirmado, o link vai para o do cadastro', poe('c1', pede())->>'email' = 'cadastro@x.com' and g('c1')->>'enviar' = 'true', g('c1')::text);
+select cadastro('mudou@x.com');
+select checa('Mudou o cadastro, o link que tinha saído morre', a1_senha_link(g('c1')->>'token')->>'error' = 'link_vencido'
+  and a1_senha_trocar(g('c1')->>'token', 'nova-senha-5')->>'error' = 'link_vencido');
+select checa('Endereço vazio ou torto não recebe', bool_and((select pede() from cadastro(e))->>'motivo' = 'sem_email'))
+  from (values (null), (''), ('sem-arroba'), ('a@b.co,c@d.co'), ('a@b')) x(e);
+update a1_users set email = 'caixa@x.com' where cpf = '90000000002' and tenant_id = :'T1';
+select cadastro('Caixa@x.com');
+select checa('Caixa dividida com outra pessoa não recebe o link de ninguém', pede()->>'motivo' = 'sem_email' and pede('90000000002')->>'motivo' = 'sem_email');
+update a1_users set email = 'dona@x.com' where cpf = '90000000001' and tenant_id = :'T1';
+select checa('O gestor também recupera pelo cadastro', pede('90000000001')->>'email' = 'dona@x.com');
+insert into a1_acesso (tenant_id, cpf, email) values (:'T1', '90000000002', 'mudou@x.com') on conflict (tenant_id, cpf) do update set email = excluded.email;
+select cadastro('mudou@x.com');
+select checa('Nem o endereço que outra pessoa confirmou', pede()->>'motivo' = 'sem_email');
+select cadastro('cadastro@x.com');
+select checa('O link do cadastro troca a senha', a1_senha_trocar(poe('c2', pede())->>'token', 'nova-senha-5')->>'ok' = 'true');
+select checa('E deixa esse e-mail confirmado', (select email = 'cadastro@x.com' and email_em is not null from a1_acesso where cpf = '11111111111' and tenant_id = :'T1'));
+select sessao(null); set local role anon;
+select checa('E a senha nova entra', login_ana(null, 'nova-senha-5')->>'token' is not null);
+reset role;
+select cadastro('outro@x.com');
+select checa('Daí em diante, mexer no cadastro não desvia o link', pede()->>'email' = 'cadastro@x.com');
 
 -- ── Um cliente não alcança o outro ───────────────────────────────────────────
 select checa('O mesmo CPF em outra empresa é outra conta', not exists (select 1 from a1_acesso where tenant_id <> :'T1'));

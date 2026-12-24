@@ -56,6 +56,7 @@ function servidor(e, chamadas) {
         return {
           email: e.email || null,
           sugestao: 'cadastro@x.com',
+          link_para: e.email || e.linkPara || null,
           dois_fatores: !!e.dois,
           desde: '2026-12-24T12:00:00Z',
           reserva: 10,
@@ -352,6 +353,17 @@ const saiu = p =>
     checa(
       'mostra que está tudo desligado',
       /Sem e-mail confirmado/.test(await texto(p)) && /Desligada/.test(await texto(p))
+    );
+
+    // Com e-mail no cadastro, o link já tem para onde ir, e a tela diz para onde.
+    estado.linkPara = 'cadastro@x.com' + MAU;
+    await p.click('[data-acao="acFechar"]');
+    await p.click('#sb-avatar');
+    await p.click('[data-acao="a1Seguranca"]');
+    await p.waitForSelector('[data-acao="acLigar"]');
+    checa(
+      'sem confirmado, diz que o link vai para o e-mail do cadastro',
+      /o link vai para cadastro@x\.com.*, do seu cadastro/.test(await texto(p))
     );
 
     await p.click('[data-acao="acEmail"]');

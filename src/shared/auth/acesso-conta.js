@@ -276,13 +276,13 @@ export function esqueciSenha(/** @type {{slug: string, cpf: string}} */ { slug, 
   abrir();
   mostrar(
     'Esqueci minha senha',
-    `<p>Enviamos um link para o e-mail de recuperação que você confirmou no SIIMOB.</p>
+    `<p>Enviamos um link para o seu e-mail de recuperação. Se você ainda não confirmou um, vai para o e-mail do seu cadastro.</p>
     ${form(
       `<label class="ac-rotulo" for="ac-cpf">CPF</label>
       <input class="ac-campo" id="ac-cpf" name="cpf" inputmode="numeric" autocomplete="username" maxlength="14" value="${esc(cpf)}">`,
       'Enviar o link'
     )}
-    <p class="ac-dica">Nunca confirmou um e-mail? O gestor da sua empresa redefine a senha para você.</p>`,
+    <p class="ac-dica">Seu cadastro não tem e-mail? O gestor da sua empresa redefine a senha para você.</p>`,
     async f => {
       const c = valor(f, 'cpf').replace(/\D/g, '');
       if (c.length !== 11) return 'Digite os 11 números do CPF.';
@@ -292,8 +292,8 @@ export function esqueciSenha(/** @type {{slug: string, cpf: string}} */ { slug, 
       // a qualquer um quem usa o sistema.
       mostrar(
         'Confira o seu e-mail',
-        `<p>Se este CPF tiver um e-mail de recuperação confirmado, o link chega em instantes. Ele vale por 30 minutos.</p>
-        <p class="ac-dica">Não chegou? Olhe a caixa de spam. Se nunca confirmou um e-mail, peça ao gestor da sua empresa para redefinir a senha.</p>
+        `<p>Se este CPF tiver um e-mail no SIIMOB, o link chega em instantes. Ele vale por 30 minutos.</p>
+        <p class="ac-dica">Não chegou? Olhe a caixa de spam. Se não estiver lá, o seu cadastro pode estar sem e-mail ou com ele errado: peça ao gestor da sua empresa para redefinir a senha.</p>
         ${form('', 'Entendi')}`,
         async () => janela?.close()
       );
@@ -328,7 +328,9 @@ async function painel(aviso = '') {
       'E-mail de recuperação',
       d.email
         ? `Se esquecer a senha, o link vai para <b>${esc(d.email)}</b>.`
-        : 'Sem e-mail confirmado. Se esquecer a senha, só o gestor consegue redefinir.',
+        : d.link_para
+          ? `Se esquecer a senha, o link vai para <b>${esc(d.link_para)}</b>, do seu cadastro. Confirme para garantir que é seu.`
+          : 'Sem e-mail confirmado. Se esquecer a senha, só o gestor consegue redefinir.',
       b('acEmail', d.email ? 'Trocar e-mail' : 'Confirmar um e-mail')
     )}
     ${linha(

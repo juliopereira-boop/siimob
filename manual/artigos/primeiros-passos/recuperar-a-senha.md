@@ -1,14 +1,14 @@
 ---
 titulo: Recuperar a senha
-resumo: Peça o link pelo e-mail de recuperação e crie uma senha nova sozinho.
+resumo: Peça o link por e-mail e crie uma senha nova sozinho.
 grupo: Entrar e proteger a conta
 ordem: 30
 busca: esqueci minha senha, redefinir senha, link por e-mail, trocar senha, senha nova
 ---
 
-Esqueceu a senha? O SIIMOB manda um link para o e-mail de recuperação que você confirmou, e você cria uma senha nova sem depender de ninguém.
+Esqueceu a senha? O SIIMOB manda um link para o seu e-mail, e você cria uma senha nova sem depender de ninguém.
 
-> **Quem pode:** quem já confirmou um e-mail de recuperação. Quem nunca confirmou pede ao gestor para redefinir a senha.
+> **Quem pode:** quem tem um e-mail no SIIMOB. O link vai para o e-mail de recuperação confirmado e, se você nunca confirmou um, para o e-mail do seu cadastro. Sem nenhum dos dois, peça ao gestor para redefinir a senha.
 
 ## Pedir o link
 
@@ -40,7 +40,7 @@ Esqueceu a senha? O SIIMOB manda um link para o e-mail de recuperação que voc�
 
 ## Dúvidas comuns
 
-**O e-mail não chegou.** Olhe a caixa de spam. A tela não diz se o CPF tem e-mail confirmado, por segurança. Se nada chegar, peça ao gestor para redefinir a sua senha.
+**O e-mail não chegou.** Olhe a caixa de spam. Por segurança, a tela não diz se o CPF tem e-mail. Se nada chegar, o seu cadastro pode estar sem e-mail, com ele errado ou com o mesmo endereço de um colega: nesse caso o link não sai. Peça ao gestor para corrigir o e-mail ou redefinir a sua senha.
 
 **Posso pedir outro link?** Pode, até 3 vezes por hora. Use sempre o mais recente.
 

@@ -30,7 +30,7 @@ A senha antiga deixa de valer. Passe a nova para a pessoa por um meio seguro. Qu
 
 ## Dúvidas comuns
 
-**A pessoa pode resolver sozinha?** Sim, se confirmou um e-mail de recuperação. Veja [Recuperar a senha](/manual/primeiros-passos/recuperar-a-senha).
+**A pessoa pode resolver sozinha?** Sim, se tem um e-mail só dela no cadastro ou confirmou um de recuperação. Veja [Recuperar a senha](/manual/primeiros-passos/recuperar-a-senha).
 
 **A senha está certa e ela não entra.** Confira se **Ativo** está marcado. Se ela perdeu o celular do código, veja [Exigir a verificação em duas etapas](/manual/configuracoes/exigir-verificacao-em-duas-etapas).
 

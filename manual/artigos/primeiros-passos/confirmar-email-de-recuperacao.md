@@ -44,7 +44,7 @@ Abra **Segurança da conta** e clique em **Trocar e-mail**. Os passos são os me
 
 **Cliquei em "Agora não". E agora?** O aviso volta outras vezes, com alguns dias de intervalo. Você pode confirmar quando quiser em **Segurança da conta**.
 
-**É o mesmo e-mail do meu cadastro?** Não precisa ser. O do cadastro serve para contato. O de recuperação serve só para a senha.
+**É o mesmo e-mail do meu cadastro?** Pode ser, mas não precisa. Enquanto você não confirma um, o link vai para o do cadastro. Depois de confirmar, vai só para o confirmado, mesmo que alguém mude o seu cadastro.
 
 ## Veja também
 
