@@ -71,7 +71,8 @@ export function documentoDe(co) {
 }
 export function valorDe(co) {
   const c = (co.origem_snapshot || {}).credito || {};
-  return c.valor_total || 0;
+  // Reserva direta e venda avulsa não têm crédito aprovado: vale o da proposta.
+  return c.valor_total || (co.proposta || {}).valor_venda || 0;
 }
 
 // ══════════ ROTEAMENTO DE ANALISTAS ══════════

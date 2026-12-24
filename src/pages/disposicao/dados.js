@@ -28,6 +28,7 @@ export async function carregarBase() {
   G.config = cfg;
   G.mapas = mapas;
   G.reservas = reservas;
+  await numerarReservas();
   if (ehGestor()) {
     G.corretores = await fetch(
       `${A1.rest('a1_partners')}?type=eq.corretor&select=id,name,extra,is_active&order=name`,
@@ -54,6 +55,15 @@ export async function carregarBase() {
           : null;
   montarSelectEmp($('dp-emp'), false);
   await carregarUnidades();
+}
+
+// A lista de reservas mostra todos os empreendimentos, e as unidades carregadas
+// são só as do que está aberto: sem isto a coluna Unidade saía em branco.
+async function numerarReservas() {
+  const faltam = G.reservas.map(r => r.unidade_id).filter(id => id && !G.codigos[id]);
+  if (!faltam.length) return;
+  const un = await A1.buscarPorIds(`${A1.rest('a1_unidades')}?select=id,codigo`, 'id', faltam);
+  un.forEach((/** @type {any} */ u) => (G.codigos[u.id] = u.codigo));
 }
 
 export function montarSelectEmp(/** @type {any} */ sel, comTodos) {
@@ -123,6 +133,7 @@ export function iniciarAoVivo() {
       await rpc('a1_disposicao_atualizar', {});
       const [reservas] = await Promise.all([carregar.reservas(), carregarUnidades()]);
       G.reservas = reservas;
+      await numerarReservas();
       if (G.vista === 'mapa') {
         renderMapa();
         if (G.fichaId && !G.rs) renderFicha(false);
@@ -152,6 +163,7 @@ export function relogio() {
 export async function atualizarTudo() {
   const [reservas] = await Promise.all([carregar.reservas(), carregarUnidades()]);
   G.reservas = reservas;
+  await numerarReservas();
   if (G.vista === 'mapa') {
     renderMapa();
     if (G.fichaId) renderFicha(true);

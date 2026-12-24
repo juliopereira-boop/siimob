@@ -18,6 +18,8 @@ export const G = {
   empreendimentos: /** @type {any[]} */ ([]),
   empId: /** @type {string|null} */ (null),
   unidades: /** @type {any[]} */ ([]),
+  // id → número, das reservas de TODOS os empreendimentos (unidades é só o aberto)
+  codigos: /** @type {Record<string, string>} */ ({}),
   mapas: /** @type {any[]} */ ([]),
   preco: /** @type {Record<string, number>} */ ({}),
   avaliacao: /** @type {Record<string, number>} */ ({}),

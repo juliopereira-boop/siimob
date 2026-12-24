@@ -33,7 +33,7 @@ export function dosOrigem() {
               p => `
       <div class="linha"><div><div class="nm">${esc(p.nome || '—')}
         <span class="pill ${p.papel === 'TITULAR' ? 'nt' : 'wt'}">${esc(p.papel || '')}</span></div></div>
-        <div class="nm">${esc(brl(p.renda_analisada))}</div></div>`
+        <div class="nm">${p.renda_analisada ? esc(brl(p.renda_analisada)) : 'renda não informada'}</div></div>`
             )
             .join('')
         : '<div class="sub">sem participantes registrados</div>'
@@ -82,6 +82,7 @@ function rotuloEvento(e) {
     {
       transicao: 'Mudança de situação',
       criado_da_pre_analise: 'Criado a partir da pré-análise',
+      criado_avulso: 'Criado como venda avulsa',
       criado_da_reserva: 'Criado a partir da reserva da unidade',
       repasse_criado: 'Cartão de Repasse criado',
       dados_atualizados: 'Dados da venda atualizados',

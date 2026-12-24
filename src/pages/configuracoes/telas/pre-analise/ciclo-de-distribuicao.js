@@ -16,6 +16,7 @@ acoes({
   cicloAbrir: el => cicloAbrir(el.dataset.id),
   cicloAlternarAnalista: el => cicloAlternarAnalista(el.dataset.id, el.checked),
   cicloAtivar: () => cicloAtivar(),
+  cicloDesativar: () => cicloDesativar(),
   cicloCampo: el => {
     CICLO_PA.rascunho[el.dataset.campo] = el.value;
   },
@@ -136,7 +137,7 @@ function cicloRender() {
           <div><div class="ciclo-editor-title">${c.id ? 'Editar configuração' : 'Nova configuração'}</div><div class="ciclo-editor-sub">Uma empresa, um usuário correspondente e todos os analistas que participarão da fila.</div></div>
           <div class="ciclo-actions">
             ${c.id && !c.ativo ? `<button id="ciclo-ativar" class="btn btn-ghost" data-acao="cicloAtivar">Ativar configuração</button>` : ''}
-            ${c.ativo ? '<span class="ciclo-status">Padrão do sistema</span>' : ''}
+            ${c.ativo ? '<span class="ciclo-status">Padrão do sistema</span><button id="ciclo-desativar" class="btn btn-ghost" data-acao="cicloDesativar">Desativar</button>' : ''}
             <button id="ciclo-salvar" class="btn btn-primary" data-acao="cicloSalvar">Salvar alterações</button>
           </div>
         </div>
@@ -264,6 +265,38 @@ async function cicloSalvar() {
   const salvo = await r.json().catch(() => ({}));
   CICLO_PA.selecionadaId = salvo.config_id || c.id;
   toast('Configuração salva.', 'success');
+  await cicloCarregar();
+}
+// Desligado, pré-análise nova volta a nascer sem analista definido pelo ciclo. As
+// já distribuídas ficam com quem estão, e a configuração continua salva.
+async function cicloDesativar() {
+  const c = CICLO_PA.rascunho;
+  if (
+    !c?.id ||
+    !confirm(
+      `Desativar "${c.nome}"? As próximas pré-análises não serão mais distribuídas sozinhas. As que já têm analista continuam com ele.`
+    )
+  )
+    return;
+  const btn = document.getElementById('ciclo-desativar');
+  btn.disabled = true;
+  const r = await fetch(A1.rpc('a1_pa_ciclo_desativar'), {
+    method: 'POST',
+    headers: A1.headers(),
+    body: '{}'
+  }).catch(() => null);
+  if (!r || !r.ok) {
+    const e = r ? await r.json().catch(() => ({})) : {};
+    toast(
+      /sem_permissao/.test(e.message || '')
+        ? 'Só um gestor com a Pré-análise liberada pode desativar o ciclo.'
+        : 'Não foi possível desativar o ciclo. Tente de novo.',
+      'error'
+    );
+    btn.disabled = false;
+    return;
+  }
+  toast('Ciclo desativado.', 'success');
   await cicloCarregar();
 }
 async function cicloAtivar() {

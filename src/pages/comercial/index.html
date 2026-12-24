@@ -56,9 +56,10 @@
      venda continua nascendo só de uma pré-análise aprovada, que é como o
      sistema sempre funcionou.
      Os campos são os mínimos para o cartão existir e ser reconhecido no quadro.
-     Titular, crédito e condições NÃO entram aqui de propósito: venda avulsa não
-     tem pré-análise por trás, então não há nada aprovado para copiar, e pedir
-     esses números na abertura seria convidar a inventá-los. Eles se preenchem no
+     O nome do cliente entra porque sem ele a venda não conclui no Repasse.
+     Crédito e condições NÃO entram de propósito: venda avulsa não tem
+     pré-análise por trás, então não há nada aprovado para copiar, e pedir esses
+     números na abertura seria convidar a inventá-los. Eles se preenchem no
      dossiê, onde já existe o lugar certo para cada um. -->
 <div class="modal-bg hidden" id="modal-venda-avulsa">
   <div class="modal" style="max-width:520px">
@@ -68,12 +69,18 @@
       <button class="modal-close" data-acao="fecharModal" data-id="modal-venda-avulsa" aria-label="Fechar">×</button>
     </div>
     <div class="modal-body">
-      <div class="fg"><label>Empreendimento</label>
+      <div class="fg"><label for="va-nome">Nome do cliente</label>
+        <input id="va-nome" maxlength="160" autocomplete="off"></div>
+      <div class="fg"><label for="va-cpf">CPF ou CNPJ</label>
+        <input id="va-cpf" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="opcional"></div>
+      <div class="fg"><label for="va-empr">Empreendimento</label>
         <select id="va-empr"></select></div>
-      <div class="fg"><label>Unidade</label>
-        <input id="va-unidade" placeholder="ex.: 101"></div>
-      <div class="fg"><label>Valor da venda (R$)</label>
-        <input id="va-valor" inputmode="decimal" placeholder="opcional"></div>
+      <div class="fg"><label for="va-unidade">Unidade</label>
+        <input id="va-unidade" maxlength="60" placeholder="ex.: 101"></div>
+      <div class="fg"><label for="va-valor">Valor da venda (R$)</label>
+        <input id="va-valor" inputmode="decimal" placeholder="opcional" data-acao-input="mascaraMoeda"></div>
+      <div class="fg" id="va-corretor-bloco"><label for="va-corretor">Corretor</label>
+        <select id="va-corretor"></select></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-ghost" data-acao="fecharModal" data-id="modal-venda-avulsa">Cancelar</button>

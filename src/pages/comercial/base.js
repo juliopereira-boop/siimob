@@ -195,7 +195,12 @@ export function traduzErro(j) {
       'A criação avulsa de venda está desligada em Configurações › Configurações Gerais.',
     esteira_sem_situacao_inicial:
       'A esteira da Venda não tem situação inicial cadastrada. Configure o workflow antes.',
+    modulo_comercial_desabilitado:
+      'O módulo Venda não está liberado para este cliente. Quem libera é o suporte do SIIMOB.',
     empreendimento_fora_do_cliente: 'Esse empreendimento não é deste cliente.',
+    pessoa_fora_do_cliente: 'Esse corretor não é deste cliente. Recarregue a tela.',
+    cpf_invalido: 'Confira o CPF ou CNPJ: faltam números.',
+    titular_sem_nome: 'Informe o nome do cliente.',
     sem_acesso: 'Este negócio não é da sua carteira.',
     sem_permissao:
       'Você não tem a permissão "Mover na esteira" da Venda. Peça ao gestor ' +

@@ -222,8 +222,31 @@ const corpos = (p, re) =>
   // ── 5. Reservas e painel ───────────────────────────────────────────────────
   console.log('\nReservas e painel');
   {
-    const { b, p, erros } = await abrir('thecred/disposicao?vista=reservas', { modulos: ['DISPOSICAO'] });
+    // Uma reserva de outro empreendimento: as unidades carregadas são só as do
+    // que está aberto, e a coluna Unidade saía em branco.
+    const { b, p, erros } = await abrir('thecred/disposicao?vista=reservas', {
+      modulos: ['DISPOSICAO'],
+      antes: url => {
+        if (/a1_reservas\?/.test(url))
+          return DISP.reservas.concat({
+            ...DISP.reservas[0],
+            id: 'rs-outro',
+            codigo: 'RS-000900',
+            unidade_id: 'un-outro',
+            empreendimento_id: 'd2'
+          });
+        if (/a1_unidades\?/.test(url) && /[?&]id=in/.test(url) && url.includes('un-outro'))
+          return [
+            { id: 'un-outro', codigo: 'T9-909' },
+            { id: 'un-12', codigo: 'B1-102' }
+          ];
+      }
+    });
     await p.waitForTimeout(400);
+    checa(
+      'a reserva de outro empreendimento mostra o número da unidade',
+      /T9-909/.test(await p.textContent('#dp-reservas'))
+    );
     const t = await p.textContent('#vista-reservas');
     checa('a lista mostra a reserva ativa', /RS-000001/.test(t));
     checa('com o CPF mascarado', !/52998224725|529\.982\.247-25/.test(t), t.slice(0, 300));

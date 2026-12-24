@@ -437,6 +437,15 @@ begin
     raise exception 'empreendimento_fora_do_cliente';
   end if;
 
+  -- Corretor cria no próprio nome: sem isto a venda nasceria fora da carteira
+  -- dele, e quem acabou de criar não a veria.
+  if a1_tipo_ator() = 'corretor' then p_corretor := a1_ator(); end if;
+  if exists (select 1 from unnest(array[p_corretor, p_imobiliaria]) x
+              where x is not null
+                and not exists (select 1 from a1_partners q where q.id = x and q.tenant_id = v_tenant)) then
+    raise exception 'pessoa_fora_do_cliente';
+  end if;
+
   if v_cpf is not null and length(v_cpf) not in (11, 14) then raise exception 'cpf_invalido'; end if;
   if v_cpf is not null and v_nome is null then raise exception 'titular_sem_nome'; end if;
 

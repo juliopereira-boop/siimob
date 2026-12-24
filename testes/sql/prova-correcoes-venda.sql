@@ -78,6 +78,16 @@ select checa('empreendimento de outro cliente é recusado',
 insert into cv values ('av', tenta($$insert into cv values ('avid', a1_criar_comercial_avulso(p_empreendimento => 'd1000000-0000-0000-0000-000000000001',
   p_unidade => 'B1-001', p_valor_venda => 19990000, p_titular => ' Nina Avulsa ', p_titular_cpf => '111.444.777-35')::text)$$));
 select checa('a avulsa nasce com o cliente', pg_temp.g('avid') is not null, pg_temp.g('av'));
+select checa('corretor de outro cliente é recusado',
+  tenta($$select a1_criar_comercial_avulso(p_empreendimento => null, p_unidade => null, p_corretor => gen_random_uuid())$$) like '%pessoa_fora_do_cliente%');
+reset role;
+update a1_partners set permissions = permissions || '{"co_ver":true,"co_editar":true}' where id = 'b0000000-0000-0000-0000-000000000001';
+set role anon;
+select teste_entrar('tk-ana');
+insert into cv values ('ana', a1_criar_comercial_avulso(p_empreendimento => null, p_unidade => 'X1', p_titular => 'Cliente da Ana', p_corretor => 'b0000000-0000-0000-0000-000000000002')::text);
+select checa('a corretora cria no próprio nome e enxerga a venda',
+  (select corretor_id from a1_comerciais where id = pg_temp.g('ana')::uuid) = 'b0000000-0000-0000-0000-000000000001');
+select teste_entrar('tk-gestor');
 reset role;
 insert into cv values ('caav', a1_criar_repasse_do_comercial(pg_temp.g('avid')::uuid)::text);
 select checa('e conclui no Repasse com nome, CPF e valor',

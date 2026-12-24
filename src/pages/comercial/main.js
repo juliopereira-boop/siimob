@@ -15,6 +15,7 @@ import { G } from './estado.js';
 import { perm, semAcessoAoModulo } from './regras.js';
 import { abrirDossie } from './telas/dossie/dossie.js';
 import { aplicarVista } from './telas/listagem.js';
+import './telas/nova-venda.js';
 
 exporVariavel('G', () => G);
 

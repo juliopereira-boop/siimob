@@ -1547,6 +1547,7 @@ function responder(url, metodo, corpo0, cab) {
       ]
     };
   if (p.includes('/rpc/a1_pa_ciclo_salvar_configuracao')) return { ok: true, config_id: 'cfg1' };
+  if (p.includes('/rpc/a1_pa_ciclo_desativar')) return { ok: true };
   if (p.includes('/rpc/a1_pa_ciclo_ativar')) return { ok: true, config_id: 'cfg2' };
   // a1_perm() no banco começa com "when a1_e_gestor() then true": para quem não
   // é parceiro a resposta é sempre sim, sem consultar perfil nem marca. E o
@@ -1863,6 +1864,8 @@ function responder(url, metodo, corpo0, cab) {
       (qs.match(new RegExp(`[?&]${col}=eq\\.([a-zA-Z0-9-]+)`)) || [])[1];
     for (const col of ['id', 'empreendimento_id', 'unidade_id', 'mapa_id', 'evento'])
       if (eq(col)) r = r.filter(x => String(x[col]) === eq(col));
+    const ids = (qs.match(/[?&]id=in\.\(([^)]*)\)/) || [])[1];
+    if (ids) r = r.filter(x => decodeURIComponent(ids).split(',').includes(x.id));
     const mapas = (qs.match(/mapa_id=in\.\(([^)]*)\)/) || [])[1];
     if (mapas) r = r.filter(x => decodeURIComponent(mapas).split(',').includes(x.mapa_id));
     if (/ativo=is\.true/.test(qs)) r = r.filter(x => x.ativo !== false);

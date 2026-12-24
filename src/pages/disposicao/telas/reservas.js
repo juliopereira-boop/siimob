@@ -33,7 +33,6 @@ export function renderReservas() {
     (vencendo.length ? ` · ${vencendo.length} vence(m) nas próximas 24h` : '') +
     (ehGestor() || hasPerm('disp_ver_reservas') ? '' : ' · você vê só as suas');
   const emp = (/** @type {string} */ id) => (G.empreendimentos.find(e => e.id === id) || {}).name || '';
-  const un = (/** @type {string} */ id) => G.unidades.find(u => u.id === id);
   if (!lista.length) {
     $('dp-reservas').innerHTML = '<div class="dp-vazio">Nenhuma reserva nesta situação.</div>';
     return;
@@ -43,13 +42,12 @@ export function renderReservas() {
     <tbody>${lista
       .map(r => {
         const t = (r.cliente && r.cliente.titular) || {};
-        const u = un(r.unidade_id);
         const vence = r.status === 'ATIVA' && r.expira_em ? prazo(r.expira_em) : '';
         const urgente =
           r.status === 'ATIVA' && r.expira_em && new Date(r.expira_em).getTime() - Date.now() < 24 * 36e5;
         return `<tr data-acao="abrirUnidadeDaReserva" data-id="${esc(r.unidade_id)}" data-emp="${esc(r.empreendimento_id)}">
           <td><b>${esc(r.codigo)}</b><small>${esc(dataHoraBR(r.criado_em))}</small></td>
-          <td>${esc(u ? u.codigo : '')}<small>${esc(emp(r.empreendimento_id))}</small></td>
+          <td>${esc(G.codigos[r.unidade_id] || '')}<small>${esc(emp(r.empreendimento_id))}</small></td>
           <td>${esc(t.nome || '—')}<small>${esc(cpfMascarado(t.cpf))}</small></td>
           <td>${esc(nomeCorretor(r.corretor_id) || r.criado_por_nome || '—')}</td>
           <td class="n">${brl(r.valor_unidade)}</td>

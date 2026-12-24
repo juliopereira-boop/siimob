@@ -27,7 +27,16 @@ const { abrir, checa, resumo } = require('./comum');
     (await p.locator('#ciclo-count').textContent()) === '2 selecionado(s)'
   );
 
+  await p.click('#ciclo-desativar');
+  await p.waitForTimeout(300);
+  checa(
+    'a configuração ativa pode ser desativada',
+    (await p.evaluate(() => window.__POSTS)).some(x => x.url.includes('/rpc/a1_pa_ciclo_desativar')) &&
+      /Ciclo desativado/.test(await p.textContent('body'))
+  );
+
   await p.locator('.ciclo-config', { hasText: 'contingência' }).click();
+  checa('a inativa não oferece desativar', (await p.locator('#ciclo-desativar').count()) === 0);
   checa(
     'configuração inativa oferece ativação',
     (await p.getByRole('button', { name: 'Ativar configuração' }).count()) === 1
