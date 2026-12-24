@@ -32,7 +32,15 @@ import { acoes } from '../../shared/ui/acoes.js';
 import { a1MontarShell } from '../../shared/ui/modulo-shell.js';
 import { atualizar, tique } from './ao-vivo.js';
 import { $, aviso } from './base.js';
-import { lerConversas, lerMensagens, lerMotivos, lerProximo, lerWhatsapp } from './dados.js';
+import {
+  lerConversas,
+  lerMensagens,
+  lerMensagensPadrao,
+  lerMinhasEtapas,
+  lerMotivos,
+  lerProximo,
+  lerWhatsapp
+} from './dados.js';
 import { AO_VIVO_MS, G, ROTA } from './estado.js';
 import {
   abrirConversa,
@@ -216,6 +224,8 @@ async function init() {
     lerConversas(),
     lerProximo(),
     G.gestor ? lerMotivos() : null,
+    lerMensagensPadrao(),
+    lerMinhasEtapas(),
     lerWhatsapp(),
     atualizarPrazos()
   ]);

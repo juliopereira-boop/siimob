@@ -3,7 +3,7 @@ titulo: Usar a listagem de leads
 resumo: Veja os leads em tabela, com filtros por etapa, origem, corretor e temperatura.
 grupo: Acompanhamento
 ordem: 210
-busca: tabela de leads, lista, ordenar, filtrar por corretor, relatório de leads
+busca: tabela de leads, lista, ordenar, filtrar por corretor, relatório de leads, arquivados
 ---
 A **Listagem** mostra os leads de todos os funis em uma tabela. É a melhor tela para cruzar filtros, comparar valores e exportar.
 
@@ -17,7 +17,7 @@ A **Listagem** mostra os leads de todos os funis em uma tabela. É a melhor tela
 
 ![Filtros da listagem: busca (1), etapa (2), origem (3), corretor (4) e temperatura (5)](/images/manual/leads/usar-a-listagem-de-leads-1.webp)
 
-Os filtros valem juntos. O total encontrado aparece à direita.
+Os filtros valem juntos. O total encontrado aparece à direita e não conta os leads arquivados.
 
 ## Ordenar
 
@@ -30,6 +30,10 @@ Clique no título de uma coluna: **Lead**, **Etapa**, **Temperatura**, **Valor**
 Clique na linha ou em **Abrir**. A ficha é a mesma do quadro.
 
 > **Dica:** filtre pela temperatura **Quente** e ordene por **Entrou em** para achar bons leads que estão esperando há mais tempo.
+
+## Ver os arquivados
+
+Clique em **Arquivados**, na barra dos filtros. A tabela passa a mostrar só os leads que saíram do quadro. Clique em **Ver ativos** para voltar. Veja como [desarquivar um lead](/manual/leads/arquivar-um-lead).
 
 ## Dúvidas comuns
 

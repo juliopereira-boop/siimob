@@ -1,18 +1,21 @@
 // ─── Leads › Ficha do lead ───────────────────────────────────────────────
 // Dados, qualificação, proposta, tarefa e histórico.
+import { mensagensDeWhatsApp } from '../../../modules/leads/mensagens-padrao.js';
 import { lerPrazos } from '../../../modules/leads/prazo.js';
 import { A1 } from '../../../shared/api/config.js';
 import { acoes } from '../../../shared/ui/acoes.js';
 import { a1AtorHistorico } from '../../../shared/ui/modulo-shell.js';
 import { expor } from '../../../shared/utils/expor.js';
 import { esc } from '../../../shared/utils/texto.js';
+import { podeMoverNoWorkflow } from '../../../shared/utils/trava-do-workflow.js';
 import { closeModal, fmtBRL, fmtDT, fmtDate, toast, val } from '../base.js';
-import { aplicarPrazos, populateFilters, souCorretor } from '../dados.js';
+import { aplicarPrazos, populateFilters, redesenharAoVivo, souCorretor } from '../dados.js';
 import { G, INTERACTIONS } from '../estado.js';
 import { ehEtapaPerdido, etapaComSelo, leadPipe, pipeLabel, pipeStages, stageMap } from '../funis.js';
 import { getCad } from './cadastros.js';
-import { crmEscolha, crmOpcoes, crmRefs } from './novo-lead.js';
+import { crmEscolha, crmOpcoes, crmRefs, opcoesDeFinalidade } from './novo-lead.js';
 import { leadScore, leadTemp, moveLead, quandoVisita, renderFunil, taskState } from './quadro.js';
+import { pedirNoSelo } from './selo-da-etapa.js';
 import { refreshTaskBadge } from './tarefas.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
@@ -29,11 +32,14 @@ acoes({
   archiveLead: () => archiveLead(),
   changeLeadStage: () => changeLeadStage(),
   clearTask: () => clearTask(),
+  corretorDaFicha: () => corretorDaFicha(),
   criarPreAnaliseDoLead: () => criarPreAnaliseDoLead(),
   openLead: el => openLead(el.dataset.id),
   saveProposta: () => saveProposta(),
   saveTask: () => saveTask(),
   switchLeadTab: el => switchLeadTab(el.dataset.t, el),
+  unarchiveLead: () => unarchiveLead(),
+  usarMensagemPadrao: el => usarMensagemPadrao(el.value),
   waLead: () => waLead(),
   waTo: el => waTo(el.dataset.phone, el.dataset.id),
   waToSemAbrir: (el, ev) => {
@@ -43,14 +49,18 @@ acoes({
 });
 
 // ─── WhatsApp click-to-chat ─────────────────────────────────────────────────────
-function waTo(phone, id) {
+function waTo(phone, id, texto = '') {
   const digits = (phone || '').replace(/\D/g, '');
   if (!digits) {
     toast('Sem telefone', 'error');
     return;
   }
   const num = digits.length <= 11 ? '55' + digits : digits;
-  window.open(`https://wa.me/${num}`, '_blank', 'noopener');
+  window.open(
+    `https://wa.me/${num}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`,
+    '_blank',
+    'noopener'
+  );
   if (id)
     fetch(A1.rest('a1_events'), {
       method: 'POST',
@@ -72,7 +82,34 @@ async function contatoFeito(id) {
 }
 function waLead() {
   const l = G.editingData || {};
-  waTo(l.client_phone, G.editingId);
+  const id = G.editingId;
+  // Sem telefone ou sem mensagem cadastrada, é o caminho de sempre: direto.
+  if (!(l.client_phone || '').replace(/\D/g, '') || !mensagensDeWhatsApp(getCad('modelos_msg')).length) {
+    waTo(l.client_phone, id);
+    return;
+  }
+  pedirNoSelo({
+    titulo: 'Falar pelo WhatsApp',
+    sub: l.client_name || 'Lead',
+    botao: 'Abrir WhatsApp',
+    corpo: `<div class="fgrid">
+        <div class="fg full"><label>Mensagem padrão</label><select id="wa-modelo" data-acao-change="usarMensagemPadrao"><option value="">Sem mensagem pronta</option>${mensagensDeWhatsApp(
+          getCad('modelos_msg')
+        )
+          .map((m, i) => `<option value="${i}">${esc(m.name)}</option>`)
+          .join('')}</select></div>
+        <div class="fg full"><label>Mensagem</label><textarea id="wa-texto" rows="5" placeholder="Escolha uma mensagem padrão ou escreva aqui. Em branco, o WhatsApp abre sem texto."></textarea></div>
+      </div>`,
+    // Aberto dentro do clique: depois de uma espera, o navegador bloquearia a aba.
+    confirmar: async () => {
+      waTo(l.client_phone, id, val('wa-texto'));
+      return { ok: true };
+    }
+  });
+}
+function usarMensagemPadrao(i) {
+  const m = i === '' ? null : mensagensDeWhatsApp(getCad('modelos_msg'))[Number(i)];
+  /** @type {HTMLTextAreaElement} */ (document.getElementById('wa-texto')).value = m ? m.corpo : '';
 }
 
 // ─── Manage lead ───────────────────────────────────────────────────────────────
@@ -85,16 +122,26 @@ export function openLead(id) {
   const sc = leadScore(l);
   document.getElementById('ml-sub').textContent =
     `${pipeLabel(leadPipe(l))} · Score ${sc}/100 (${leadTemp(sc).k})`;
-  const sts = pipeStages(leadPipe(l));
-  document.getElementById('ml-stage').innerHTML = sts
-    .map(s => `<option value="${s.id}" ${s.id === l.stage_id ? 'selected' : ''}>${esc(s.name)}</option>`)
-    .join('');
+  pintarEtapas(l);
   document.querySelectorAll('#modal-lead .modal-tab').forEach(t => t.classList.remove('active'));
   document.querySelector('#modal-lead .modal-tab[data-mt="dados"]').classList.add('active');
   G.activeMt = 'dados';
   renderLeadDados();
   pintarBotaoPreAnalise(l);
+  // Um lead arquivado abre com o botão de VOLTAR, não com o de guardar de novo.
+  const arquivado = !!(l.payload && l.payload.archived);
+  document.getElementById('ml-arquivar').style.display = arquivado ? 'none' : '';
+  document.getElementById('ml-desarquivar').style.display = arquivado ? '' : 'none';
   document.getElementById('modal-lead').classList.remove('hidden');
+}
+
+// As etapas do funil do lead. Com o workflow bloqueado, só a etapa atual e as que
+// têm seta saindo dela: oferecer o resto seria oferecer o que vai ser recusado.
+function pintarEtapas(l) {
+  document.getElementById('ml-stage').innerHTML = pipeStages(leadPipe(l))
+    .filter(s => podeMoverNoWorkflow(G.trava, l.stage_id, s.id))
+    .map(s => `<option value="${s.id}" ${s.id === l.stage_id ? 'selected' : ''}>${esc(s.name)}</option>`)
+    .join('');
 }
 
 // Com a etapa "Iniciar pré-análise" no funil, o botão só libera nela; sem ela,
@@ -167,7 +214,7 @@ function renderLeadDados() {
       <div class="fg"><label>E-mail</label><input id="e-email" value="${esc(l.client_email || '')}"></div>
       <div class="fg"><label>Origem / Campanha</label><select id="e-source">${crmOpcoes(getCad('origens'), refs.origem_id, l.partner_name || '', '— selecione —')}</select></div>
       <div class="fg"><label>Corretor responsável</label>
-        <select id="e-broker" ${souCorretor() ? 'disabled title="O lead é seu. Só um gestor pode transferi-lo."' : ''}>${crmOpcoes(G.corretores, refs.corretor_id, l.broker_name || '', '— sem corretor —')}</select></div>
+        <select id="e-broker" data-acao-change="corretorDaFicha" ${souCorretor() ? 'disabled title="O lead é seu. Só um gestor pode transferi-lo."' : ''}>${crmOpcoes(G.corretores, refs.corretor_id, l.broker_name || '', '— sem corretor —')}</select></div>
       <div class="fg"><label>Imobiliária</label>
         <select id="e-imob" ${souCorretor() ? 'disabled title="Vem do seu cadastro. Quem altera é o gestor."' : ''}>${crmOpcoes(G.imobiliarias, refs.imobiliaria_id, l.real_estate_name || '', '— sem imobiliária —')}</select></div>
       <div class="fg full"><label>Interesse (empreendimento/imóvel)</label><input id="e-interest" value="${esc(l.development || '')}"></div>
@@ -175,11 +222,20 @@ function renderLeadDados() {
       <div class="fg full"><label>Observações</label><textarea id="e-obs" rows="3">${esc(l.observations || '')}</textarea></div>
     </div>`;
 }
+// A imobiliária acompanha o corretor, como no assistente da Pré-análise: quem tem
+// uma vinculada no cadastro leva o lead para ela. Sem vínculo, fica a que estava.
+function corretorDaFicha() {
+  const sc = /** @type {HTMLSelectElement} */ (document.getElementById('e-broker'));
+  const si = /** @type {HTMLSelectElement} */ (document.getElementById('e-imob'));
+  const c = G.corretores.find(x => String(x.id) === sc.value);
+  const v = c && c.extra && c.extra.imobiliaria_id;
+  if (v && !si.disabled && [...si.options].some(o => o.value === String(v))) si.value = String(v);
+}
 function renderLeadQual() {
   const q = (G.editingData && G.editingData.payload && G.editingData.payload.qual) || {};
   document.getElementById('ml-body').innerHTML = `
     <div class="fgrid">
-      <div class="fg"><label>Finalidade</label><select id="q-finalidade"><option value="">—</option>${['Compra', 'Locação', 'Investimento'].map(o => `<option ${q.finalidade === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+      <div class="fg"><label>Finalidade</label><select id="q-finalidade">${opcoesDeFinalidade(q.finalidade)}</select></div>
       <div class="fg"><label>Tipologia</label><select id="q-tipo"><option value="">—</option>${['Apartamento', 'Casa', 'Cobertura', 'Terreno', 'Comercial/Sala', 'Galpão', 'Rural'].map(o => `<option ${q.tipo === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
       <div class="fg"><label>Dormitórios</label><input id="q-dorms" type="number" min="0" value="${esc(q.dorms || '')}"></div>
       <div class="fg"><label>Vagas</label><input id="q-vagas" type="number" min="0" value="${esc(q.vagas || '')}"></div>
@@ -497,8 +553,9 @@ async function changeLeadStage() {
   await moveLead(id, sel.value);
   const l = G.leads.find(x => x.id === id);
   if (!l || G.editingId !== id) return;
-  // Cancelou a visita ou o motivo: o seletor volta para onde o lead está.
-  sel.value = l.stage_id;
+  // Cancelou a visita ou o motivo: o seletor volta para onde o lead está. Com o
+  // workflow bloqueado, os destinos mudam junto com a etapa.
+  pintarEtapas(l);
   G.editingData.stage_id = l.stage_id;
   G.editingData.stage_name = l.stage_name;
   if (l.payload && l.payload.perda)
@@ -512,8 +569,18 @@ async function archiveLead() {
   const payload = { ...(G.editingData.payload || {}), archived: true };
   if (await patchLead({ payload }, 'Lead arquivado')) {
     closeModal('modal-lead');
-    renderFunil();
+    redesenharAoVivo();
     refreshTaskBadge();
-    toast('Lead arquivado', 'info');
+    toast('Lead arquivado. Pode ser trazido de volta em Listagem › Arquivados.', 'info');
+  }
+}
+async function unarchiveLead() {
+  if (!G.editingId) return;
+  const payload = { ...(G.editingData.payload || {}), archived: false };
+  if (await patchLead({ payload }, 'Lead desarquivado')) {
+    closeModal('modal-lead');
+    redesenharAoVivo();
+    refreshTaskBadge();
+    toast('Desarquivado. Voltou para o quadro.', 'success');
   }
 }

@@ -29,7 +29,7 @@ O painel mostra o novo responsável. Com prazo ligado, o relógio recomeça para
 
 ## Dúvidas comuns
 
-**Posso trocar pela ficha do lead?** Pode, mas a Central é melhor para quem veio dos canais: ela atualiza a conversa e recomeça o prazo.
+**Posso trocar pela ficha do lead?** Pode. A conversa passa para o novo corretor e o prazo recomeça do mesmo jeito. A fila de distribuição só existe na Central.
 
 **O cliente percebe a troca?** Não há aviso automático. O número da empresa continua o mesmo. O novo corretor deve se apresentar.
 

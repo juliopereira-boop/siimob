@@ -433,6 +433,119 @@ function rotas(est) {
     todos.push(...erros);
   }
 
+  console.log('\n== O coordenador vê e não escreve ==');
+  {
+    const est = cenario();
+    const { b, p, erros } = await abrir('thecred/atendimento', {
+      modulos: ['crm', 'ATENDIMENTO'],
+      antes: rotas(est),
+      usuario: { id: 'k1', tenant_id: 't1', name: 'Kaio', role: 'partner', type: 'coordenador' }
+    });
+    await p.click('.at-item[data-id="at2"]');
+    await p.waitForTimeout(400);
+    checa(
+      'a caixa e o enviar ficam desligados, como o banco faria',
+      (await p.$eval('#at-texto', e => e.disabled)) && (await p.$eval('#at-enviar', e => e.disabled))
+    );
+    checa(
+      'com o motivo na própria caixa',
+      /Só o corretor do lead e o gestor/.test(await p.getAttribute('#at-texto', 'placeholder'))
+    );
+    checa(
+      'a qualificação é só leitura, sem botão que seria recusado',
+      (await p.locator('[data-qual="renda"]').isDisabled()) &&
+        !(await p.$('[data-acao="atQualSalvar"]')) &&
+        /corretor do lead ou o gestor/.test(await p.textContent('#at-lead .at-qual-ajuda'))
+    );
+    await b.close();
+    todos.push(...erros);
+  }
+  {
+    // Corretor com a etapa liberada só para ver: o banco também recusa.
+    const est = cenario();
+    est.leads[1].stage_id = 'e1';
+    const { b, p, erros } = await abrir('thecred/atendimento', {
+      modulos: ['crm', 'ATENDIMENTO'],
+      antes: (url, metodo, corpo) =>
+        url.includes('/rest/v1/a1_partners') && url.includes('select=permissions')
+          ? [{ permissions: { crm_etapas: { e1: 'ver' } } }]
+          : rotas(est)(url, metodo, corpo),
+      usuario: { id: 'p1', tenant_id: 't1', name: 'Ana Corretora', role: 'partner', type: 'corretor' }
+    });
+    await p.click('.at-item[data-id="at2"]');
+    await p.waitForTimeout(400);
+    checa(
+      'etapa só para consulta desliga a caixa e diz por quê',
+      (await p.$eval('#at-texto', e => e.disabled)) &&
+        /só para consulta/.test(await p.getAttribute('#at-texto', 'placeholder'))
+    );
+    await b.close();
+    todos.push(...erros);
+  }
+
+  console.log('\n== O lead manda no corretor, e as mensagens padrão ==');
+  {
+    // Conversa que ficou com o corretor antigo: o lead já é da Bia.
+    const est = cenario();
+    est.leads[1].broker_name = 'Bia Nova ' + XSS;
+    const { b, p, erros } = await abrir('thecred/atendimento', {
+      modulos: ['crm', 'ATENDIMENTO'],
+      antes: (url, metodo, corpo) =>
+        url.includes('crm_cad_modelos_msg')
+          ? [
+              {
+                value: JSON.stringify([
+                  { name: 'Boas-vindas ' + XSS, canal: 'WhatsApp', corpo: 'Olá! Sou da equipe.' },
+                  { name: 'Só e-mail', canal: 'E-mail', corpo: 'Prezado' }
+                ])
+              }
+            ]
+          : rotas(est)(url, metodo, corpo)
+    });
+    await p.click('#at-abas [data-aba="distribuidas"]');
+    const item = await p.textContent('.at-item[data-id="at2"]');
+    checa(
+      'a lista mostra o corretor do lead, não o antigo',
+      /Bia Nova/.test(item) && !/Ana Corretora/.test(item),
+      item
+    );
+    await p.click('.at-item[data-id="at2"]');
+    await p.waitForTimeout(400);
+    const painel = await p.textContent('#at-lead');
+    checa('o painel também', /distribuído para\s*Bia Nova/.test(painel) && !/Ana Corretora/.test(painel));
+    const ops = await p.$$eval('#at-chat-padrao option', l => l.map(x => x.textContent));
+    checa(
+      'a caixa oferece as mensagens de WhatsApp',
+      ops.length === 2 && /^Boas-vindas/.test(ops[1]),
+      ops.join('|')
+    );
+    await p.fill('#at-texto', 'Bom dia');
+    await p.selectOption('#at-chat-padrao', '0');
+    checa(
+      'escolher completa a caixa e não envia nada',
+      (await p.inputValue('#at-texto')) === 'Bom dia\nOlá! Sou da equipe.' &&
+        !est.rpc.some(x => x.f === 'enviar') &&
+        (await p.inputValue('#at-chat-padrao')) === ''
+    );
+    await p.click('[data-tipo="nota"]');
+    checa('na nota interna a lista some', !(await p.locator('#at-chat-padrao').isVisible()));
+    checa('nenhuma carga de XSS executou', (await p.evaluate(() => window.__XSS || 0)) === 0);
+    await b.close();
+    todos.push(...erros);
+  }
+  {
+    const est = cenario();
+    const { b, p, erros } = await abrir('thecred/atendimento', {
+      modulos: ['crm', 'ATENDIMENTO'],
+      antes: rotas(est)
+    });
+    await p.click('.at-item[data-id="at1"]');
+    await p.waitForTimeout(300);
+    checa('sem mensagem cadastrada, a lista nem aparece', !(await p.locator('#at-chat-padrao').isVisible()));
+    await b.close();
+    todos.push(...erros);
+  }
+
   console.log('\n== Configurações › Roleta de distribuição ==');
   {
     const { b, p, erros } = await abrir('thecred/configuracoes', { modulos: ['crm'] });

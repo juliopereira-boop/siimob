@@ -15,7 +15,8 @@ import { leadScore, leadTemp, taskState } from './quadro.js';
 acoes({
   exportarLeads: () => exportarLeads(),
   ordenarLista: el => ordenarLista(el.dataset.col),
-  renderLista: () => renderLista()
+  renderLista: () => renderLista(),
+  toggleArquivados: () => toggleArquivados()
 });
 
 /* ─── Listagem ─────────────────────────────────────────────────────────────
@@ -29,8 +30,21 @@ acoes({
 
 const LL = { ord: 'created_at', desc: true };
 
+// Ativos e arquivados são duas listas: nunca aparecem juntos, nem na conta.
+const daVista = l => !!(l.payload && l.payload.archived) === G.verArquivados;
+
+function toggleArquivados() {
+  G.verArquivados = !G.verArquivados;
+  const b = document.getElementById('ll-arquivados');
+  b.textContent = G.verArquivados ? 'Ver ativos' : 'Arquivados';
+  b.classList.toggle('btn-primary', G.verArquivados);
+  b.classList.toggle('btn-ghost', !G.verArquivados);
+  popularFiltrosLista();
+  renderLista();
+}
+
 export function popularFiltrosLista() {
-  const leads = G.leads.filter(l => !(l.payload && l.payload.archived));
+  const leads = G.leads.filter(daVista);
   const enche = (id, lista, atual) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -40,6 +54,8 @@ export function popularFiltrosLista() {
       `<option value="">${esc(rotulo)}</option>` +
       lista.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
     el.value = v;
+    // O filtro que valia nos ativos pode não existir nos arquivados.
+    if (el.selectedIndex < 0) el.value = '';
   };
   enche('ll-etapa', [...new Set(G.stages.map(s => s.name).filter(Boolean))]);
   enche('ll-origem', [...new Set(leads.map(l => l.partner_name).filter(Boolean))].sort());
@@ -54,7 +70,7 @@ function leadsDaLista() {
   const tp = document.getElementById('ll-temp')?.value || '';
   const sm = stageMap();
   return G.leads.filter(l => {
-    if (l.payload && l.payload.archived) return false;
+    if (!daVista(l)) return false;
     if (et && (sm[l.stage_id] || {}).name !== et) return false;
     if (or && (l.partner_name || '') !== or) return false;
     if (co && (l.broker_name || '') !== co) return false;
@@ -109,11 +125,17 @@ export function renderLista() {
     });
 
   const conta = document.getElementById('ll-conta');
-  if (conta) conta.textContent = `${linhas.length} de ${G.leads.length} lead(s)`;
+  const total = G.leads.filter(daVista).length;
+  if (conta)
+    conta.textContent = `${linhas.length} de ${total} lead(s)${G.verArquivados ? ' arquivado(s)' : ''}`;
 
   if (!linhas.length) {
     alvo.innerHTML = `<div style="padding:2.4rem;text-align:center;color:var(--t3);font-size:.8rem">
-      Nenhum lead com esses filtros. Limpe a busca ou crie o primeiro pelo botão do cabeçalho.</div>`;
+      ${
+        G.verArquivados
+          ? 'Nenhum lead arquivado com esses filtros.'
+          : 'Nenhum lead com esses filtros. Limpe a busca ou crie o primeiro pelo botão do cabeçalho.'
+      }</div>`;
     return;
   }
 

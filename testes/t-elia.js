@@ -20,7 +20,7 @@ function servidor(est) {
     if (d.action === 'load')
       return {
         profile: { nome: 'ELIA', funcao: 'SDR ' + XSS, tom: 'normal', empreendimentos: [] },
-        flow: [],
+        flow: est.fluxo || [],
         enabled: false,
         google: false,
         googleReady: false,
@@ -107,6 +107,19 @@ function servidor(est) {
   await p.click('nav [data-key="base"]');
   checa('a aba troca o título', /Conhecimento/.test(await p.textContent('[data-el-title]')));
   checa('e o endereço', p.url().endsWith('/thecred/configuracoes/elia/base'), p.url());
+  // A função monta a base com título e texto; arquivo e Biblioteca não entram.
+  checa(
+    'a tela avisa que os arquivos ainda não entram nas respostas',
+    /ainda não entram nas respostas/.test(
+      await p.textContent('.elia-records:has([data-key="empreendimentos"]) .elia-ajuda')
+    )
+  );
+  checa(
+    'e que a Biblioteca de imagens ainda não é usada',
+    /ainda não usa nada daqui/.test(
+      await p.textContent('.elia-records:has([data-key="imagens"]) .elia-ajuda')
+    )
+  );
   await p.click('.elia-records:has([data-key="empreendimentos"]) summary');
   await p.click('[data-acao="eliaAddItem"][data-key="empreendimentos"]');
   await p.fill('[data-record="empreendimentos"] [data-field="titulo"]', 'Residencial Jardins');
@@ -235,6 +248,49 @@ function servidor(est) {
   await p.setViewportSize({ width: 1400, height: 950 });
   await p.waitForTimeout(200);
 
+  console.log('\n-- Criar agendamento sem escrever código --');
+  await p.selectOption('[data-node-type]', 'agenda');
+  await p.click('[data-acao="eliaAddNo"]');
+  checa(
+    'a etapa abre com campos, sem pedir JSON',
+    !!(await p.$('[data-agenda="title"]')) &&
+      !!(await p.$('[data-agenda="start"]')) &&
+      !(await p.$('textarea[data-node-field="text"]')) &&
+      !/JSON/.test(await p.textContent('.elia-panel'))
+  );
+  await p.fill('[data-agenda="title"]', 'Plantão com {{nome}}');
+  await p.fill('[data-agenda="start"]', '2027-03-10T15:00');
+  await p.fill('[data-agenda="end"]', '2027-03-10T16:30');
+  const agendaSalva = async () => {
+    await p.click('[data-acao="eliaSalvar"]');
+    await p.waitForTimeout(300);
+    return est.chamadas
+      .filter(c => c.action === 'save')
+      .pop()
+      .flow.find(n => n.type === 'agenda').text;
+  };
+  const iso = s => new Date(s).toISOString();
+  const fixo = JSON.parse(await agendaSalva());
+  checa(
+    'grava o formato que a função da ELIA já lê',
+    fixo.title === 'Plantão com {{nome}}' &&
+      fixo.start === iso('2027-03-10T15:00') &&
+      fixo.end === iso('2027-03-10T16:30') &&
+      !('meet' in fixo),
+    JSON.stringify(fixo)
+  );
+  await p.uncheck('[data-agenda="meet"]');
+  checa('sem o link do Meet, manda meet: false', JSON.parse(await agendaSalva()).meet === false);
+  await p.selectOption('[data-agenda-modo]', 'resposta');
+  checa(
+    'horário combinado na conversa usa a resposta da etapa anterior',
+    (await agendaSalva()) === '{{resposta}}'
+  );
+  checa(
+    'e mostra a instrução pronta para a etapa anterior',
+    /"start"/.test(await p.inputValue('[data-agenda-instrucao]'))
+  );
+
   console.log('\n-- Campanhas --');
   await p.click('nav [data-key="campanhas"]');
   await p.evaluate(() => {
@@ -276,6 +332,76 @@ function servidor(est) {
   todos.push(...erros);
 
   // O Google devolve o código no #, e só a sessão de quem começou o completa.
+  console.log('\n== Fluxos já salvos com agendamento ==');
+  {
+    const no = (id, text, next) => ({ id, type: 'agenda', title: id, text, next, x: 20, y: 20 });
+    const est = {
+      chamadas: [],
+      fluxo: [
+        { id: 'entrada', type: 'trigger', title: 'Entrada', text: '', next: 'pronto', x: 0, y: 0 },
+        no(
+          'pronto',
+          '{"title":"Visita","start":"2027-01-05T13:00:00Z","end":"2027-01-05T14:00:00Z","obs":"x"}',
+          'resp'
+        ),
+        no('resp', '{{resposta}}', 'mao'),
+        no(
+          'mao',
+          '{"title":"{{nome}}","start":"{{mensagem}}","end":"' + XSS.replace(/"/g, "'") + '"}',
+          'fim'
+        ),
+        { id: 'fim', type: 'end', title: 'Fim', text: '', x: 0, y: 0 }
+      ]
+    };
+    est.fluxo.forEach((n, i) => (n.x = 20 + i * 200));
+    const antes = est.fluxo.map(n => n.text).join('¦');
+    const { b, p, erros } = await abrir('thecred/configuracoes/elia/fluxo', {
+      antes: servidor(est),
+      modulos: ['crm', 'ATENDIMENTO']
+    });
+    await p.waitForSelector('.elia-node[data-node="pronto"]');
+    await p.click('.elia-node[data-node="pronto"]');
+    checa(
+      'o evento salvo como texto abre nos campos',
+      (await p.inputValue('[data-agenda="title"]')) === 'Visita' &&
+        (await p.evaluate(() =>
+          new Date(document.querySelector('[data-agenda="start"]').value).toISOString()
+        )) === '2027-01-05T13:00:00.000Z'
+    );
+    await p.click('.elia-node[data-node="resp"]');
+    checa(
+      '{{resposta}} abre como horário da conversa',
+      (await p.inputValue('[data-agenda-modo]')) === 'resposta'
+    );
+    await p.click('.elia-node[data-node="mao"]');
+    checa(
+      'o que não cabe nos campos continua como texto, inteiro',
+      (await p.inputValue('textarea[data-node-field="text"]')) === est.fluxo[3].text
+    );
+    await p.click('[data-acao="eliaSalvar"]');
+    await p.waitForTimeout(300);
+    const fluxo = () => est.chamadas.filter(c => c.action === 'save').pop().flow;
+    checa(
+      'abrir e salvar não muda nenhum fluxo',
+      (await fluxo()
+        .map(n => n.text)
+        .join('¦')) === antes
+    );
+    await p.click('.elia-node[data-node="pronto"]');
+    await p.fill('[data-agenda="title"]', 'Visita ao decorado');
+    await p.click('[data-acao="eliaSalvar"]');
+    await p.waitForTimeout(300);
+    checa(
+      'mudar um campo não mexe nos outros',
+      fluxo()[1].text ===
+        '{"title":"Visita ao decorado","start":"2027-01-05T13:00:00Z","end":"2027-01-05T14:00:00Z","obs":"x"}',
+      fluxo()[1].text
+    );
+    checa('nenhuma carga de XSS executou', (await p.evaluate(() => window.__XSS)) === 0);
+    await b.close();
+    todos.push(...erros);
+  }
+
   console.log('\n== Volta do Google ==');
   for (const recusa of [null, 'O pedido expirou. Conecte de novo.']) {
     const ida = { chamadas: [] };

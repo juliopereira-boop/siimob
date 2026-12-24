@@ -24,6 +24,7 @@ O workflow é o caminho que o processo percorre. Cada etapa vira uma coluna no q
 ![Módulos (1), + Nova Etapa (2), Auto-organizar (3), trava (4), uma etapa (5) e Voltar (6)](/images/manual/workflow/conhecer-o-editor-de-workflow-2.webp)
 
 - **Módulos** (1): troca o desenho na tela.
+- **Funil**: aparece ao lado do módulo só em **Leads**, quando há mais de um funil. O desenho mostra um por vez.
 - **+ Nova Etapa** (2): cria uma etapa.
 - **Auto-organizar** (3): arruma as etapas em ordem.
 - **Trava** (4): diz se o processo pode pular etapas.

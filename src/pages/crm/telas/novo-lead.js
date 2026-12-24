@@ -8,7 +8,7 @@ import { closeModal, toast, val } from '../base.js';
 import { populateFilters, souCorretor } from '../dados.js';
 import { G } from '../estado.js';
 import { pipeKeys, pipeLabel, pipeStages } from '../funis.js';
-import { getCad } from './cadastros.js';
+import { cadAtivos, getCad } from './cadastros.js';
 import { renderFunil } from './quadro.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
@@ -77,7 +77,20 @@ export function crmEscolha(id, lista, legado) {
   const item = crmAtivos(lista).find(x => x._crmValor === valor);
   return { id: item ? item.id : null, name: item ? item.name : legado || '' };
 }
+// As finalidades cadastradas pelo gestor; sem lista, as de sempre. O valor que o
+// lead já tem continua na lista mesmo que tenha saído do cadastro: sem ele,
+// salvar a qualificação apagaria a resposta.
+export function opcoesDeFinalidade(atual) {
+  const cad = cadAtivos('finalidades').map(x => String(x.name));
+  const nomes = cad.length ? cad : ['Compra', 'Locação', 'Investimento'];
+  if (atual && !nomes.includes(atual)) nomes.push(atual);
+  return (
+    '<option value="">—</option>' +
+    nomes.map(n => `<option value="${esc(n)}"${n === atual ? ' selected' : ''}>${esc(n)}</option>`).join('')
+  );
+}
 function crmPreencherNovo() {
+  document.getElementById('n-finalidade').innerHTML = opcoesDeFinalidade('');
   const origem = document.getElementById('n-source');
   const corretor = document.getElementById('n-broker');
   const imob = document.getElementById('n-imob');

@@ -7,7 +7,7 @@ busca: central, inbox, conversas, chat, fila, whatsapp da empresa
 ---
 A **Central de atendimento** recebe os leads que chegam dos anúncios, dos portais e do WhatsApp. O gestor conversa, qualifica e passa o lead para um corretor. O corretor continua a conversa dali.
 
-> **Quem pode:** empresas com o módulo Central de atendimento. O gestor vê tudo. O corretor vê as conversas dos leads dele.
+> **Quem pode:** empresas com o módulo Central de atendimento. O gestor vê tudo. O corretor vê as conversas dos leads dele. O coordenador acompanha sem responder.
 
 ## Abrir a Central
 

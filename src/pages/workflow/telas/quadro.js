@@ -22,6 +22,7 @@ import {
   selected,
   stages
 } from '../estado.js';
+import { acertarFunil, etapasDoQuadro } from '../funil.js';
 import { ROTULO_SELO_LEADS, drv, ehEsteira } from '../modulos.js';
 import { pintarVazio } from './esteira-padrao.js';
 import { closeEditPanel } from './etapa.js';
@@ -42,7 +43,8 @@ export function render() {
   const canvas = document.getElementById('wf-canvas');
   canvas.querySelectorAll('.wf-node').forEach(el => el.remove());
 
-  stages.forEach(s => {
+  acertarFunil();
+  etapasDoQuadro().forEach(s => {
     const el = document.createElement('div');
     el.className = 'wf-node' + (selected === s.id ? ' selected' : '');
     el.id = `node-${s.id}`;
@@ -96,9 +98,10 @@ export function drawEdges() {
   });
 
   // Existing edges
+  const naTela = etapasDoQuadro();
   edges.forEach(e => {
-    const from = stages.find(s => s.id === e.from_id);
-    const to = stages.find(s => s.id === e.to_id);
+    const from = naTela.find(s => s.id === e.from_id);
+    const to = naTela.find(s => s.id === e.to_id);
     if (!from || !to) return;
 
     const p1 = { x: from.pos_x + NODE_W, y: from.pos_y + PORT_Y };
@@ -284,8 +287,9 @@ async function confirmDeleteEdge(edgeId) {
 // ─── Auto layout ──────────────────────────────────────────────────────────────
 async function autoLayout() {
   // Group by group_key, then layout left-to-right following edges (topological sort)
+  const naTela = etapasDoQuadro();
   const groups = {};
-  stages.forEach(s => {
+  naTela.forEach(s => {
     const g = s.group_key || '__default';
     if (!groups[g]) groups[g] = [];
     groups[g].push(s);
@@ -303,7 +307,7 @@ async function autoLayout() {
 
   // Batch save positions
   await Promise.all(
-    stages.map(s =>
+    naTela.map(s =>
       fetch(`${A1.rest(drv().tabelaNo)}?id=eq.${s.id}`, {
         method: 'PATCH',
         headers: A1.headers(),

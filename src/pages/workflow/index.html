@@ -24,6 +24,8 @@
        aparecem. -->
   <div id="wf-modulos" class="wf-modulos" style="display:none"></div>
   <select class="wf-module-sel" id="module-sel" data-acao-change="changeModule"></select>
+  <!-- Só em Leads com mais de um funil: a etapa nova nasce no funil aberto. -->
+  <select class="wf-module-sel" id="wf-funil" data-acao-change="trocarFunil" title="Funil aberto no editor" aria-label="Funil" style="display:none"></select>
   <button class="btn btn-primary" data-acao="openNewStage">+ Nova Etapa</button>
   <button class="btn btn-ghost" data-acao="autoLayout">Auto-organizar</button>
   <button class="btn btn-ghost" id="wf-lock-btn" data-acao="toggleWfLock" title="Quando bloqueado, o processo só anda para uma etapa ligada por seta">Workflow: —</button>

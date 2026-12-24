@@ -24,6 +24,13 @@ Na ficha do lead, clique em **WhatsApp**, no rodapé.
 
 ![Botão WhatsApp no rodapé da ficha](/images/manual/leads/falar-pelo-whatsapp-2.webp)
 
+Se a empresa cadastrou [mensagens padrão](/manual/configuracoes/cadastrar-mensagens-padrao) de WhatsApp, abre antes uma janela:
+
+1. Escolha uma em **Mensagem padrão** ou escreva em **Mensagem**. Você pode mudar o texto.
+2. Clique em **Abrir WhatsApp**.
+
+A conversa abre com o texto pronto. Falta só enviar.
+
 ## O que acontece depois
 
 O histórico recebe a linha **[WhatsApp] conversa iniciada**, com o seu nome e a hora. Se o lead estava com prazo de primeiro contato, o relógio para.

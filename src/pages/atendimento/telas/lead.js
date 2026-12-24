@@ -7,8 +7,8 @@ import { esc } from '../../../shared/utils/texto.js';
 import { atualizar } from '../ao-vivo.js';
 import { $, avatar, aviso, canalDe, motivo, quandoCurto, respostasDo } from '../base.js';
 import { lerMensagens } from '../dados.js';
-import { G } from '../estado.js';
-import { conversaAberta, desenharMensagens } from './conversa.js';
+import { G, corretorDa } from '../estado.js';
+import { conversaAberta, desenharMensagens, podeEscrever } from './conversa.js';
 import { prazoDa } from './prazo.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
@@ -62,10 +62,13 @@ export function desenharLead() {
     ['prazo', 'Prazo de compra'],
     ['observacoes', 'Observações']
   ];
+  // Quem não escreve na conversa também não grava a qualificação (é a regra do
+  // banco): vê os dados, sem campo aberto nem botão que seria recusado.
+  const edita = !c.elia_ativa && (G.gestor || podeEscrever(c));
   const qualificacao = `<section class="at-bloco"><h3>Dados de qualificação</h3>
-    <p class="at-qual-ajuda">${c.elia_ativa ? 'A ELIA preenche os dados informados durante a conversa.' : 'Preencha os dados informados pelo lead.'}</p>
-    <div class="at-qual-campos">${campos.map(([key, label]) => `<label>${esc(label)}<input data-qual="${key}" data-original="${esc(valores[key] || '')}" data-acao-input="atQualEdicao" maxlength="${key === 'observacoes' ? 500 : 255}" value="${esc(valores[key] || '')}" ${c.elia_ativa ? 'disabled' : ''}></label>`).join('')}</div>
-    ${c.elia_ativa ? '' : '<div class="at-qual-botoes"><button type="button" class="at-btn at-btn-forte" data-acao="atQualSalvar">Salvar dados</button><button type="button" class="at-btn at-btn-linha" data-acao="atQualCancelar">Cancelar</button></div>'}
+    <p class="at-qual-ajuda">${c.elia_ativa ? 'A ELIA preenche os dados informados durante a conversa.' : edita ? 'Preencha os dados informados pelo lead.' : 'Quem preenche é o corretor do lead ou o gestor.'}</p>
+    <div class="at-qual-campos">${campos.map(([key, label]) => `<label>${esc(label)}<input data-qual="${key}" data-original="${esc(valores[key] || '')}" data-acao-input="atQualEdicao" maxlength="${key === 'observacoes' ? 500 : 255}" value="${esc(valores[key] || '')}" ${edita ? '' : 'disabled'}></label>`).join('')}</div>
+    ${!edita ? '' : '<div class="at-qual-botoes"><button type="button" class="at-btn at-btn-forte" data-acao="atQualSalvar">Salvar dados</button><button type="button" class="at-btn at-btn-linha" data-acao="atQualCancelar">Cancelar</button></div>'}
     </section>`;
   const linha = (rot, val) =>
     val ? `<div class="at-dado"><span>${esc(rot)}</span><b>${esc(val)}</b></div>` : '';
@@ -93,7 +96,7 @@ export function desenharLead() {
         </section>`
       : c.status !== 'aberta'
         ? `<section class="at-bloco"><h3>Resultado</h3>
-            <p class="at-resultado ${c.resultado === 'qualificado' ? 'ok' : 'nao'}">${c.resultado === 'qualificado' ? `Qualificado e distribuído para <b>${esc(c.corretor_nome || '')}</b>` : 'Desqualificado: o lead foi para Perdido'}</p>
+            <p class="at-resultado ${c.resultado === 'qualificado' ? 'ok' : 'nao'}">${c.resultado === 'qualificado' ? `Qualificado e distribuído para <b>${esc(corretorDa(c))}</b>` : 'Desqualificado: o lead foi para Perdido'}</p>
             ${c.finalizado_por ? `<small class="at-quem">por ${esc(c.finalizado_por)} · ${esc(quandoCurto(c.finalizado_em))}</small>` : ''}
           </section>`
         : '';

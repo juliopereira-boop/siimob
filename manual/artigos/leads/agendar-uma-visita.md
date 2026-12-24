@@ -22,6 +22,8 @@ O lead muda de etapa, o cartão mostra o dia e a hora e aparece a mensagem **Vis
 
 ![Etiqueta com o dia e a hora da visita no cartão](/images/manual/leads/agendar-uma-visita-2.webp)
 
+Se a empresa cadastrou [tipos de visita](/manual/configuracoes/cadastrar-outras-listas-de-leads), a janela mostra também a lista **Tipo de visita**. Quando o tipo tem duração, o **Fim** é preenchido a partir do **Início**, e você pode mudar.
+
 ## Ver na agenda
 
 1. Clique no ícone de calendário, no alto da tela.

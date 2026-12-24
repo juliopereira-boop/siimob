@@ -18,6 +18,7 @@ import {
   editingStage,
   stages
 } from '../estado.js';
+import { grupoDaEtapaNova, etapasDoQuadro } from '../funil.js';
 import { WF_FLAGS, WF_SELOS, WF_SELOS_LEADS, drv, ehEsteira, temSeloLeads } from '../modulos.js';
 import { render } from './quadro.js';
 import { epErro, fecharTransicao } from './transicao.js';
@@ -81,7 +82,7 @@ function openNewStage() {
   pintarSeloLeads('');
   document.getElementById('ep-sla').value = '';
   document.getElementById('ep-name').value = '';
-  document.getElementById('ep-group').value = '';
+  document.getElementById('ep-group').value = grupoDaEtapaNova();
   document.getElementById('ep-position').value = stages.length;
   document.getElementById('ep-initial').checked = false;
   document.getElementById('ep-final').checked = false;
@@ -248,8 +249,8 @@ async function saveStage() {
         ...payload,
         ...extra,
         tenant_id: WF_USER.tenant_id,
-        pos_x: 60 + (stages.length % 4) * 270,
-        pos_y: 80 + Math.floor(stages.length / 4) * 200
+        pos_x: 60 + (etapasDoQuadro().length % 4) * 270,
+        pos_y: 80 + Math.floor(etapasDoQuadro().length / 4) * 200
       })
     });
     if (!res.ok) {

@@ -26,8 +26,8 @@ Para corrigir ou apagar, use **Editar** e **Excluir** na linha.
 ## O que cada lista guarda
 
 - **Códigos de portais:** nome do portal e código de integração.
-- **Finalidades:** para que o cliente quer o imóvel, como morar ou investir.
-- **Tipos de visita:** nome, duração em minutos e descrição.
+- **Finalidades:** para que o cliente quer o imóvel, como morar ou investir. Aparecem no cadastro do lead e na aba **Qualificação** da ficha, no lugar das opções do sistema.
+- **Tipos de visita:** nome, duração em minutos e descrição. Aparecem na janela **Agendar visita**, e a duração sugere a hora do fim.
 - **Equipes:** nome das equipes de venda.
 - **Categorias de corretor:** nome e descrição, como autônomo ou da casa.
 - **Segmentos:** nome e descrição do tipo de mercado.
@@ -36,7 +36,7 @@ Para corrigir ou apagar, use **Editar** e **Excluir** na linha.
 - **Garantias locatícias:** nomes das garantias aceitas.
 - **Síndicos:** nome, telefone, e-mail e condomínio.
 
-> **Atenção:** estas listas são um registro da empresa. Os campos do lead ainda não buscam os valores daqui.
+> **Atenção:** fora **Finalidades** e **Tipos de visita**, estas listas são um registro da empresa. Ainda não aparecem na ficha do lead.
 
 ## Dúvidas comuns
 

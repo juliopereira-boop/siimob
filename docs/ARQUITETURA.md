@@ -285,7 +285,13 @@ desligado e o superadmin liga por cliente (depende de `crm`). A ELIA, agente de 
 | Roleta | `a1_lead_roleta`, `a1_roleta_salvar`, `a1_roleta_proximo` | Rodízio na ordem salva, pulando corretor desligado ou não aprovado. Configuração em Configurações › Leads › Roleta de distribuição (`src/modules/leads/roleta-config.js`). |
 | Tela | `src/pages/atendimento` | Três colunas no visual do WhatsApp: conversas (fila, com corretor, encerradas), conversa (balões, nota interna, eventos) e dados do lead (formulário, campanha, respostas, qualificação). Sem integração do WhatsApp ainda: "Mensagem" abre o WhatsApp Web com o texto e registra. Atualiza a cada 8 s. |
 
-Provas: `testes/sql/prova-central-atendimento.sql`, `testes/t-atendimento.js`.
+**O corretor do lead manda no da conversa** (`2026-12-27_correcoes_leads_central.sql`): trocar `broker_name` em
+`a1_cases` leva a conversa distribuída junto. O gatilho confere no commit, então quem já grava os dois lados
+(roleta, vínculo, ELIA, repasse) não passa por ele. Ele trava lead e depois conversa, o contrário da ordem das
+travas abaixo: se cruzar no mesmo instante com `a1_prazo_rodar` no mesmo lead, o Postgres derruba um dos dois. A
+rotina refaz no minuto seguinte; na ficha, a pessoa salva de novo.
+
+Provas: `testes/sql/prova-central-atendimento.sql`, `testes/sql/prova-corretor-da-conversa.sql`, `testes/t-atendimento.js`.
 
 ### Prazo do primeiro atendimento
 

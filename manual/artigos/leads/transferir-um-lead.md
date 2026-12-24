@@ -13,7 +13,7 @@ Transfira o lead quando o corretor sair de férias, deixar a empresa ou quando o
 
 1. Abra a ficha do lead, na aba **Dados**.
 2. Em **Corretor responsável** (1), escolha a nova pessoa.
-3. Confira a **Imobiliária** (2). Ela não muda sozinha.
+3. Confira a **Imobiliária** (2). Ela muda sozinha quando o corretor tem uma imobiliária no cadastro. Se não tem, fica a que estava.
 4. Clique em **Salvar** (3).
 
 ![Novo corretor (1), imobiliária (2) e o botão Salvar (3)](/images/manual/leads/transferir-um-lead-1.webp)
@@ -26,7 +26,9 @@ O cartão passa a mostrar o novo corretor.
 
 ## Se o lead tem conversa na Central
 
-Prefira trocar o corretor pela Central de atendimento. Lá a conversa também passa para a nova pessoa e, se a empresa cobra prazo, o relógio do primeiro contato recomeça. Veja [Trocar o corretor de uma conversa](/manual/atendimento/trocar-o-corretor-de-uma-conversa).
+A conversa acompanha a ficha: passa para a nova pessoa e recebe um registro da troca. Se a empresa cobra prazo, o relógio do primeiro contato recomeça. Se você deixar o lead sem corretor, a conversa volta para **Na fila**.
+
+Também dá para trocar pela Central, inclusive usando a fila de distribuição. Veja [Trocar o corretor de uma conversa](/manual/atendimento/trocar-o-corretor-de-uma-conversa).
 
 ## Dúvidas comuns
 

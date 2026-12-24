@@ -3,6 +3,7 @@ import { esc } from '../../shared/utils/texto.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import { criarRota } from '../../shared/ui/rota.js';
 import '../../shared/ui/lgpd.js';
+import { camposDoAgendamento, gravarAgendamento, textoDoModo } from './agendamento.js';
 import './painel.css';
 
 const q = esc;
@@ -254,6 +255,11 @@ export async function eliaMontar(panel) {
       .map(
         ([key, title]) => `<details class="elia-records">
       <summary>${q(title)} · ${(state.profile[key] || []).length}</summary>
+      <p class="elia-ajuda">${
+        key === 'imagens'
+          ? 'A biblioteca guarda as imagens da empresa, mas a ELIA ainda não usa nada daqui nas respostas. O que ela precisa saber vai no texto de Treinamentos, Produtos ou Empreendimentos.'
+          : 'A ELIA responde com o título e o texto de cada item. Os arquivos ficam guardados, mas ainda não entram nas respostas: escreva no texto o que for importante.'
+      }</p>
       ${(state.profile[key] || [])
         .map(
           (record, index) => `<article data-record="${key}" data-index="${index}">
@@ -383,11 +389,11 @@ export async function eliaMontar(panel) {
         }
         ${chosen.type === 'wait' ? `<label>Minutos<input type="number" min="1" max="43200" data-acao-input="eliaCampo" data-node-field="minutes" value="${Number(chosen.minutes) || 60}"></label>` : ''}
         ${
-          ['ai', 'message', 'condition', 'handoff', 'agenda'].includes(chosen.type)
-            ? `<label class="elia-wide">${chosen.type === 'agenda' ? 'Evento (JSON com title, start e end em ISO)' : 'Texto ou instrução'}
+          ['ai', 'message', 'condition', 'handoff'].includes(chosen.type)
+            ? `<label class="elia-wide">Texto ou instrução
           <textarea data-acao-input="eliaCampo" data-node-field="text" rows="3">${q(chosen.text)}</textarea></label>`
             : ''
-        }</div>
+        }${chosen.type === 'agenda' ? camposDoAgendamento(chosen.text) : ''}</div>
         ${chosen.type !== 'trigger' ? '<button class="btn btn-ghost" data-acao="eliaRemoverNo">Excluir nó</button>' : ''}`
           : ''
       }
@@ -550,6 +556,16 @@ export async function eliaMontar(panel) {
       else fields.delete(field.dataset.qualificationField);
       node.fields = [...fields];
     }
+    if (field.dataset.agenda || field.dataset.agendaModo !== undefined) {
+      const node = state.flow.find(item => item.id === selectedNode);
+      node.text = field.dataset.agenda
+        ? gravarAgendamento(
+            node.text,
+            field.dataset.agenda,
+            field.type === 'checkbox' ? field.checked : field.value
+          )
+        : textoDoModo(field.value);
+    }
     const p = field.dataset.profile;
     const n = field.dataset.nodeField;
     if (p === 'enabled') state.enabled = field.checked;
@@ -569,7 +585,11 @@ export async function eliaMontar(panel) {
     }
   }
   async function mudou(field) {
-    if (['next', 'other'].includes(field.dataset.nodeField) || field.dataset.routeNext !== undefined)
+    if (
+      ['next', 'other'].includes(field.dataset.nodeField) ||
+      field.dataset.routeNext !== undefined ||
+      field.dataset.agendaModo !== undefined
+    )
       render();
     if (!field.dataset.upload) return;
     try {

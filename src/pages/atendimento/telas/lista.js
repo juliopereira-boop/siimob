@@ -4,7 +4,7 @@ import { chipPrazo } from '../../../modules/leads/prazo.js';
 import { acoes } from '../../../shared/ui/acoes.js';
 import { esc } from '../../../shared/utils/texto.js';
 import { $, avatar, aviso, quandoCurto } from '../base.js';
-import { G, ROTA } from '../estado.js';
+import { G, ROTA, corretorDa } from '../estado.js';
 import { desenharAvisoPrazo, prazoDa } from './prazo.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
@@ -55,7 +55,7 @@ export function desenharLista() {
   const lista = conversas.filter(aba.so).filter(c => {
     if (!G.busca) return true;
     const l = G.leads[c.case_id] || {};
-    return [l.client_name, l.client_phone, l.client_email, c.ultima_previa, c.corretor_nome]
+    return [l.client_name, l.client_phone, l.client_email, c.ultima_previa, corretorDa(c)]
       .filter(Boolean)
       .some(x => String(x).toLowerCase().includes(G.busca));
   });
@@ -65,7 +65,7 @@ export function desenharLista() {
           const l = G.leads[c.case_id] || {};
           const status =
             c.status === 'distribuida'
-              ? `<span class="at-item-st st-corretor">${esc(c.corretor_nome || 'Corretor')}</span>`
+              ? `<span class="at-item-st st-corretor">${esc(corretorDa(c) || 'Corretor')}</span>`
               : c.status === 'encerrada'
                 ? '<span class="at-item-st st-encerrada">Encerrada</span>'
                 : '';

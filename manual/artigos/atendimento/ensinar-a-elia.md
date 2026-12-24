@@ -12,7 +12,7 @@ A ELIA responde com base no que você escreve em **Conhecimento**. O que não es
 ## Adicionar um item
 
 1. Em **Configurar ELIA**, abra **Conhecimento**.
-2. Abra o grupo certo: **Treinamentos**, **Produtos**, **Empreendimentos** ou **Biblioteca de imagens**.
+2. Abra o grupo certo: **Treinamentos**, **Produtos** ou **Empreendimentos**.
 
 ![Grupos de conhecimento, com Empreendimentos aberto](/images/manual/atendimento/ensinar-a-elia-1.webp)
 
@@ -25,7 +25,7 @@ A ELIA responde com base no que você escreve em **Conhecimento**. O que não es
 
 O arquivo pode ter até 5 MB, em PNG, JPG, WebP ou PDF.
 
-> **Atenção:** a ELIA lê o título e o texto. Ela não lê o que está dentro do PDF ou da imagem. Escreva na descrição tudo o que for importante.
+> **Atenção:** a ELIA lê só o título e o texto. Os arquivos ficam guardados, mas ainda não entram nas respostas, e ela não os envia ao cliente. A **Biblioteca de imagens** também só guarda. Escreva na descrição tudo o que for importante.
 
 ## O que vale a pena escrever
 

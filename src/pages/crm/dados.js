@@ -5,10 +5,11 @@ import { A1 } from '../../shared/api/config.js';
 import { lerParceiros } from '../../shared/api/parceiros.js';
 import { hojeISO } from '../../shared/utils/datas.js';
 import { esc } from '../../shared/utils/texto.js';
+import { lerTravaDoWorkflow } from '../../shared/utils/trava-do-workflow.js';
 import { toast } from './base.js';
 import { G } from './estado.js';
 import { DEFAULT_PIPELINES, PIPE_ORDER, pipeKeys, populatePipeSelector } from './funis.js';
-import { getCad, loadCad } from './telas/cadastros.js';
+import { carregarListas, getCad, loadCad } from './telas/cadastros.js';
 import { DASH, renderDash } from './telas/dashboard.js';
 import { renderLista } from './telas/listagem.js';
 import { dragId, estaVisivel, renderFunil } from './telas/quadro.js';
@@ -176,13 +177,15 @@ export function buscarDados() {
       .then(r => r.linhas || [])
       .catch(() => []),
     loadCad('origens'),
-    carregarVisitas()
+    carregarVisitas(),
+    carregarListas(),
+    lerTravaDoWorkflow('crm').then(t => (G.trava = t))
   ]);
 }
 
 // Quem pode mexer no desenho do funil: o gestor e o parceiro com 'gerente'. Para
 // os demais o banco recusa a gravação de etapa, então a tela nem tenta.
-function podeSemearFunil() {
+export function podeSemearFunil() {
   return G.user.role !== 'partner' || !!(G.user.permissions && G.user.permissions.gerente);
 }
 

@@ -1,5 +1,6 @@
 // ─── Leads › Funis e etapas ──────────────────────────────────────────────
 // Qual funil, quais etapas e o selo de cada uma.
+import { chaveDoFunil, nomeDoFunil } from '../../modules/leads/nome-do-funil.js';
 import { acoes } from '../../shared/ui/acoes.js';
 import { esc } from '../../shared/utils/texto.js';
 import { G } from './estado.js';
@@ -13,7 +14,6 @@ acoes({
 
 export const DEFAULT_PIPELINES = {
   vendas: {
-    label: 'Vendas — Imóveis Prontos',
     stages: [
       { name: 'Lead Recebido', is_initial: true, color: '#6366f1' },
       { name: 'Contato Estabelecido', color: '#0ea5e9' },
@@ -28,7 +28,6 @@ export const DEFAULT_PIPELINES = {
     ]
   },
   lancamentos: {
-    label: 'Vendas — Lançamentos',
     stages: [
       { name: 'Lead de Campanha', is_initial: true, color: '#6366f1' },
       { name: 'Agendamento Stand', color: '#0ea5e9', selo: 'AGENDAMENTO' },
@@ -40,7 +39,6 @@ export const DEFAULT_PIPELINES = {
     ]
   },
   locacao: {
-    label: 'Locação',
     stages: [
       { name: 'Lead de Locação', is_initial: true, color: '#6366f1' },
       { name: 'Visita', color: '#f59e0b', selo: 'AGENDAMENTO' },
@@ -85,7 +83,7 @@ export function stageMap() {
   return Object.fromEntries(G.stages.map(s => [s.id, s]));
 }
 function pipeOf(stage) {
-  return (stage && stage.group_key) || 'geral';
+  return chaveDoFunil(stage);
 }
 export function pipeKeys() {
   const seen = [];
@@ -96,7 +94,7 @@ export function pipeKeys() {
   return seen;
 }
 export function pipeLabel(k) {
-  return (DEFAULT_PIPELINES[k] && DEFAULT_PIPELINES[k].label) || (k === 'geral' ? 'Funil' : k);
+  return nomeDoFunil(k);
 }
 export function pipeStages(k) {
   return G.stages.filter(s => pipeOf(s) === k);

@@ -261,6 +261,22 @@ psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-portais.sql
 bash testes/sql/prova-portais-concorrencia.sh "$PORTA" "$BANCO"
 
+# O corretor do lead é o da conversa. Numa cópia do banco até aqui: a qualificação
+# e o acesso por etapa (supabase/migrations) redefinem funções que as provas
+# seguintes usam. A migração roda duas vezes.
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "create database ${BANCO}_conversa template $BANCO"
+trap 'for b in "$BANCO_QUAL" "${BANCO}_conversa" "$BANCO"; do psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database if exists $b" >/dev/null; done' EXIT
+for f in database/migrations/2026-09-17_lead_do_corretor.sql \
+         supabase/migrations/20261122143346_central_qualificacao_elia.sql \
+         supabase/migrations/20261122175836_corretor_etapas_leads.sql \
+         database/migrations/2026-12-27_correcoes_leads_central.sql \
+         database/migrations/2026-12-27_correcoes_leads_central.sql \
+         testes/sql/prova-corretor-da-conversa.sql; do
+  echo "carregando $f"
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "${BANCO}_conversa" -q -v ON_ERROR_STOP=1 -P pager=off -f "$f"
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -q -c "drop database ${BANCO}_conversa"
+
 # Assinatura eletrônica: Comercial e Locação já carregados. O cofre (vault) é do
 # Supabase; aqui um esboço com a mesma interface basta. Duas vezes.
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 -c "

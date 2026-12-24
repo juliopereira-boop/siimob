@@ -60,11 +60,16 @@ export function leadsCadChave(k) {
 
 // A ordem é a de uso: o que se mexe toda semana em cima, o que se configura uma
 // vez na vida embaixo.
+//
+// `uso` diz onde a lista aparece fora daqui. Quem não tem `uso` ainda não é lida
+// por tela nenhuma, e a explicação da lista diz isso: por muito tempo todas
+// prometeram alimentar os seletores de Leads, e só duas alimentavam.
 export const LEADS_CAD = [
   {
     key: 'origens',
     rotulo: 'Origens de lead',
     desc: 'Canais de captação e o custo de cada um.',
+    uso: 'Aparece no campo Origem do lead e nos filtros de Leads.',
     campos: [
       { k: 'name', r: 'Nome', req: true },
       { k: 'tipo', r: 'Tipo', tipo: 'select', ops: ['Digital', 'Indicação', 'Presencial', 'Parceria'] },
@@ -75,12 +80,14 @@ export const LEADS_CAD = [
     key: 'motivos_perda',
     rotulo: 'Motivos de perda',
     desc: 'Por que um lead foi descartado.',
+    uso: 'Aparece ao mover o lead para Perdido e ao desqualificar na Central de atendimento.',
     campos: [{ k: 'name', r: 'Motivo', req: true }]
   },
   {
     key: 'modelos_msg',
     rotulo: 'Mensagens padrão',
     desc: 'Modelos de WhatsApp e e-mail.',
+    uso: 'As de WhatsApp aparecem no botão WhatsApp da ficha do lead e na caixa de mensagem da Central de atendimento. As de e-mail ainda são só um registro.',
     campos: [
       { k: 'name', r: 'Título', req: true },
       { k: 'canal', r: 'Canal', tipo: 'select', ops: ['WhatsApp', 'E-mail'] },
@@ -109,12 +116,14 @@ export const LEADS_CAD = [
     key: 'finalidades',
     rotulo: 'Finalidades',
     desc: 'Compra, locação, investimento.',
+    uso: 'Aparece no campo Finalidade da qualificação do lead. Com a lista vazia, valem Compra, Locação e Investimento.',
     campos: [{ k: 'name', r: 'Nome', req: true }]
   },
   {
     key: 'tipos_visita',
     rotulo: 'Tipos de visita',
     desc: 'Visita técnica, avaliação, plantão.',
+    uso: 'Aparece ao agendar a visita de um lead. A duração sugere o horário de fim.',
     campos: [
       { k: 'name', r: 'Nome', req: true },
       { k: 'duracao', r: 'Duração (min)' },
@@ -417,7 +426,7 @@ export function leadsMontarConfig() {
       'lead-' + def.key,
       def.rotulo,
       `
-      <div class="cfg-explica">${leadsEsc(def.desc)} Esta lista alimenta os seletores do módulo Leads.</div>
+      <div class="cfg-explica">${leadsEsc(def.desc)} ${leadsEsc(def.uso || 'É um registro da empresa: ainda não aparece na ficha do lead.')}</div>
       <div id="leads-cad-${leadsEsc(def.key)}"></div>`
     );
   });

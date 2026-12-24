@@ -46,8 +46,19 @@ Todas as etapas precisam estar ligadas e o caminho não pode voltar para trás. 
 - **Distribuir pela roleta**: entrega ao próximo corretor.
 - **Aguardar**: espera o tempo que você definir antes de seguir.
 - **Encaminhar para humano**: passa a conversa ao responsável do perfil.
-- **Criar agendamento**: marca um compromisso no Google Agenda. Só funciona com **Agendamento pela ELIA** marcado no perfil da agente. Pede um texto em formato técnico; fale com o suporte antes de usar.
+- **Criar agendamento**: marca um compromisso no Google Agenda. Só funciona com **Agendamento pela ELIA** marcado no perfil da agente.
 - **Encerrar fluxo**: termina ali.
+
+## Preencher o agendamento
+
+Em **Criar agendamento**, escolha o **Horário do compromisso**:
+
+- **Data e hora definidas aqui**: informe **Título do compromisso**, **Início** e **Fim**. Serve para um evento único, como um plantão no stand. Todo cliente que chegar a esta etapa entra no mesmo horário.
+- **Horário combinado na conversa**: a etapa anterior escolhe o horário pelo que o cliente disse. Ela precisa ser **Responder com OpenAI**. Copie para o campo **Texto ou instrução** dela a instrução que a tela mostra.
+
+Deixe **Criar link do Google Meet** marcado se o encontro for por vídeo.
+
+> **Atenção:** o horário precisa estar no futuro e o compromisso pode durar até 8 horas. Fora disso, o agendamento não é criado. Teste antes de ativar.
 
 ## Usar dados do cliente no texto
 
