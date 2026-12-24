@@ -15,7 +15,7 @@
 import { A1 } from '../../shared/api/config.js';
 // LGPD: dado pessoal fosco até o mouse chegar (esta tela não usa o casco).
 import '../../shared/ui/lgpd.js';
-import { esc } from '../../shared/utils/texto.js';
+import { esc, fmtCpf } from '../../shared/utils/texto.js';
 import { a1RefreshPartnerPerms, a1RequireAuth, a1StartHeartbeat } from '../../shared/auth/auth.js';
 import { XLSX } from '../../shared/utils/xlsx-leve.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
@@ -50,7 +50,9 @@ const G = {
   mapa: {},
   analise: null,
   etapas: [],
-  deEtapa: {}
+  deEtapa: {},
+  /** @type {any[]|null} */
+  processos: null
 };
 
 // ── Comparação de nomes ──────────────────────────────────────────────────────
@@ -87,6 +89,9 @@ const CAMPOS = [
   { chave: 'data', rotulo: 'Data da venda', dicas: ['DATA', 'FECHAMENTO', 'VENDA'] },
   { chave: 'analista', rotulo: 'Analista', dicas: ['ANALISTA', 'OPERADOR'] },
   { chave: 'cidade', rotulo: 'Cidade', dicas: ['CIDADE', 'MUNICIPIO'] },
+  // Antes de Cliente: "NOME DO EMPREENDIMENTO" também tem a palavra NOME.
+  { chave: 'empreendimento', rotulo: 'Empreendimento', dicas: ['EMPREENDIMENTO'] },
+  { chave: 'unidade', rotulo: 'Unidade', dicas: ['UNIDADE', 'UNID.'] },
   { chave: 'construtora', rotulo: 'Construtora (Regional)', dicas: ['CONSTRUTORA', 'REGIONAL'] },
   { chave: 'modalidade', rotulo: 'Modalidade', dicas: ['MODALIDADE'] },
   { chave: 'corretor', rotulo: 'Corretor', dicas: ['CORRETOR'] },
@@ -136,6 +141,9 @@ async function escolheu(arquivo) {
     if (linhas.length < 2)
       throw new Error('A planilha tem menos de duas linhas — sem cabeçalho e dados não dá para importar.');
     G.cabecalho = linhas[0];
+    // O número da linha vem do arquivo: é por ele que a pessoa confere o que
+    // ficou de fora, e linha em branco no meio não pode deslocar a conta.
+    G.numero = new Map(linhas.map((l, i) => [l, l.numeroDaLinha || i + 1]));
     G.linhas = linhas.slice(1).filter(l => Object.values(l).some(v => String(v).trim()));
     G.colunas = [...new Set(linhas.flatMap(l => Object.keys(l)))].sort(
       (a, b) => XLSX.colNum(a) - XLSX.colNum(b)
@@ -194,8 +202,12 @@ async function conferir() {
   document.getElementById('p-conf').classList.remove('hidden');
   corpo.innerHTML = '<div class="spinner"></div>';
   document.getElementById('conf-resumo').innerHTML = '';
+  // Conferir de novo depois de importar volta ao começo do passo 5.
+  document.getElementById('imp-fim').innerHTML = '';
+  document.getElementById('imp-antes').classList.remove('hidden');
 
-  const [analistas, corretores, coords, modalidades, agencias, etapas, cfg] = await Promise.all([
+  const [processos, analistas, corretores, coords, modalidades, agencias, etapas, cfg] = await Promise.all([
+    lerProcessos(),
     buscar(`a1_partners?type=eq.analista&select=id,name,is_active`),
     buscar(`a1_partners?type=eq.corretor&select=id,name,is_active,extra`),
     buscar(`a1_partners?type=eq.coordenador&select=id,name,is_active`),
@@ -210,6 +222,7 @@ async function conferir() {
   } catch {}
   if (!Array.isArray(regionais)) regionais = [];
 
+  G.processos = processos;
   G.etapas = Array.isArray(etapas) ? etapas : [];
   G.existente = { analistas, corretores, coords, modalidades, agencias, regionais };
 
@@ -474,15 +487,128 @@ function montarEtapas() {
   resumoImport();
 }
 
+const entra = l => val(l, 'cliente') && G.deEtapa[val(l, 'status') || '(sem situação)'];
+
 function resumoImport() {
-  const total = G.linhas.filter(
-    l => val(l, 'cliente') && G.deEtapa[val(l, 'status') || '(sem situação)']
-  ).length;
-  const fora = G.linhas.length - total;
-  document.getElementById('imp-resumo').innerHTML =
-    `Vou criar <b>${total}</b> processo(s) no pipeline` +
+  const caixa = document.getElementById('imp-resumo');
+  const btn = document.getElementById('btn-importar');
+  const lista = document.getElementById('imp-repetidos');
+  if (!G.processos) {
+    btn.disabled = true;
+    lista.innerHTML = '';
+    caixa.innerHTML =
+      'Não consegui ler os processos que já existem, e sem isso a importação poderia repetir clientes. Clique em <b>Conferir a base</b> de novo.';
+    return;
+  }
+  btn.disabled = false;
+  const linhas = G.linhas.filter(entra);
+  const { novas, repetidas } = separar(linhas, G.processos);
+  const fora = G.linhas.length - linhas.length;
+  caixa.innerHTML =
+    `Vou criar <b>${novas.length}</b> processo(s) no pipeline` +
     (fora ? `, deixando <b>${fora}</b> linha(s) de fora (sem cliente ou marcadas como não importar)` : '') +
-    `, mais os cadastros que faltarem.`;
+    `, mais os cadastros que faltarem.` +
+    (repetidas.length
+      ? ` <b>${repetidas.length}</b> linha(s) já existem e serão puladas, sem mexer no que está gravado.`
+      : ' Nenhum deles existe ainda.');
+  lista.innerHTML = tabelaRepetidas(repetidas);
+}
+
+// ── O que já existe ──────────────────────────────────────────────────────────
+// Lê os processos do Repasse, inclusive os arquivados: quem foi arquivado também
+// já entrou uma vez. Devolve null quando a leitura falha ou vem pela metade: com
+// a lista incompleta, "não existe" seria palpite, e o palpite duplica cliente.
+async function lerProcessos() {
+  try {
+    const r = await A1.buscarTudo(
+      `${A1.rest('a1_cases')}?module_key=eq.repasse&order=created_at.desc&select=id,client_name,client_cpf,development,unit,archived,created_at`
+    );
+    return r.completo ? r.linhas : null;
+  } catch {
+    return null;
+  }
+}
+
+// CPF comparável: só dígitos, com os zeros que o Excel come do começo. Número
+// curto ou repetido (000...) não identifica ninguém: conta como sem CPF.
+function cpfDe(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length < 9 || /^(\d)\1*$/.test(d)) return '';
+  return d.padStart(11, '0');
+}
+
+// Separa as linhas entre novas e repetidas. É o mesmo processo quando batem CPF,
+// empreendimento e unidade; sem CPF de um dos lados, o nome entra no lugar dele.
+// Com CPF igual, campo em branco não prova que é outra unidade: a base importada
+// antes desta conferência entrou sem empreendimento nem unidade.
+function separar(linhas, processos) {
+  const dados = processos.map(p => ({
+    p,
+    cpf: cpfDe(p.client_cpf),
+    nome: norm(p.client_name),
+    emp: norm(p.development),
+    uni: norm(p.unit)
+  }));
+  const porCpf = new Map(),
+    porNome = new Map();
+  const juntar = (m, k, x) => k && (m.has(k) ? m.get(k).push(x) : m.set(k, [x]));
+  for (const x of dados) {
+    juntar(porCpf, x.cpf, x);
+    juntar(porNome, x.nome, x);
+  }
+  const vistas = new Map();
+  const usados = new Set();
+  const itens = linhas.map(l => {
+    const cpf = cpfDe(val(l, 'cpf')),
+      nome = norm(val(l, 'cliente')),
+      emp = norm(val(l, 'empreendimento')),
+      uni = norm(val(l, 'unidade'));
+    const chave = [cpf || nome, emp, uni].join('|');
+    const antes = vistas.get(chave);
+    if (antes) return { l, motivo: `repete a linha ${G.numero.get(antes)} da planilha` };
+    vistas.set(chave, l);
+    const igual = x => x.emp === emp && x.uni === uni;
+    const achado =
+      (cpf && (porCpf.get(cpf) || []).find(igual)) ||
+      (porNome.get(nome) || []).find(x => igual(x) && !(cpf && x.cpf));
+    if (achado) usados.add(achado);
+    return { l, cpf, emp, uni, achado };
+  });
+  for (const i of itens) {
+    if (i.motivo || i.achado || !i.cpf) continue;
+    i.achado = (porCpf.get(i.cpf) || []).find(x => {
+      if ((i.emp && x.emp && i.emp !== x.emp) || (i.uni && x.uni && i.uni !== x.uni)) return false;
+      // O processo em branco vale por uma linha só: o mesmo cliente com duas
+      // unidades na planilha não pode sumir atrás de um único processo antigo.
+      const emBranco = (i.emp && !x.emp) || (i.uni && !x.uni);
+      if (emBranco && usados.has(x)) return false;
+      usados.add(x);
+      return true;
+    });
+  }
+  const novas = [],
+    repetidas = [];
+  for (const i of itens) {
+    if (i.achado) i.motivo = i.achado.p.archived ? 'já existe no Repasse, arquivado' : 'já existe no Repasse';
+    if (i.motivo) repetidas.push(i);
+    else novas.push(i.l);
+  }
+  return { novas, repetidas };
+}
+
+function tabelaRepetidas(repetidas) {
+  if (!repetidas.length) return '';
+  return `<details style="margin-bottom:.85rem"><summary style="cursor:pointer;font-size:.82rem;font-weight:700">Ver linhas puladas (${repetidas.length})</summary>
+    <div class="rolagem" style="margin-top:.5rem;max-height:320px;overflow:auto"><table>
+      <thead><tr><th style="width:60px">Linha</th><th>Cliente</th><th>CPF</th><th>Unidade</th><th>Motivo</th></tr></thead>
+      <tbody>${repetidas
+        .map(
+          ({ l, motivo }) => `<tr><td class="mono">${esc(G.numero.get(l))}</td>
+        <td><b>${esc(val(l, 'cliente'))}</b></td><td>${esc(fmtCpf(val(l, 'cpf')))}</td>
+        <td>${esc([val(l, 'empreendimento'), val(l, 'unidade')].filter(Boolean).join(' · '))}</td>
+        <td><span class="marca m-neutro">${esc(motivo)}</span></td></tr>`
+        )
+        .join('')}</tbody></table></div></details>`;
 }
 
 // ═══ 5. Importar ═════════════════════════════════════════════════════════════
@@ -533,6 +659,17 @@ async function importar() {
   const t = G.user.tenant_id;
 
   try {
+    // De novo, e não só na conferência: outra pessoa pode ter importado neste
+    // meio-tempo, e quem clica outra vez depois de uma parada já criou parte.
+    passo('Conferindo o que já existe...', 2);
+    G.processos = await lerProcessos();
+    if (!G.processos)
+      throw new Error('não consegui ler os processos que já existem. Nada foi gravado. Tente de novo.');
+    const { novas: aCriar, repetidas } = separar(G.linhas.filter(entra), G.processos);
+    repetidas.forEach(({ l, motivo }) =>
+      reg(`= linha ${esc(G.numero.get(l))}, ${esc(val(l, 'cliente'))}: ${esc(motivo)}`, 'av')
+    );
+
     // ── cadastros que faltam ─────────────────────────────────────────────────
     passo('Criando os cadastros que faltavam...', 5);
     const mapaSimples = {};
@@ -620,7 +757,6 @@ async function importar() {
     }
 
     // ── processos ────────────────────────────────────────────────────────────
-    const aCriar = G.linhas.filter(l => val(l, 'cliente') && G.deEtapa[val(l, 'status') || '(sem situação)']);
     let feitos = 0,
       erros = 0;
     for (const l of aCriar) {
@@ -649,7 +785,8 @@ async function importar() {
         module_key: 'repasse',
         client_name: val(l, 'cliente'),
         client_cpf: val(l, 'cpf').replace(/\D/g, ''),
-        development: '',
+        development: val(l, 'empreendimento'),
+        unit: val(l, 'unidade') || null,
         manager_name: analistaNome,
         broker_name: val(l, 'corretor'),
         stage_id: etapaId || null,
@@ -682,13 +819,16 @@ async function importar() {
 
     passo('Concluído.', 100);
     reg(
-      `\n<b>${feitos} processo(s) criado(s)${erros ? `, ${erros} com erro` : ''}.</b>`,
+      `\n<b>${feitos} processo(s) criado(s)${repetidas.length ? `, ${repetidas.length} já existia(m)` : ''}${erros ? `, ${erros} com erro` : ''}.</b>`,
       erros ? 'av' : 'ok'
     );
-    document.getElementById('imp-antes').innerHTML =
-      `<div class="aviso ${erros ? 'a-alerta' : 'a-ok'}">Importação concluída: <b>${feitos}</b> processo(s) no pipeline${erros ? `, <b>${erros}</b> com erro (veja o registro abaixo)` : ''}.
-       <a href="/${esc(G.slug)}/repasse/andamento" style="color:inherit;font-weight:700">Abrir o pipeline →</a></div>`;
+    document.getElementById('imp-antes').classList.add('hidden');
+    document.getElementById('imp-fim').innerHTML =
+      `<div class="aviso ${erros ? 'a-alerta' : 'a-ok'}">Importação concluída: <b>${feitos}</b> processo(s) novo(s) no pipeline${repetidas.length ? `, <b>${repetidas.length}</b> já existia(m) e foram pulado(s)` : ''}${erros ? `, <b>${erros}</b> com erro (veja o registro abaixo)` : ''}.
+       <a href="/${esc(G.slug)}/repasse/andamento" style="color:inherit;font-weight:700">Abrir o pipeline →</a></div>` +
+      tabelaRepetidas(repetidas);
   } catch (e) {
+    passo('Parou.', 0);
     reg(`! Parou: ${esc(e.message)}`, 'er');
     btn.disabled = false;
   }

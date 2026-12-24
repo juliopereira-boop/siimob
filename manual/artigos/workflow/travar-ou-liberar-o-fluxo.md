@@ -1,18 +1,18 @@
 ---
 titulo: Travar ou liberar o fluxo
-resumo: Decida se a equipe pode pular etapas no Repasse.
+resumo: Decida se a equipe pode pular etapas no Repasse e no Registro.
 grupo: Caminhos
 ordem: 45
 busca: workflow bloqueado, workflow livre, cadeado, pular etapa, só pelas setas, trava
 ---
 
-Com o workflow bloqueado, o processo do Repasse só anda pelos caminhos desenhados. Livre, ele pode ir para qualquer etapa.
+Com o workflow bloqueado, o processo do Repasse ou do Registro só anda pelos caminhos desenhados. Livre, ele pode ir para qualquer etapa.
 
 > **Quem pode:** o gestor.
 
 ## Ligar a trava
 
-1. No Editor de Workflow, clique em **Repasse**.
+1. No Editor de Workflow, clique em **Repasse** ou **Registro**. Cada módulo tem a sua trava.
 2. Confira se todas as etapas têm saída, inclusive as voltas que a equipe usa.
 3. Clique em **Workflow livre**.
 
@@ -29,7 +29,7 @@ Para liberar, clique no mesmo botão.
 ## Nos outros módulos
 
 - **Pré-análise e Venda:** mostram **Só pelas setas**. O processo sempre segue as ligações, e isso não se desliga.
-- **Leads e Registro:** o botão aparece, mas não muda o quadro. Os cartões continuam livres.
+- **Leads:** o botão aparece, mas não muda o quadro. Os cartões continuam livres.
 
 ## Dúvidas comuns
 
@@ -37,7 +37,10 @@ Para liberar, clique no mesmo botão.
 
 **A trava vale para o gestor?** Sim, vale para todos.
 
+**Nunca mexi nesse botão. Algo mudou?** Não. O fluxo nasce livre e só trava quando alguém clica em **Workflow livre**.
+
 ## Veja também
 
 - [Ligar uma etapa à outra](/manual/workflow/ligar-etapas)
 - [Mover o processo de etapa](/manual/repasse/mover-de-etapa)
+- [Mover o processo no Registro](/manual/registro/mover-de-etapa)

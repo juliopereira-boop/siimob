@@ -172,7 +172,18 @@ function banco() {
         previsto_para: HOJE
       }
     ],
-    a1_lc_lancamentos: [],
+    a1_lc_lancamentos: [
+      // Este já entrou num repasse: não pode aparecer como pendente.
+      {
+        id: 'la0',
+        tenant_id: 't1',
+        contrato_id: 'ct1',
+        proprietario_id: null,
+        descricao: 'Pintura antiga',
+        valor: 300,
+        repasse_id: 'rp1'
+      }
+    ],
     a1_lc_aditivos: [
       {
         id: 'ad1',
@@ -273,12 +284,24 @@ function banco() {
       return url.includes('&or=') ? [] : tab[m[1]] || [];
     }
     est.escritas.push({ tabela: m[1], metodo, url, corpo: corpo ? JSON.parse(corpo) : null });
+    // Lançamento guarda e apaga de verdade: devolver sempre [] escondia que ele
+    // nunca aparecia em tela nenhuma.
+    if (m[1] === 'a1_lc_lancamentos') {
+      const lista = tab.a1_lc_lancamentos;
+      if (metodo === 'DELETE') {
+        const i = lista.findIndex(x => url.includes('id=eq.' + x.id) && !x.repasse_id);
+        return i < 0 ? [] : lista.splice(i, 1);
+      }
+      const novo = { id: 'la' + (lista.length + 1), repasse_id: null, data: HOJE, ...JSON.parse(corpo) };
+      lista.unshift(novo);
+      return [novo];
+    }
     if (metodo === 'DELETE') return [];
     const c = JSON.parse(corpo || '{}');
     const id = (url.match(/id=eq\.([^&]+)/) || [])[1] || 'novo1';
     return Array.isArray(c) ? c : [{ id, tenant_id: 't1', ...c }];
   };
-  return { est, antes };
+  return { est, antes, tab };
 }
 const texto = p => p.textContent('#lc-conteudo');
 const vista = async (p, v) => {
@@ -319,7 +342,7 @@ const salvar = async p => {
   }
 
   console.log('\n== Gestor com a licença ==');
-  const { est, antes } = banco();
+  const { est, antes, tab } = banco();
   const { b, p, erros } = await abrir('thecred/locacao', {
     antes,
     modulos: ['LOCACAO'],
@@ -519,6 +542,56 @@ const salvar = async p => {
     'despesa gravada positiva e para todos os donos',
     lan && lan.corpo.valor === 120.5 && lan.corpo.proprietario_id === null
   );
+
+  // O lançamento salvo aparece onde se lança e na aba Repasses, e dá para excluir.
+  await p.click('#lc-conteudo [data-acao="lcAbrirContrato"][data-id="ct1"]');
+  const fic = await p.textContent('#lc-modal-corpo');
+  checa(
+    'a ficha mostra o lançamento à espera, com valor e de quem é',
+    /Despesa · Conserto/.test(fic) && /− R\$\s120,50/.test(fic) && /Todos os proprietários/.test(fic),
+    fic.slice(-400)
+  );
+  checa('e não mostra o que já entrou num repasse', !/Pintura antiga/.test(fic));
+  await p.click('#lc-modal-corpo [data-acao="lcLancar"]');
+  await p.fill('#ll-desc', 'Reembolso de chave');
+  await p.fill('#ll-valor', '40');
+  await p.selectOption('#ll-tipo', 'credito');
+  await p.selectOption('#ll-dono', 'pe2');
+  await salvar(p);
+  await vista(p, 'repasses');
+  await p.waitForSelector('#lc-conteudo tr[data-id^="la"]');
+  const linhas = await p.locator('#lc-conteudo tr[data-id^="la"]').allTextContents();
+  checa(
+    'Repasses lista os dois pendentes e só eles',
+    linhas.length === 2 &&
+      linhas.some(x => /Reembolso de chave/.test(x) && /Beto/.test(x) && /Crédito\s*\+ R\$\s40,00/.test(x)) &&
+      linhas.some(x => /Conserto/.test(x) && /CT-0001/.test(x)),
+    linhas.length + JSON.stringify(linhas)
+  );
+  await p.evaluate(() => (window.confirm = () => false));
+  await p.locator('#lc-conteudo tr', { hasText: 'Reembolso' }).locator('button').click();
+  checa('sem confirmar, nada é apagado', !est.escritas.some(e => e.metodo === 'DELETE'));
+  await p.evaluate(() => (window.confirm = () => true));
+  await p.locator('#lc-conteudo tr', { hasText: 'Reembolso' }).locator('button').click();
+  await p.waitForTimeout(400);
+  const exclusao = est.escritas.find(e => e.metodo === 'DELETE' && e.tabela === 'a1_lc_lancamentos');
+  checa(
+    'excluir só alcança lançamento fora de repasse',
+    !!exclusao && /repasse_id=is\.null/.test(exclusao.url),
+    exclusao && exclusao.url
+  );
+  const dep = await texto(p);
+  checa('o excluído some e o outro fica', !/Reembolso de chave/.test(dep) && /Conserto/.test(dep));
+  // Outra pessoa baixou a cobrança agora: o banco não apaga nada.
+  tab.a1_lc_lancamentos[0].repasse_id = 'rp1';
+  await p.locator('#lc-conteudo tr', { hasText: 'Conserto' }).locator('button').click();
+  await p.waitForTimeout(400);
+  checa(
+    'se já entrou no repasse, a tela diz isso em vez de "excluído"',
+    /já entrou num repasse/.test(await p.textContent('#lc-toasts')),
+    await p.textContent('#lc-toasts')
+  );
+  await vista(p, 'contratos');
 
   // Rescisão: cálculo do banco, multa editável, proporcional e vencimento.
   await p.click('#lc-conteudo [data-acao="lcAbrirContrato"][data-id="ct1"]');

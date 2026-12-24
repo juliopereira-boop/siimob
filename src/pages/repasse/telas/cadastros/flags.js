@@ -2,7 +2,7 @@
 import { A1 } from '../../../../shared/api/config.js';
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { cor, esc } from '../../../../shared/utils/texto.js';
-import { toast } from '../../base.js';
+import { motivoDoErro, toast } from '../../base.js';
 import { G } from '../../estado.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
@@ -70,7 +70,14 @@ async function addFlag() {
 }
 
 async function removeFlag(id) {
-  await fetch(`${A1.rest('a1_stage_flags')}?id=eq.${id}`, { method: 'DELETE', headers: A1.headers() });
+  const res = await fetch(`${A1.rest('a1_stage_flags')}?id=eq.${id}`, {
+    method: 'DELETE',
+    headers: A1.headers()
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    toast(res ? await motivoDoErro(res) : 'Sem resposta do servidor. A flag não foi removida.', 'error');
+    return;
+  }
   G.flags = G.flags.filter(f => f.id !== id);
   renderFlags();
   toast('Flag removida', 'info');

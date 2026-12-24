@@ -51,7 +51,7 @@
       <select id="df-regional" data-acao-change="applyDashFilter"><option value="">Todas as regionais</option></select>
       <select id="df-empr"     data-acao-change="applyDashFilter"><option value="">Empreendimento</option></select>
       <select id="df-parceiro" data-acao-change="applyDashFilter"><option value="">Correspondente</option></select>
-      <select id="df-re"       data-acao-change="applyDashFilter"><option value="">Imobiliaria</option></select>
+      <select id="df-re"       data-acao-change="applyDashFilter"><option value="">Imobiliária</option></select>
       <select id="df-analista" data-acao-change="applyDashFilter"><option value="">Analista</option></select>
       <select id="df-corretor" data-acao-change="applyDashFilter"><option value="">Corretor</option></select>
       <select id="df-convenio" data-acao-change="applyDashFilter"><option value="">Convênio</option></select>
@@ -72,10 +72,10 @@
       <div class="kpi-card kpi-amber">
         <div class="kpi-label">Em Andamento</div>
         <div class="kpi-value" id="kpi-andamento">—</div>
-        <div class="kpi-sub">etapas intermediarias</div>
+        <div class="kpi-sub">etapas intermediárias</div>
       </div>
       <div class="kpi-card kpi-green">
-        <div class="kpi-label">Concluidos</div>
+        <div class="kpi-label">Concluídos</div>
         <div class="kpi-value" id="kpi-concluidos">—</div>
         <div class="kpi-sub">etapas finais</div>
       </div>
@@ -118,13 +118,13 @@
     <!-- Distribuicao + Secondary KPIs -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
       <div class="panel" style="padding:1.15rem">
-        <div class="sec-title">Distribuicao dos Processos</div>
+        <div class="sec-title">Distribuição dos Processos</div>
         <div class="donut-wrap" id="donut-wrap"><div class="spinner"></div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:.75rem">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="kpi2-card">
-            <div class="kpi2-label">Taxa de Conclusao</div>
+            <div class="kpi2-label">Taxa de Conclusão</div>
             <div class="kpi2-value" id="kpi2-taxa">—</div>
             <div class="kpi2-sub">dos processos finalizados</div>
           </div>
@@ -134,9 +134,9 @@
             <div class="kpi2-sub" id="kpi2-gargalo-sub">etapa que mais segura processo</div>
           </div>
           <div class="kpi2-card">
-            <div class="kpi2-label">Tempo Medio Total</div>
+            <div class="kpi2-label">Tempo Médio Total</div>
             <div class="kpi2-value" id="kpi2-tempo">—</div>
-            <div class="kpi2-sub" id="kpi2-tempo-sub">da etapa inicial a conclusao</div>
+            <div class="kpi2-sub" id="kpi2-tempo-sub">da etapa inicial à conclusão</div>
           </div>
           <div class="kpi2-card">
             <div class="kpi2-label">Mais Antigo Parado</div>
@@ -171,7 +171,7 @@
         <div id="parceiro-dist-list"><div class="spinner"></div></div>
       </div>
       <div class="panel" style="padding:1.15rem">
-        <div class="sec-title">Por Imobiliaria</div>
+        <div class="sec-title">Por Imobiliária</div>
         <div id="re-dist-list"><div class="spinner"></div></div>
       </div>
     </div>
@@ -411,7 +411,7 @@
         </div>
       </div>
 
-      <div class="cfg-section-hdr">Notificacoes</div>
+      <div class="cfg-section-hdr">Notificações</div>
       <div class="cfg-cards">
         <div class="cfg-hub-card cfg-disabled">
           <div class="cfg-hub-icon" style="background:#EEF2FF">
@@ -424,12 +424,12 @@
           <div class="cfg-hub-icon" style="background:#fefce8">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/><circle cx="18" cy="18" r="3"/><path d="M18 16v2l1 1"/></svg>
           </div>
-          <div class="cfg-card-label">E-mail · Vencimento avaliacao</div>
+          <div class="cfg-card-label">E-mail · Vencimento avaliação</div>
           <div class="cfg-card-soon">Em breve</div>
         </div>
       </div>
 
-      <div class="cfg-section-hdr">Integracoes</div>
+      <div class="cfg-section-hdr">Integrações</div>
       <div class="cfg-cards">
         <div class="cfg-hub-card cfg-disabled">
           <div class="cfg-hub-icon" style="background:#fef2f2">
@@ -455,7 +455,7 @@
     <!-- ─── Sub-view: Editor de Workflow ─── -->
     <div id="cfg-view-wf" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Editor de Workflow</div>
       </div>
       <p style="font-size:.8rem;color:var(--t2);margin-bottom:1.25rem;max-width:520px;line-height:1.6">
@@ -467,7 +467,7 @@
     <!-- ─── Sub-view: Flags de Etapa ─── -->
     <div id="cfg-view-flags" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Flags de Etapa</div>
       </div>
       <div class="panel" style="padding:1.1rem;max-width:580px">
@@ -483,12 +483,12 @@
     <!-- ─── Sub-view: Regionais ─── -->
     <div id="cfg-view-regionais" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Regionais</div>
       </div>
       <div class="panel" style="padding:1.1rem;max-width:620px">
         <p style="font-size:.78rem;color:var(--t2);margin-bottom:.875rem;line-height:1.6">
-          Regionais sao definidas pelo campo <code style="color:#0E8C7F;font-family:'DM Mono',monospace">group_key</code> nas etapas do workflow.
+          Regionais são definidas pelo campo <code style="color:#0E8C7F;font-family:'DM Mono',monospace">group_key</code> nas etapas do workflow.
           Cada grupo de etapas com o mesmo group_key forma uma regional separada no kanban.
         </p>
         <div class="tag-list" id="regionals-cfg-list"><span style="color:var(--t3);font-size:.77rem">Carregando...</span></div>
@@ -499,7 +499,7 @@
     <!-- ─── Sub-view: Empreendimentos ─── -->
     <div id="cfg-view-empreendimentos" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Empreendimentos</div>
         <button class="btn btn-primary btn-sm" style="margin-left:auto" data-acao="openEmprModal">+ Novo empreendimento</button>
       </div>
@@ -568,7 +568,7 @@
     <!-- ─── Sub-view: Imobiliárias ─── -->
     <div id="cfg-view-imobiliarias" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Imobiliárias</div>
       </div>
       <div class="panel">
@@ -602,7 +602,7 @@
     <!-- ─── Sub-view: Tipos de documento ─── -->
     <div id="cfg-view-doctypes" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Tipos de documento</div>
       </div>
       <div style="display:flex;gap:.2rem;background:#f1f5f9;border-radius:8px;padding:.2rem;margin-bottom:1.25rem;max-width:520px">
@@ -651,7 +651,7 @@
     <!-- ─── Sub-view: Correspondentes / CCA ─── -->
     <div id="cfg-view-correspondentes" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Correspondentes / CCA</div>
       </div>
 
@@ -732,7 +732,7 @@
     <!-- ─── Sub-view: Despachantes ─── -->
     <div id="cfg-view-despachantes" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Despachantes</div>
       </div>
       <div class="panel" style="padding:1.1rem;max-width:720px">
@@ -748,7 +748,7 @@
     <!-- ─── Sub-view: Bancos ─── -->
     <div id="cfg-view-bancos" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Bancos</div>
       </div>
       <div class="panel" style="padding:1.1rem;max-width:720px">
@@ -764,7 +764,7 @@
     <!-- ─── Sub-view: Cartórios ─── -->
     <div id="cfg-view-cartorios" style="display:none">
       <div class="cfg-view-hdr">
-        <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+        <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
         <div class="cfg-view-title">Cartórios</div>
       </div>
       <div class="panel" style="padding:1.1rem;max-width:720px">
@@ -797,7 +797,7 @@
     </div>
     <div class="modal-tabs">
       <div class="modal-tab active" data-mtab="det" data-acao="switchModalTab" data-tab="det">Dados</div>
-      <div class="modal-tab" data-mtab="hist" data-acao="switchModalTab" data-tab="hist">Historico</div>
+      <div class="modal-tab" data-mtab="hist" data-acao="switchModalTab" data-tab="hist">Histórico</div>
       <div class="modal-tab" data-mtab="evts" data-acao="switchModalTab" data-tab="evts">Eventos</div>
       <div class="modal-tab" data-mtab="valores" data-acao="switchModalTab" data-tab="valores">Valores de Repasse</div>
       <div class="modal-tab" data-mtab="docs" data-acao="switchModalTab" data-tab="docs">Documentos</div>
@@ -831,7 +831,7 @@
         <div style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:.875rem;margin-top:.1rem">
           <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--emerald);margin-bottom:.65rem">Imóvel</div>
           <div class="form-grid" style="margin:0">
-            <div class="form-group full"><label>Empreendimento *</label>
+            <div class="form-group full"><label>Empreendimento</label>
               <select id="n-development" data-acao-change="onEmprChange">
                 <option value="">Selecione o empreendimento...</option>
               </select>
@@ -862,7 +862,7 @@
         <div style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:.875rem;margin-top:.1rem">
           <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--emerald);margin-bottom:.65rem">Envolvidos</div>
           <div class="form-grid" style="margin:0">
-            <div class="form-group" id="n-partner-group"><label>Correspondente *</label>
+            <div class="form-group" id="n-partner-group"><label>Correspondente</label>
               <select id="n-partner" data-acao-change="onNovoRepasseEmpresaChange">
                 <option value="">Selecione...</option>
               </select>
@@ -872,7 +872,7 @@
                 <option value="">Selecione...</option>
               </select>
             </div>
-            <div class="form-group"><label>Imobiliária *</label>
+            <div class="form-group"><label>Imobiliária</label>
               <select id="n-re" data-acao-change="aoTrocarImobiliaria" data-pre="n">
                 <option value="">Selecione...</option>
               </select>
@@ -907,8 +907,8 @@
         <div class="form-group"><label>Regional</label>
           <select id="n-regional"><option value="">— Sem regional —</option></select>
         </div>
-        <div class="form-group"><label>Venc. Avaliacao</label><input id="n-eval" type="date"></div>
-        <div class="form-group full"><label>Observacoes</label><textarea id="n-obs" rows="3"></textarea></div>
+        <div class="form-group"><label>Venc. Avaliação</label><input id="n-eval" type="date"></div>
+        <div class="form-group full"><label>Observações</label><textarea id="n-obs" rows="3"></textarea></div>
       </div>
     </div>
     <div style="padding:.8rem 1.25rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.45rem;flex-shrink:0">
@@ -1119,7 +1119,7 @@
       </div>
       <div class="pdf-zone" id="pdf-zone" style="display:none" data-acao="clicarAlvo" data-alvo="pdf-input">
         <div style="font-size:.85rem;font-weight:700;color:var(--t2);margin-bottom:.3rem">Clique ou arraste um PDF aqui</div>
-        <div style="font-size:.72rem;color:var(--t4)" id="pdf-zone-sub">Proposta bancaria, analise ou contrato</div>
+        <div style="font-size:.72rem;color:var(--t4)" id="pdf-zone-sub">Proposta bancária, análise ou contrato</div>
       </div>
       <input type="file" id="pdf-input" accept=".pdf" style="display:none" data-acao-change="handlePdfFile">
       <div id="pdf-processing" style="display:none;text-align:center;padding:2rem">
@@ -1127,7 +1127,7 @@
         <div style="font-size:.78rem;color:var(--t3)">Processando PDF...</div>
       </div>
       <div id="pdf-preview" style="display:none;margin-top:1rem">
-        <div style="font-size:.73rem;font-weight:700;color:var(--t2);margin-bottom:.75rem">Dados extraidos — confirme antes de importar:</div>
+        <div style="font-size:.73rem;font-weight:700;color:var(--t2);margin-bottom:.75rem">Dados extraídos — confirme antes de importar:</div>
         <div class="form-grid">
           <div class="form-group full"><label>Cliente</label><input id="pdf-name" type="text"></div>
           <div class="form-group"><label>CPF</label><input id="pdf-cpf" type="text"></div>
@@ -1193,7 +1193,7 @@
               <input type="checkbox" class="pt-perm" data-key="criar_repasses" checked> Criar operações
             </label>
             <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--t1);cursor:pointer">
-              <input type="checkbox" class="pt-perm" data-key="editar_repasses"> Editar operações
+              <input type="checkbox" class="pt-perm" data-key="editar_repasses"> Editar processos
             </label>
             <label style="display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--t1);cursor:pointer">
               <input type="checkbox" class="pt-perm" data-key="ver_dashboard"> Ver dashboard

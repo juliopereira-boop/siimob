@@ -46,7 +46,7 @@ Anexe o documento na aba **Documentos** e mova de novo. A exigência vale só pa
 
 ## O que acontece depois
 
-A mudança aparece no **Historico** da ficha com a data. O contador de dias na etapa volta a zero. Se a empresa configurou assim, chegar a certa etapa também cria o lançamento no Financeiro.
+A mudança aparece no **Histórico** da ficha com a data. O contador de dias na etapa volta a zero. Se a empresa configurou assim, chegar a certa etapa também cria o lançamento no Financeiro.
 
 ## Dúvidas comuns
 

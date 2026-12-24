@@ -26,7 +26,7 @@ O selo mostra a data prevista, contada a partir do dia em que o inquilino pagou.
 - **Aluguel** inclui a multa e os juros pagos pelo inquilino, menos o desconto.
 - **Encargos** traz só os marcados como **Repassar ao proprietário**.
 - **Taxa adm.** é cobrada sobre o aluguel, a multa e os juros. Não incide sobre os encargos.
-- **Despesas** soma os lançamentos que você fez no contrato.
+- **Despesas** soma os lançamentos que você fez no contrato. Os que ainda não entraram em repasse aparecem abaixo da lista, em **Lançamentos à espera do próximo repasse**.
 
 Exemplo: em um aluguel de R$ 2.600,00, o dono de 60% tem R$ 1.560,00 de aluguel, mais R$ 66,00 de IPTU, menos R$ 156,00 de taxa. Ele recebe R$ 1.470,00.
 

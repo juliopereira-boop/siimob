@@ -4,9 +4,9 @@ import { acoes } from '../../../../shared/ui/acoes.js';
 import { recusaDoDocumento } from '../../../../shared/utils/documento.js';
 import { expor } from '../../../../shared/utils/expor.js';
 import { arquivoEmbutido, esc } from '../../../../shared/utils/texto.js';
-import { fmtDT, toast } from '../../base.js';
+import { fmtDT, motivoDoErro, toast } from '../../base.js';
 import { G } from '../../estado.js';
-import { hasPerm, podeEditarConferindo, podeEditarProcesso } from '../../regras.js';
+import { hasPerm, motivoDeNaoEditar, podeEditarConferindo, podeEditarProcesso } from '../../regras.js';
 import { anotarNoProcesso, completarArquivos, docsAntigos } from './fluxo.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
@@ -43,13 +43,21 @@ export async function fetchDocTypes(force) {
   return G.docTypes;
 }
 
-async function persistDocTypes() {
-  const body = { tenant_id: G.user.tenant_id, key: 'doc_types', value: JSON.stringify(G.docTypes || []) };
-  await fetch(A1.rest('a1_config'), {
+// Devolve se gravou. A recusa era ignorada e a tela dizia "Tipo cadastrado" com a
+// lista antiga ainda no banco. A lista da tela só muda depois do aceite.
+async function persistDocTypes(lista) {
+  const body = { tenant_id: G.user.tenant_id, key: 'doc_types', value: JSON.stringify(lista) };
+  const res = await fetch(A1.rest('a1_config'), {
     method: 'POST',
     headers: A1.upsertHeaders(),
     body: JSON.stringify(body)
-  });
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    toast(res ? await motivoDoErro(res) : 'Sem resposta do servidor. Nada foi gravado.', 'error');
+    return false;
+  }
+  G.docTypes = lista;
+  return true;
 }
 export async function initDocTypesView() {
   G.docTypesLoaded = true;
@@ -102,28 +110,25 @@ async function saveDocType() {
     toast('Tipo já cadastrado', 'error');
     return;
   }
-  G.docTypes.push({
+  const novo = {
     id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name,
     module: mod,
     active: true
-  });
-  await persistDocTypes();
+  };
+  if (!(await persistDocTypes([...(G.docTypes || []), novo]))) return;
   inp.value = '';
   renderDocTypesList();
   toast('Tipo cadastrado', 'success');
 }
 async function toggleDocType(id) {
-  const t = (G.docTypes || []).find(x => x.id === id);
-  if (!t) return;
-  t.active = t.active === false;
-  await persistDocTypes();
+  const lista = (G.docTypes || []).map(x => (x.id === id ? { ...x, active: x.active === false } : x));
+  if (!(await persistDocTypes(lista))) return;
   renderDocTypesList();
 }
 async function deleteDocType(id) {
   if (!confirm('Excluir este tipo de documento?')) return;
-  G.docTypes = (G.docTypes || []).filter(x => x.id !== id);
-  await persistDocTypes();
+  if (!(await persistDocTypes((G.docTypes || []).filter(x => x.id !== id)))) return;
   renderDocTypesList();
   toast('Tipo removido', 'info');
 }
@@ -206,12 +211,7 @@ export async function renderModalDocs() {
 async function attachDoc(file) {
   if (!file || !G.editingCaseId) return;
   if (!(await podeEditarConferindo(G.editingCaseData))) {
-    toast(
-      hasPerm('editar_repasses')
-        ? 'Este processo não é seu. Use "Liberar edição" no topo do cartão.'
-        : 'Sem permissão para anexar documentos. Peça ao gestor a permissão "Editar operações" ou "Gerente".',
-      'error'
-    );
+    toast(motivoDeNaoEditar(G.editingCaseData, 'anexar documentos'), 'error');
     return;
   }
   const recusa = recusaDoDocumento(file);
@@ -272,7 +272,7 @@ async function removeDoc(docId) {
     return;
   }
   if (!podeEditarProcesso(G.editingCaseData)) {
-    toast('Este processo não é seu. Use "Liberar edição" no topo do cartão.', 'error');
+    toast(motivoDeNaoEditar(G.editingCaseData), 'error');
     return;
   }
   if (!confirm('Remover este documento?')) return;

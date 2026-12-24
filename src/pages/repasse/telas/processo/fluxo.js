@@ -22,7 +22,7 @@ function openFluxo(e, caseId, stageId) {
     toast(
       wfLocked()
         ? 'Workflow bloqueado e esta etapa não tem saída desenhada. Ajuste o workflow.'
-        : 'Sem proximas etapas.',
+        : 'Sem próximas etapas.',
       'info'
     );
     return;

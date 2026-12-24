@@ -12,7 +12,7 @@ Se a empresa controla os processos em planilha, você traz tudo de uma vez. O si
 
 ## Preparar a planilha
 
-Uma linha por processo e a primeira linha com os nomes das colunas. O sistema reconhece data da venda, analista, cidade, construtora, modalidade, corretor, coordenador, cliente, CPF do cliente, agência e situação. Aceita **.xlsx** e **.csv**.
+Uma linha por processo e a primeira linha com os nomes das colunas. O sistema reconhece data da venda, analista, cidade, construtora, modalidade, corretor, coordenador, cliente, CPF do cliente, empreendimento, unidade, agência e situação. Aceita **.xlsx** e **.csv**.
 
 ## Passo a passo
 
@@ -31,25 +31,39 @@ Uma linha por processo e a primeira linha com os nomes das colunas. O sistema re
 ![Conferência dos corretores, coordenadores e agências: o que liga ao cadastro e o que será criado](/images/manual/primeiros-passos/importar-uma-planilha-3.webp)
 
 6. Escolha a etapa em que cada situação da planilha entra (1). Para deixar linhas de fora, escolha **Não importar estas linhas**.
-7. Clique em **Importar agora** (2).
+7. Leia quantos processos são novos e quantos já existem. Em **Ver linhas puladas** estão a linha da planilha, o cliente e o motivo.
+8. Clique em **Importar agora** (2).
 
 ![Situação da planilha ligada à etapa do SIIMOB (1) e o botão Importar agora (2)](/images/manual/primeiros-passos/importar-uma-planilha-4.webp)
 
-8. Espere a mensagem **Importação concluída** e clique em **Abrir o pipeline**.
+9. Espere a mensagem **Importação concluída** e clique em **Abrir o pipeline**.
 
 ![Fim da importação, com o total de processos criados e o link para abrir o quadro](/images/manual/primeiros-passos/importar-uma-planilha-5.webp)
 
-> **Atenção:** importe cada planilha uma vez só. Rodar de novo cria os processos outra vez e deixa clientes repetidos. Teste antes com duas ou três linhas.
+> **Dica:** teste antes com duas ou três linhas. Depois importe a planilha inteira: as que já entraram são puladas.
+
+## Se o processo já existe
+
+O sistema reconhece quem já está no Repasse e pula a linha. Nada do que está gravado é alterado.
+
+- **Com CPF:** é o mesmo processo quando batem o CPF, o empreendimento e a unidade. Se um dos lados está sem empreendimento ou unidade, vale o CPF.
+- **Sem CPF:** precisam bater o nome, o empreendimento e a unidade.
+- **Arquivados** também contam como já existentes.
+- **Linha repetida na própria planilha** entra uma vez só.
+
+O mesmo cliente com outra unidade entra como processo novo. Para isso, a planilha precisa ter a coluna da unidade.
 
 ## O que não entra
 
-- Empreendimento, valores e telefone. Complete na ficha de cada processo.
+- Valores e telefone. Complete na ficha de cada processo.
 - Analista e regional que não existem: cadastre antes de importar.
 - Senha dos corretores criados: eles entram só com o nome. Complete o cadastro para que façam login.
 
 ## Dúvidas comuns
 
 **Uma situação apareceu como "sem etapa igual".** A planilha usa um nome que o seu fluxo não tem. Escolha a etapa mais próxima.
+
+**Uma linha foi pulada e não devia.** Confira o CPF e a unidade dela na planilha. Se for outra unidade do mesmo cliente, preencha a coluna da unidade e importe de novo.
 
 **Importei errado. Dá para desfazer?** Não há botão de desfazer. Arquive ou exclua os processos pela Listagem do Repasse.
 

@@ -20,6 +20,7 @@ import {
 import { acoes } from '../../../shared/ui/acoes.js';
 import { hojeISO } from '../../../shared/utils/datas.js';
 import { esc } from '../../../shared/utils/texto.js';
+import { lancamentosPendentes } from './lancamentos.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -62,7 +63,7 @@ export function repasses() {
         <td class="lc-acoes">${r.status === 'pendente' ? `<button class="lc-btn lc-btn-p lc-btn-forte" data-acao="lcPagarRepasse" data-id="${esc(r.id)}">Marcar pago</button>` : ''}</td></tr>`;
     }),
     'Nenhum repasse. Eles nascem quando uma cobrança é baixada.'
-  )}`;
+  )}${st === 'pago' ? '' : lancamentosPendentes()}`;
 }
 
 function formPagarRepasse(/** @type {string} */ id) {

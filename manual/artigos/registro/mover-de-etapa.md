@@ -30,7 +30,9 @@ A mensagem **Etapa atualizada.** confirma.
 
 ## O que acontece depois
 
-A mudança entra na aba **Histórico** com a data e o seu nome. No Registro, o processo pode ir para qualquer etapa, para frente ou para trás.
+A mudança entra na aba **Histórico** com a data e o seu nome. O processo pode ir para qualquer etapa, para frente ou para trás, a não ser que o gestor tenha ligado o **Workflow bloqueado** do Registro.
+
+Com a trava ligada, só valem os caminhos desenhados. Se a etapa escolhida não for um deles, o processo fica onde está e a mensagem lista as etapas aceitas.
 
 ## Dúvidas comuns
 
@@ -42,3 +44,4 @@ A mudança entra na aba **Histórico** com a data e o seu nome. No Registro, o p
 
 - [Conhecer o quadro do Registro](/manual/registro/conhecer-o-quadro)
 - [Consultar o histórico do registro](/manual/registro/consultar-o-historico)
+- [Travar ou liberar o fluxo](/manual/workflow/travar-ou-liberar-o-fluxo)

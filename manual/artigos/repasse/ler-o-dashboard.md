@@ -19,7 +19,7 @@ O **Dashboard do Repasse** responde três perguntas: quanto está em andamento, 
 
 Na primeira linha:
 
-- **Total de Processos**, **Em Andamento** e **Concluidos**.
+- **Total de Processos**, **Em Andamento** e **Concluídos**.
 - **Atrasados**: mais de 30 dias na mesma etapa.
 - **Sem Correspondente**: processos que ainda não têm correspondente escolhido.
 
@@ -28,7 +28,7 @@ Na segunda linha, só do mês atual:
 - **VGV Assinado (mês)** e **VGV Não Assinado (mês)**.
 - **Previsão de Repasse (mês)** e **Previsão de Comissão (mês)**.
 
-Logo abaixo ficam a **Distribuicao dos Processos** por etapa, a **Taxa de Conclusao**, o **Maior Gargalo**, o **Tempo Medio Total**, o **Mais Antigo Parado** e os **Novos**.
+Logo abaixo ficam a **Distribuição dos Processos** por etapa, a **Taxa de Conclusão**, o **Maior Gargalo**, o **Tempo Médio Total**, o **Mais Antigo Parado** e os **Novos**.
 
 ## Filtrar os números
 
@@ -40,8 +40,8 @@ Clique em **Filtrar** e escolha regional, equipe, empreendimento ou outro campo.
 
 ![Funil por Etapa e as contagens por empreendimento, correspondente e coordenador](/images/manual/repasse/ler-o-dashboard-3.webp)
 
-- **Funil por Etapa** conta os processos de cada etapa. O selo **GARGALO** marca a etapa com mais processos parados nela.
-- **Repasses por Empreendimento**, **Por Correspondente**, **Por Imobiliaria**, **Processos por Coordenador** e **Por Modalidade de Imóvel** mostram como a carteira se divide.
+- **Funil por Etapa** conta os processos de cada etapa. O selo **GARGALO** marca a mesma etapa do **Maior Gargalo**: a que soma mais dias de espera.
+- **Repasses por Empreendimento**, **Por Correspondente**, **Por Imobiliária**, **Processos por Coordenador** e **Por Modalidade de Imóvel** mostram como a carteira se divide.
 
 ![Blocos de espera por etapa, tempo da venda e agenda de entrevistas](/images/manual/repasse/ler-o-dashboard-4.webp)
 
@@ -49,7 +49,7 @@ Clique em **Filtrar** e escolha regional, equipe, empreendimento ou outro campo.
 - **Tempo da Venda até Cada Etapa** mostra quantos dias, em média, passam entre a venda e a chegada em cada etapa.
 - **Agenda de Entrevistas** traz o calendário do mês.
 
-> **Dica:** **Maior Gargalo** olha os dias de espera somados e o selo do funil olha a quantidade. Por isso os dois podem apontar etapas diferentes. Veja os dois antes de decidir onde agir.
+> **Dica:** a etapa com mais processos nem sempre é o gargalo. Poucos processos parados há muito tempo somam mais espera do que muitos recém-chegados.
 
 ## Dúvidas comuns
 

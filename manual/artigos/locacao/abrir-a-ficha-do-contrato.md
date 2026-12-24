@@ -33,7 +33,7 @@ Com o contrato ativo:
 
 Com o contrato encerrado aparecem **Vistoria de saída** e **Termo de entrega de chaves**.
 
-Embaixo, o **Histórico** guarda reajustes, renovações e rescisão, e **Vistorias** leva a cada laudo.
+Embaixo, **Lançamentos à espera do próximo repasse** mostra as despesas e os créditos ainda não descontados, o **Histórico** guarda reajustes, renovações e rescisão, e **Vistorias** leva a cada laudo.
 
 > **Dica:** o mês do botão **Gerar cobrança** vem do campo **Competência das ações**, no alto da tela **Contratos**. Mude lá para gerar outro mês.
 

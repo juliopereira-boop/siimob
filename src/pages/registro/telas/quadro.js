@@ -7,6 +7,7 @@ import { cor, esc, fmtCpf } from '../../../shared/utils/texto.js';
 import { fmtDate, toast } from '../base.js';
 import { filteredCases } from '../dados.js';
 import { G } from '../estado.js';
+import { avisoBloqueio, podeMover } from '../regras.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -30,7 +31,7 @@ export function renderKanban() {
           <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
         </svg>
         <div style="font-weight:700;font-size:.92rem;margin-bottom:.4rem;color:var(--t2)">Workflow ainda não configurado</div>
-        <div style="font-size:.8rem;line-height:1.55">Acesse <strong style="color:var(--violet);cursor:pointer" data-acao="switchTab">Configuracoes → Workflow</strong> para criar as etapas do processo de registro.</div>
+        <div style="font-size:.8rem;line-height:1.55">Acesse <strong style="color:var(--violet);cursor:pointer" data-acao="switchTab">Configurações → Workflow</strong> para criar as etapas do processo de registro.</div>
       </div>`;
     return;
   }
@@ -125,18 +126,38 @@ function onDrop(e, stageId, col) {
   dragId = null;
 }
 
+/** Muda a etapa. Devolve false quando a mudança não valeu, e aí nada muda na tela. */
 export async function updateStage(c, stageId, stageName) {
+  if (!podeMover(c.stage_id, stageId)) {
+    toast(avisoBloqueio(c.stage_id), 'error');
+    return false;
+  }
   const prev = c.stage_name;
+  const antes = { stage_id: c.stage_id, stage_name: c.stage_name, stage_entered_at: c.stage_entered_at };
   c.stage_id = stageId;
   c.stage_name = stageName;
   c.stage_entered_at = new Date().toISOString();
   renderKanban();
 
-  await fetch(`${A1.rest('a1_cases')}?id=eq.${c.id}`, {
+  const res = await fetch(`${A1.rest('a1_cases')}?id=eq.${c.id}`, {
     method: 'PATCH',
     headers: A1.headers(),
     body: JSON.stringify({ stage_id: stageId, stage_name: stageName, stage_entered_at: c.stage_entered_at })
-  });
+  }).catch(() => null);
+  // Sem conferir, a recusa do banco virava "Etapa atualizada." e o cartão só
+  // voltava para o lugar na carga seguinte.
+  if (!res || !res.ok) {
+    Object.assign(c, antes);
+    renderKanban();
+    const semAcesso = res && (res.status === 401 || res.status === 403);
+    toast(
+      semAcesso
+        ? 'O seu acesso não permite mudar a etapa. Fale com o gestor.'
+        : 'A etapa não foi gravada. O processo continua onde estava. Tente de novo.',
+      'error'
+    );
+    return false;
+  }
   // A etapa já mudou: a tela não espera a linha do histórico.
   fetch(A1.rest('a1_events'), {
     method: 'POST',
@@ -150,4 +171,5 @@ export async function updateStage(c, stageId, stageName) {
     })
   }).catch(() => {});
   toast('Etapa atualizada.', 'success');
+  return true;
 }

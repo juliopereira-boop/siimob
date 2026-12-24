@@ -95,7 +95,7 @@ function formLancamento(/** @type {string} */ id) {
           d => `<option value="${esc(d.pessoa_id)}">${esc((pessoa(d.pessoa_id) || {}).nome || '—')}</option>`
         )
         .join('')}</select></label>
-      <p class="lc-largo lc-dica">Entra no próximo repasse deste contrato (quando a próxima cobrança for baixada).</p>
+      <p class="lc-largo lc-dica">Entra no próximo repasse deste contrato (quando a próxima cobrança for baixada). Até lá ele aparece na ficha do contrato e em Repasses, e pode ser excluído.</p>
     </div>`,
     async () => {
       const desc = campo('ll-desc');
@@ -113,7 +113,7 @@ function formLancamento(/** @type {string} */ id) {
         },
         null
       );
-      aviso('Lançamento registrado. Entra no próximo repasse.');
+      aviso('Lançamento registrado. Entra no próximo repasse. Veja em Repasses.');
     }
   );
 }

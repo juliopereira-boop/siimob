@@ -32,7 +32,9 @@ A liberação vale até você recarregar a tela. A tarja existe para evitar que 
 
 ## Quando o seu acesso é só de leitura
 
-Se a tarja diz que o seu acesso não inclui editar, o botão **Liberar edição** não resolve. Peça ao gestor a permissão **Editar processos**.
+Quando a tarja diz que o seu acesso não inclui **Editar processos**, o botão **Liberar edição** não aparece. Peça essa permissão ao gestor.
+
+O mesmo acontece quando a tarja diz que nesta etapa o seu acesso é só de leitura. Quem define isso, etapa por etapa, também é o gestor.
 
 ![Tarja avisando que o acesso da pessoa é só de leitura](/images/manual/repasse/quem-ve-e-quem-edita-3.webp)
 
