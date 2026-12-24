@@ -233,6 +233,15 @@ psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-prazo-atendimento.sql
 bash testes/sql/prova-prazo-concorrencia.sh "$PORTA" "$BANCO"
 
+# Leads dos portais (ZAP, VivaReal, OLX): com a Central carregada. Duas vezes.
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-24_leads_dos_portais.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-portais.sql
+bash testes/sql/prova-portais-concorrencia.sh "$PORTA" "$BANCO"
+
 # Senha do parceiro fora da API (roda DEPOIS da tela nova, por isso é outro arquivo).
 for i in 1 2; do
   psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \

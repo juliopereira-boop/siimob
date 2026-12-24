@@ -34,7 +34,13 @@ const meta = pl => ({ integracao: { origem: 'meta', dados: { plataforma: pl } } 
     lead('wa', 'Duda Zap', { payload: { integracao: { origem: 'whatsapp' } } }),
     lead('mi', 'Eva Manual Insta', { partner_name: 'Instagram orgânico' }),
     lead('ind', 'Fabio Indicado', { partner_name: 'Indicação' }),
-    lead('man', 'Gil Sem Origem')
+    lead('man', 'Gil Sem Origem'),
+    lead('po', 'Hugo do Portal', {
+      partner_name: 'Portais (ZAP, VivaReal, OLX)',
+      payload: { integracao: { origem: 'grupo_olx' } }
+    }),
+    lead('zi', 'Iara Zap Imóveis', { partner_name: 'ZAP Imóveis' }),
+    lead('zp', 'Joel Zap', { partner_name: 'Zap' })
   ];
   const { b, p, erros } = await abrir('thecred/crm', {
     modulos: ['crm'],
@@ -67,7 +73,10 @@ const meta = pl => ({ integracao: { origem: 'meta', dados: { plataforma: pl } } 
     wa: 'whatsapp',
     mi: 'instagram',
     ind: 'indicacao',
-    man: 'manual'
+    man: 'manual',
+    po: 'portal',
+    zi: 'portal',
+    zp: 'whatsapp'
   };
   console.log('== Funil ==');
   for (const [id, k] of Object.entries(esperado)) {

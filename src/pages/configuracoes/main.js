@@ -53,6 +53,7 @@ import {
   woModeloCriar,
   woModeloApagar
 } from '../../modules/integracoes/conectores.js';
+import { portaisCarregar, portaisMontar } from '../../modules/integracoes/portais.js';
 import {
   dispAbrirVista,
   dispAposSalvarEmpreendimento,
@@ -477,6 +478,8 @@ async function init() {
         // cfgModsLiberar, e o cliente licenciava Leads e nao achava nada.
         if (mod === 'crm') {
           cfgModsLiberar('crm');
+          // Leads dos portais (ZAP, VivaReal, OLX), em Integrações. Só o gestor.
+          if (G.user.role !== 'partner') portaisMontar();
           return;
         }
         if (mod !== 'PRE_ANALISE' && mod !== 'COMERCIAL') return;
@@ -714,6 +717,7 @@ function openCfgView(view) {
   if (view === 'integracoes') {
     metaCarregarStatus();
     conectoresCarregar();
+    portaisCarregar();
   }
   if (view === 'ciclo-pa') cicloCarregar();
   // Telas dos módulos novos. Só existem no DOM (e em CFG_VIEWS) quando a

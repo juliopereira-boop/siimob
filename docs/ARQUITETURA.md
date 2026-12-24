@@ -523,3 +523,27 @@ Segurança de acesso). E-mail: função `acesso-conta` → Apps Script da conta 
 
 Testes: `testes/sql/prova-senha-2fa.sql`, `testes/conectores/acesso-conta.test.mjs`,
 `testes/t-senha-2fa.js`.
+
+## Leads dos portais (ZAP, VivaReal e OLX)
+
+Banco: `database/migrations/2026-12-24_leads_dos_portais.sql`. Função pública:
+`supabase/functions/portais-leads` (verify_jwt desligado). Tela:
+`src/modules/integracoes/portais.js` (Configurações › Integrações, só com o módulo de
+Leads e só para gestor). Especificação do Grupo OLX:
+<https://developers.grupozap.com/webhooks/integration_leads.html>.
+
+- **A empresa sai do código no fim do endereço.** O aviso do portal não traz quem é o
+  anunciante. O código só permite criar lead naquela empresa, e o gestor troca na hora.
+- **O código HTTP é a resposta.** O portal ignora o corpo: 2xx encerra; o resto faz ele
+  tentar 3 vezes e guardar por 14 dias. A tabela de cada código está no `handler.mjs`.
+  Problema que reenvio não resolve (sem licença, funil sem etapa) responde 200 e fica
+  guardado em `a1_portais_recebidos` para o gestor tentar de novo.
+- **Repetido é pelo `originLeadId`; a mesma pessoa, pelo telefone.** Em 30 dias, com o
+  lead dos portais ainda aberto e o mesmo negócio, o novo interesse vai para o histórico
+  do lead que existe, sem criar outro. Lead de outra origem não entra nessa conta.
+- **O conteúdo do aviso é apagado quando o lead entra**: o dado da pessoa mora no lead.
+- **`PORTAIS_OLX_SECRET`** é a chave que o Grupo OLX entrega na homologação, uma para o
+  SIIMOB inteiro. Sem ela vale só o código do endereço; com ela, aviso sem a chave é 401.
+
+Testes: `testes/sql/prova-portais.sql`, `testes/sql/prova-portais-concorrencia.sh`,
+`testes/conectores/portais-leads.test.mjs`, `testes/t-portais.js`.

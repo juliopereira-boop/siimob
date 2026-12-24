@@ -1911,12 +1911,65 @@ body.acesso-pendente {
 }
 
 /* ── Conectores da Central (OpenAI e WhatsApp) ─────────────────────────── */
+.mi-portais {
+  margin-top: 1rem;
+  max-width: 860px;
+}
+.mi-portais .mi-bloco:first-of-type {
+  border-top: 1px solid var(--border);
+  margin-top: 1rem;
+}
+.mi-portais-fim {
+  margin-top: 1rem;
+}
+.mi-endereco {
+  display: flex;
+  gap: 0.5rem;
+}
+.mi-endereco input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--t1);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.74rem;
+}
+.mi-passos {
+  margin: 0.9rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--t2);
+}
+.mi-funis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.mi-campo {
+  flex: 1 1 15rem;
+  min-width: 0;
+  font-size: 0.74rem;
+  color: var(--t2);
+}
+.mi-campo span {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.mi-campo select {
+  width: 100%;
+}
 .mi-conectores {
   display: grid;
   gap: 1rem;
   margin-top: 1.4rem;
   max-width: 640px;
 }
+#meta-config:not([hidden]) ~ .mi-portais,
 #meta-config:not([hidden]) ~ .mi-conectores {
   display: none;
 }

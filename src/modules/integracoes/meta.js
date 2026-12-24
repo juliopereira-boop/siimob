@@ -46,6 +46,11 @@ async function carregarFunis() {
     funis = [];
   }
 }
+/** Os funis de Leads, para outra integração oferecer a mesma escolha. */
+export async function funisDeLeads() {
+  await carregarFunis();
+  return funis;
+}
 function seletorFunil(/** @type {string} */ formId, /** @type {string|null} */ atual) {
   const primeiro = funis[0];
   const opcoes = [
