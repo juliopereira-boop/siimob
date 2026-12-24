@@ -20,7 +20,7 @@ No alto ficam a situação, o **Valor de tabela**, o **Preço por m²** e a **Av
 
 ## Ver quem reservou
 
-Em uma unidade reservada, a ficha mostra o código da reserva, o cliente, o corretor, o prazo e o valor do fluxo. **Abrir a venda →** leva ao negócio.
+Em uma unidade reservada, a ficha mostra o código da reserva, o cliente, o corretor, o prazo e o valor do fluxo. **Abrir a venda →** leva ao negócio. Se a reserva ainda não virou venda, aparece **Abrir a venda agora**, que cria o negócio na esteira de Vendas.
 
 ![Quadro da reserva com cliente, corretor, prazo e fluxo](/images/manual/disposicao/ver-a-ficha-3.webp)
 

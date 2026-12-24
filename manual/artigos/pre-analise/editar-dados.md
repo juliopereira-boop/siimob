@@ -26,7 +26,7 @@ O campo **Prazo desta etapa** mostra quanto falta e desde quando o processo est�
 
 **A unidade aparece na lista, mas não consigo escolher.** Ela já está reservada, vendida ou bloqueada. A situação vem escrita ao lado do código.
 
-**O campo Analista está travado.** A empresa usa o Ciclo de Distribuição, que escolhe o analista sozinho.
+**O campo Analista está travado.** A empresa usa o [Ciclo de Distribuição](/manual/configuracoes/distribuir-pre-analises-entre-analistas), que escolhe o analista sozinho.
 
 **Trocar a unidade reserva a nova?** Não. Continua sendo só a unidade de interesse.
 

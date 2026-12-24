@@ -37,7 +37,7 @@ O campo exigido ganha um asterisco. Se ficar vazio, o assistente não avança e 
 
 ## Dúvidas comuns
 
-**Não sei quem será o analista na hora de criar.** Deixe a exigência desmarcada, ou ligue o ciclo de distribuição para o sistema escolher.
+**Não sei quem será o analista na hora de criar.** Deixe a exigência desmarcada, ou [ligue o Ciclo de Distribuição](/manual/configuracoes/distribuir-pre-analises-entre-analistas) para o sistema escolher.
 
 ## Veja também
 

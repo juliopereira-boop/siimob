@@ -29,6 +29,10 @@ O fluxo é o roteiro da ELIA. Ele começa quando chega uma mensagem e segue de e
 
 ![Botão Ligar próxima etapa (1) e a lista Próxima etapa (2)](/images/manual/atendimento/montar-o-fluxo-da-elia-3.webp)
 
+Em **Se o texto contém** e **Verificar qualificação** há dois destinos. **Ligar próxima etapa** define o caminho do sim, e **Ligar caminho alternativo** define o do não.
+
+Para tirar uma etapa, clique nela e em **Excluir nó**.
+
 Todas as etapas precisam estar ligadas e o caminho não pode voltar para trás. O limite é de 30 etapas.
 
 ## O que cada etapa faz
@@ -42,7 +46,7 @@ Todas as etapas precisam estar ligadas e o caminho não pode voltar para trás. 
 - **Distribuir pela roleta**: entrega ao próximo corretor.
 - **Aguardar**: espera o tempo que você definir antes de seguir.
 - **Encaminhar para humano**: passa a conversa ao responsável do perfil.
-- **Criar agendamento**: marca um compromisso no Google Agenda. Pede um texto em formato técnico; fale com o suporte antes de usar.
+- **Criar agendamento**: marca um compromisso no Google Agenda. Só funciona com **Agendamento pela ELIA** marcado no perfil da agente. Pede um texto em formato técnico; fale com o suporte antes de usar.
 - **Encerrar fluxo**: termina ali.
 
 ## Usar dados do cliente no texto
