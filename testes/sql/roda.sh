@@ -242,6 +242,23 @@ psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-portais.sql
 bash testes/sql/prova-portais-concorrencia.sh "$PORTA" "$BANCO"
 
+# Assinatura eletrônica: Comercial e Locação já carregados. O cofre (vault) é do
+# Supabase; aqui um esboço com a mesma interface basta. Duas vezes.
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 -c "
+  create schema if not exists vault;
+  create table if not exists vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text);
+  create or replace view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;
+  create or replace function vault.create_secret(new_secret text, new_name text default null) returns uuid
+    language sql as 'insert into vault.secrets (secret, name) values (new_secret, new_name) returning id';
+  create or replace function vault.update_secret(secret_id uuid, new_secret text) returns void
+    language sql as 'update vault.secrets set secret = new_secret where id = secret_id';"
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-25_assinatura_eletronica.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-assinatura.sql
+
 # Senha do parceiro fora da API (roda DEPOIS da tela nova, por isso é outro arquivo).
 for i in 1 2; do
   psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
