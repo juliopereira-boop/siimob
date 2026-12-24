@@ -212,6 +212,26 @@ const visivel = (p, sel) =>
   }
 
   // ── 4. Despachante e empresa sem Registro ─────────────────────────────────
+  console.log('\nFoco atrasado (computador lento)');
+  {
+    // O foco automático do passo sai num setTimeout de 40 ms. Num computador
+    // ocupado ele chega quando a pessoa já está na senha, e as letras iam para o CPF.
+    const { ctx, p } = await nova(b, {});
+    await p.addInitScript(() => {
+      const original = window.setTimeout;
+      window.setTimeout = (f, ms, ...r) => original(f, ms === 40 ? 600 : ms, ...r);
+    });
+    await p.goto(BASE + '/login?empresa=thecred', { waitUntil: 'load' });
+    await p.locator('.en-perfil').first().click();
+    await p.click('#en-senha');
+    await p.waitForTimeout(800);
+    checa(
+      'o foco atrasado não tira a pessoa do campo em que ela já está',
+      (await p.evaluate(() => document.activeElement.id)) === 'en-senha'
+    );
+    await ctx.close();
+  }
+
   console.log('\nDespachante e perfis por módulo');
   {
     const { ctx, p, erros, chamadas } = await nova(b, { papel: { role: 'partner', type: 'despachante' } });

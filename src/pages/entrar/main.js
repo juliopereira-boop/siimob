@@ -82,7 +82,12 @@ function irPara(qual) {
   const foco = { empresa: 'en-empresa', senha: 'en-cpf' }[qual];
   if (qual === 'perfil')
     setTimeout(() => /** @type {HTMLElement|null} */ ($('en-perfis').querySelector('button'))?.focus(), 40);
-  else if (foco) setTimeout(() => input(foco).focus(), 40);
+  else if (foco)
+    setTimeout(() => {
+      // Num computador lento isto chega depois de a pessoa já ter clicado noutro
+      // campo do passo: tirar o foco dela mandaria a senha para dentro do CPF.
+      if (!$(`et-${qual}`).contains(document.activeElement)) input(foco).focus();
+    }, 40);
 }
 
 function erro(/** @type {string} */ id, /** @type {string} */ msg) {
