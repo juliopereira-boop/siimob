@@ -35,7 +35,7 @@ Aparece **Perfil atualizado com sucesso.**
 
 **Os meus dados aparecem embaçados.** É a proteção de dados pessoais. Clique no campo para ver o que está escrito.
 
-**Que senha escolher?** Use 8 caracteres ou mais, misture letras e números e não repita a de outro sistema.
+**Que senha escolher?** Ela precisa ter pelo menos 8 caracteres. Misture letras e números e não repita a de outro sistema.
 
 ## Veja também
 

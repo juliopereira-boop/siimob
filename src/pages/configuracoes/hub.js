@@ -287,7 +287,7 @@ export function cfgModsVista(nome, titulo, corpoHtml) {
   el.style.display = 'none';
   el.innerHTML = `
     <div class="cfg-view-hdr">
-      <button class="cfg-back-btn" data-acao="closeCfgView">← Configuracoes</button>
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
       <div class="cfg-view-title">${esc(titulo)}</div>
     </div>${corpoHtml}`;
   host.appendChild(el);

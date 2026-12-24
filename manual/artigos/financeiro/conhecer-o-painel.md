@@ -19,7 +19,7 @@ O **Painel** é a primeira tela do **Financeiro**. Use para começar o dia saben
 
 ## Ler os quatro números do alto
 
-- **Saldo em contas**: o saldo inicial das contas, mais o que entrou, menos o que saiu.
+- **Saldo em contas**: o saldo inicial das contas, mais o que entrou, menos o que saiu. Só as contas ativas entram; se sobrou dinheiro em conta inativa, ele aparece à parte, na linha de baixo.
 - **Entrou no mês**: o que foi recebido no mês atual. Embaixo aparecem o que saiu e o resultado.
 - **Vencido a receber**: contas a receber que passaram do vencimento.
 - **Comissões a pagar**: comissões liberadas para o time que ainda não foram pagas.

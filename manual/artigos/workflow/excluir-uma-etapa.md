@@ -33,8 +33,6 @@ Mover os processos para outra etapa não resolve, porque o histórico deles aind
 - **Leve para o fim:** aumente a **Posição na ordem** para ela virar a última coluna.
 - **Tire os caminhos:** remova as ligações que chegam nela. No Repasse, ligue também [a trava](/manual/workflow/travar-ou-liberar-o-fluxo).
 
-> **Atenção:** a janela de confirmação diz que os cartões ficarão sem etapa. Isso não acontece: com processos ou histórico, a exclusão é recusada.
-
 ## Dúvidas comuns
 
 **Não consigo excluir nenhuma etapa da Pré-análise.** Na Pré-análise, a exclusão é sempre recusada, mesmo com a etapa vazia. Mude o nome ou leve para o fim.

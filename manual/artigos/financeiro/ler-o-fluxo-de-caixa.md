@@ -22,9 +22,10 @@ O fluxo de caixa mostra 12 meses de uma vez: os que já passaram e os que vêm. 
 - **Entrou** e **Saiu**: o que foi recebido e pago, pela data da baixa.
 - **Resultado**: a diferença entre os dois.
 - **A receber** e **A pagar**: o que está em aberto, pelo vencimento. As contas atrasadas entram no mês atual.
-- **Saldo projetado**: o saldo de hoje, mais o que falta receber, menos o que falta pagar, mês a mês.
+- Embaixo do **A receber** aparece quanto daquele mês vem das parcelas em aberto da **Carteira**.
+- **Saldo projetado**: o saldo de hoje das contas ativas, mais o que falta receber, menos o que falta pagar, mês a mês.
 
-> **Atenção:** as parcelas em aberto da **Carteira** não entram em **A receber** nem no **Saldo projetado**. Elas só aparecem depois de recebidas. Some essa previsão à parte, com os totais da aba **Carteira**.
+> **Atenção:** as parcelas em aberto da **Carteira** entram pelo valor original, sem a correção que ainda vai acontecer. Por isso o total pode ficar um pouco abaixo do que aparece na aba **Carteira**, que mostra o valor corrigido até hoje. Depois de recebida, a parcela passa para **Entrou**.
 
 ## Conferir o saldo de cada conta
 

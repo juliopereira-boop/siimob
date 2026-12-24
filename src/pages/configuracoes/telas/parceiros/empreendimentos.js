@@ -418,7 +418,7 @@ async function enviarEmpr(url, metodo, corpo) {
 }
 
 async function deleteEmpreendimento(id, name) {
-  if (!confirm(`Excluir o empreendimento "${name}"? Esta acao nao pode ser desfeita.`)) return;
+  if (!confirm(`Excluir o empreendimento "${name}"? Esta ação não pode ser desfeita.`)) return;
   const res = await fetch(`${A1.rest('a1_developments')}?id=eq.${id}`, {
     method: 'DELETE',
     headers: A1.headers()

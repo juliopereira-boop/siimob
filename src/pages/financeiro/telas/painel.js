@@ -16,6 +16,11 @@ export function saldos() {
   });
 }
 
+export const somaSaldos = (/** @type {any[]} */ l) => l.reduce((s, c) => s + c.saldo, 0);
+/** Quanto há em contas inativas, em centavos exatos (0,1 + 0,2 não vira "saldo"). */
+export const emInativas = (/** @type {any[]} */ l) =>
+  Math.round(somaSaldos(l.filter(c => !c.ativo)) * 100) / 100;
+
 export function painel() {
   const hoje = hojeISO();
   const ym = hoje.slice(0, 7);
@@ -27,7 +32,10 @@ export function painel() {
     l => l.tipo === 'pagar' && l.origem === 'comissao' && l.status === 'aberto'
   );
   const negMes = G.negocios.filter(n => n.status === 'ativo' && String(n.data).slice(0, 7) === ym);
-  const saldoTotal = saldos().reduce((s, c) => s + c.saldo, 0);
+  const contas = saldos();
+  const ativas = contas.filter(c => c.ativo);
+  // Conta inativa não paga nada: o dinheiro que ficou nela aparece à parte.
+  const parado = emInativas(contas);
   const prox = G.lancamentos
     .filter(l => l.status === 'aberto' && l.vencimento >= hoje && l.vencimento <= somaDias(hoje, 7))
     .slice(0, 8);
@@ -41,7 +49,11 @@ export function painel() {
         <button type="button" class="lc-btn lc-btn-forte" data-acao="fnRegrasModelo">Usar regras-modelo</button></div>`
     : '';
   return `${setup}<div class="lc-kpis">
-      ${kpi('Saldo em contas', brl(saldoTotal), `${G.contas.filter(c => c.ativo).length} conta(s)`)}
+      ${kpi(
+        'Saldo em contas',
+        brl(somaSaldos(ativas)),
+        `${ativas.length} conta(s) ativa(s)${parado ? ` · mais ${brl(parado)} em conta inativa` : ''}`
+      )}
       ${kpi('Entrou no mês', brl(entrou), `saiu ${brl(saiu)} · resultado ${brl(entrou - saiu)}`)}
       ${kpi('Vencido a receber', brl(venc('receber').reduce((s, l) => s + Number(l.valor), 0)), `${venc('receber').length} conta(s)`, venc('receber').length ? 'lc-kpi-alerta' : '')}
       ${kpi('Comissões a pagar', brl(comPagar.reduce((s, l) => s + Number(l.valor), 0)), `${negMes.length} negócio(s) no mês · ${brl(negMes.reduce((s, n) => s + Number(n.valor), 0))}`)}

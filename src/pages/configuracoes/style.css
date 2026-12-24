@@ -635,6 +635,37 @@ tbody td {
 .modal-body.hidden {
   display: none;
 }
+/* Linha das listas de despachantes, bancos e cartórios: nome de um lado, ações do
+   outro. Sem isto os botões caíam embaixo, soltos entre um cadastro e o próximo. */
+.cfg-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.cfg-list-row:last-child {
+  border-bottom: none;
+}
+.cfg-list-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.cfg-list-sub {
+  font-size: 0.74rem;
+  color: var(--t3);
+}
+/* Rodapé das janelas: botões à direita, separados do corpo por uma linha. */
+.modal-ftr {
+  padding: 0.8rem 1.25rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
 
 /* ── Form ── */
 .form-grid {
@@ -902,6 +933,15 @@ tbody td {
   align-items: flex-start;
   padding: 0.4rem 0;
   cursor: pointer;
+}
+/* Dentro do cadastro de uma pessoa a lista fica num .form-group, que põe todo
+   rótulo em maiúsculas: aqui o rótulo é o nome da permissão, como no catálogo. */
+.form-group label.pf-item {
+  font-size: inherit;
+  font-weight: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  color: inherit;
 }
 .pf-item input {
   width: 16px;
@@ -1649,6 +1689,14 @@ body.acesso-pendente {
   to {
     background-position: -200% 0;
   }
+}
+/* O painel (link da página de conexão, dados do número) vem logo acima dos
+   botões e terminava encostado neles. */
+#wo-painel:not([hidden]) + .mi-acoes {
+  margin-top: 1rem;
+}
+#wo-painel .mi-nota a {
+  overflow-wrap: anywhere;
 }
 .mi-nota {
   margin: 1rem 0 0;

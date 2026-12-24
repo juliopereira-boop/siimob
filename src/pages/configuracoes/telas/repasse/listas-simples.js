@@ -26,9 +26,15 @@ acoes({
 // (JSONB) para o que é específico de cada um. Assim não foi preciso criar
 // tabela nova nem migração.
 const SIMPLES = {
-  convenio: { titulo: 'convênio', tbody: 'convenio-tbody', colunas: 3, temNumero: false },
-  agencia: { titulo: 'agência', tbody: 'agencia-tbody', colunas: 4, temNumero: true },
-  modalidade: { titulo: 'modalidade de imóvel', tbody: 'modalidade-tbody', colunas: 3, temNumero: false }
+  convenio: { titulo: 'convênio', novo: 'Novo', tbody: 'convenio-tbody', colunas: 3, temNumero: false },
+  agencia: { titulo: 'agência', novo: 'Nova', tbody: 'agencia-tbody', colunas: 4, temNumero: true },
+  modalidade: {
+    titulo: 'modalidade de imóvel',
+    novo: 'Nova',
+    tbody: 'modalidade-tbody',
+    colunas: 3,
+    temNumero: false
+  }
 };
 export const CAD = { convenio: [], agencia: [], coordenador: [], modalidade: [], imobiliaria: [] };
 
@@ -68,7 +74,7 @@ function openSimples(tipo, id) {
   SIMPLES_ID = id || null;
   const cfg = SIMPLES[tipo];
   const r = id ? CAD[tipo].find(x => x.id === id) : null;
-  document.getElementById('simples-title').textContent = (r ? 'Editar ' : 'Novo ') + cfg.titulo;
+  document.getElementById('simples-title').textContent = `${r ? 'Editar' : cfg.novo} ${cfg.titulo}`;
   document.getElementById('simples-nome').value = r?.name || '';
   document.getElementById('simples-numero-wrap').style.display = cfg.temNumero ? '' : 'none';
   document.getElementById('simples-numero').value = (r && r.extra && r.extra.numero) || '';

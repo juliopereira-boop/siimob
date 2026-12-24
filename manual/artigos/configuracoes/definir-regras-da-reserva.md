@@ -32,10 +32,6 @@ Quando a reserva só nasce de uma pré-análise aprovada, o corretor vê esse av
 
 > **Atenção:** para reservar a partir da pré-análise, o corretor também precisa da permissão **Iniciar venda**.
 
-## Dúvidas comuns
-
-**O número de Reservas ativas por CPF está embaçado.** Clique dentro do campo para ler.
-
 ## Veja também
 
 - [Reservar a partir da pré-análise](/manual/disposicao/reservar-pela-pre-analise)

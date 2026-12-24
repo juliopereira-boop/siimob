@@ -45,7 +45,7 @@ As visitas são marcadas na ficha do lead. As avaliações e entrevistas de proc
 
 **Posso mudar um compromisso já marcado?** Não há edição. Exclua e marque de novo.
 
-**Não vejo o calendário no celular.** Em tela estreita ele não aparece no cabeçalho. Use a **Agenda do mês**, na tela Geral.
+**Não vejo o calendário no celular.** Em tela estreita ele fica no menu da conta. Toque nas suas iniciais e em **Minha agenda**.
 
 ## Veja também
 

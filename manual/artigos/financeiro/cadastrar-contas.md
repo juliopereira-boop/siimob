@@ -34,7 +34,7 @@ Cada pagamento e cada recebimento entra em uma conta. Cadastre as contas da empr
 
 ![Lista de contas com uma delas marcada como Inativa](/images/manual/financeiro/cadastrar-contas-3.webp)
 
-A conta inativa some das escolhas de pagamento e da conciliação. Os lançamentos antigos continuam como estavam, e o saldo que sobrou nela continua somado em **Saldo em contas**. Por isso, inative só quando ela estiver zerada.
+A conta inativa some das escolhas de pagamento e da conciliação. Os lançamentos antigos continuam como estavam, e o saldo que sobrou nela sai da soma do **Saldo em contas**: o Painel mostra esse valor à parte. Por isso, prefira inativar quando ela estiver zerada.
 
 > **Atenção:** não existe botão para excluir uma conta. Quando ela não for mais usada, deixe inativa.
 

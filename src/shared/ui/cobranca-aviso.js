@@ -378,7 +378,14 @@ export const A1Cobranca = (() => {
     return true;
   }
 
-  return { verificar, mesesEmAtraso, CONTATO, minhaAssinatura };
+  /** Há assinatura automática para mostrar a quem está logado? (menu da conta) */
+  async function temAssinatura() {
+    if (!A1.token || !A1.user || A1.user.role === 'partner') return false;
+    if (!ULTIMA) ULTIMA = await lerAssinatura();
+    return !!ULTIMA && !ULTIMA.isento;
+  }
+
+  return { verificar, mesesEmAtraso, CONTATO, minhaAssinatura, temAssinatura };
 })();
 
 // Roda no carregamento das telas que incluírem este arquivo.

@@ -46,7 +46,7 @@ O acesso de toda a equipe volta sozinho, alguns minutos depois da confirmação 
 
 **Perdi os dados com a suspensão?** Não. A suspensão só fecha a porta. Tudo volta como estava.
 
-**Quero ver as faturas e estou em dia.** Esta lista abre pela faixa, que só aparece quando há fatura vencida. Se precisar de uma segunda via antes, fale com o SIIMOB.
+**Quero ver as faturas e estou em dia.** Clique nas suas iniciais, no alto da tela, e em **Assinatura e faturas**. O item aparece para o gestor de empresa com a cobrança automática. Sem ele, fale com o SIIMOB.
 
 ## Veja também
 

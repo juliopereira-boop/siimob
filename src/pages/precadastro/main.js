@@ -113,7 +113,7 @@ const ERROS = {
   link_invalido: 'Este link não vale mais. Peça um novo a quem te enviou.',
   nome_vazio: 'Informe o seu nome completo.',
   cpf_invalido: 'O CPF precisa ter 11 dígitos.',
-  senha_curta: 'A senha deve ter ao menos 6 caracteres.',
+  senha_curta: 'A senha deve ter ao menos 8 caracteres.',
   cpf_duplicado: 'Já existe um cadastro com este CPF. Se você já se cadastrou, aguarde a liberação.'
 };
 
@@ -126,7 +126,7 @@ async function enviar() {
 
   if (nome.length < 3) return erro('Informe o seu nome completo.');
   if (!cpfValido(cpf)) return erro('CPF inválido. Confira os números.');
-  if (senha.length < 6) return erro('A senha deve ter ao menos 6 caracteres.');
+  if (senha.length < 8) return erro('A senha deve ter ao menos 8 caracteres.');
   if (senha !== senha2) return erro('As duas senhas não são iguais.');
 
   const btn = $('btn-enviar');

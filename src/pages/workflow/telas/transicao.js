@@ -6,7 +6,7 @@ import { expor } from '../../../shared/utils/expor.js';
 import { esc } from '../../../shared/utils/texto.js';
 import { toast } from '../base.js';
 import { definirEdges, edges, stages } from '../estado.js';
-import { WF_ACOES, WF_REQUISITOS, drv } from '../modulos.js';
+import { WF_ACOES, WF_ACOES_SEM_EFEITO, WF_REQUISITOS, drv } from '../modulos.js';
 import { drawEdges } from './quadro.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
@@ -39,7 +39,12 @@ export function abrirTransicao(id) {
 
   document.getElementById('tr-de-para').innerHTML =
     `<strong>${esc(nome(t.from_id))}</strong> &rarr; <strong>${esc(nome(t.to_id))}</strong>`;
-  document.getElementById('tr-acao').innerHTML = (WF_ACOES[tipo] || [])
+  // Ação gravada que o sistema não executa: aparece marcada como sem efeito, em
+  // vez de sumir (o seletor mostraria "nenhuma", que não é o que está salvo).
+  const opcoes = [...(WF_ACOES[tipo] || [])];
+  if (t.acao && !opcoes.some(([v]) => v === t.acao))
+    opcoes.push([t.acao, `${WF_ACOES_SEM_EFEITO[t.acao] || t.acao} (sem efeito)`]);
+  document.getElementById('tr-acao').innerHTML = opcoes
     .map(([v, r]) => `<option value="${esc(v)}"${(t.acao || '') === v ? ' selected' : ''}>${esc(r)}</option>`)
     .join('');
   document.getElementById('tr-modo').value = t.acao_modo || 'CONFIRMAR';
@@ -62,8 +67,10 @@ export function abrirTransicao(id) {
 // Modo só faz sentido com ação escolhida: "automático" sem ação nenhuma é um
 // estado que confunde quem lê a esteira depois.
 function pintarModo() {
-  const temAcao = !!document.getElementById('tr-acao').value;
-  document.getElementById('tr-modo').disabled = !temAcao;
+  const acao = document.getElementById('tr-acao').value;
+  const semEfeito = !!acao && !(WF_ACOES[drv().tipo] || []).some(([v]) => v === acao);
+  document.getElementById('tr-modo').disabled = !acao || semEfeito;
+  document.getElementById('tr-sem-efeito').style.display = semEfeito ? '' : 'none';
 }
 
 export function fecharTransicao() {

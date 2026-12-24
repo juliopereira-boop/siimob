@@ -354,6 +354,14 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   margin-bottom: 0.5rem;
 }
+/* alpha.css tira a aparência de todo campo (e a caixa de marcar é um campo): sem
+   isto a caixa fica igual marcada ou não. */
+#tr-requisitos input[type='checkbox'] {
+  -webkit-appearance: auto;
+  appearance: auto;
+  flex: none;
+  padding: 0;
+}
 .toggle-label {
   font-size: 0.8rem;
   color: #8892a4;

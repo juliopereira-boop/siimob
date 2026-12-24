@@ -3,12 +3,21 @@
 import { A1 } from '../../../../shared/api/config.js';
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { esc } from '../../../../shared/utils/texto.js';
-import { _combina, _listaEl, closeModal, idChip, toast } from '../../base.js';
+import {
+  _combina,
+  _listaEl,
+  closeModal,
+  excluirCadastro,
+  gravarCadastro,
+  idChip,
+  toast
+} from '../../base.js';
 import { G } from '../../estado.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
-  editBanco: el => editBanco(el.dataset.id),
+  editBanco: el => openBancoModal(el.dataset.id),
+  deleteBanco: el => deleteBanco(el.dataset.id),
   filtrarBancos: () => filtrarBancos(),
   openBancoModal: () => openBancoModal(),
   saveBanco: () => saveBanco()
@@ -50,7 +59,8 @@ function renderBancos() {
         </div>
         <div style="display:flex;align-items:center;gap:.4rem">
           ${idChip(b.id)}
-          <button class="btn-icon" data-acao="editBanco" data-id="${esc(b.id)}">✏️</button>
+          <button class="btn btn-ghost btn-sm" data-acao="editBanco" data-id="${esc(b.id)}">Editar</button>
+          <button class="btn btn-ghost btn-sm" style="color:#B8433A;border-color:#fecaca" data-acao="deleteBanco" data-id="${esc(b.id)}">Excluir</button>
         </div>
       </div>`
     )
@@ -60,14 +70,17 @@ function filtrarBancos() {
   renderBancos();
 }
 
-function editBanco(id) {
-  toast('Em breve: editar banco', 'info');
-}
+// O que está aberto na janela: null = cadastro novo.
+let EDITANDO = null;
+const CAMPOS = { 'banco-nome': 'nome', 'banco-codigo': 'codigo' };
 
-function openBancoModal() {
-  ['banco-nome', 'banco-codigo'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
+function openBancoModal(id) {
+  const atual = id ? (G.bancos || []).find(x => x.id === id) : null;
+  EDITANDO = atual ? atual.id : null;
+  document.getElementById('banco-title').textContent = atual ? 'Editar banco' : 'Novo banco';
+  Object.entries(CAMPOS).forEach(([campo, coluna]) => {
+    const el = document.getElementById(campo);
+    if (el) el.value = (atual && atual[coluna]) || '';
   });
   document.getElementById('banco-err').style.display = 'none';
   document.getElementById('modal-banco-bg').classList.remove('hidden');
@@ -84,19 +97,19 @@ async function saveBanco() {
   }
   errEl.style.display = 'none';
   const body = { nome, codigo: document.getElementById('banco-codigo').value.trim() || null };
-  const res = await fetch(A1.tbl('bancos'), {
-    method: 'POST',
-    headers: { ...A1.headers(), Prefer: 'return=minimal' },
-    body: JSON.stringify(body)
-  });
-  if (res.ok || res.status === 201) {
-    toast('Banco cadastrado.', 'success');
-    closeModal('modal-banco-bg');
-    G.bancosLoaded = false;
-    loadBancos();
-  } else {
-    const err = await res.json().catch(() => ({}));
-    errEl.textContent = err.message || 'Erro ao salvar.';
+  try {
+    await gravarCadastro('bancos', EDITANDO, body);
+  } catch (e) {
+    errEl.textContent = e.message || 'Erro ao salvar.';
     errEl.style.display = '';
+    return;
   }
+  toast(EDITANDO ? 'Banco atualizado.' : 'Banco cadastrado.', 'success');
+  closeModal('modal-banco-bg');
+  loadBancos();
+}
+
+async function deleteBanco(id) {
+  const atual = (G.bancos || []).find(x => x.id === id);
+  if (await excluirCadastro('bancos', id, atual?.nome)) loadBancos();
 }

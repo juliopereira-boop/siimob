@@ -90,8 +90,8 @@ async function saveProfile() {
     phone: document.getElementById('prof-phone').value.trim() || null
   };
   const pwd = document.getElementById('prof-password').value;
-  if (pwd && pwd.length < 6) {
-    profErr('A nova senha deve ter ao menos 6 caracteres.');
+  if (pwd && pwd.length < 8) {
+    profErr('A nova senha deve ter ao menos 8 caracteres.');
     return;
   }
   const btn = document.getElementById('prof-save-btn');

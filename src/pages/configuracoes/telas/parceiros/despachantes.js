@@ -3,12 +3,21 @@
 import { A1 } from '../../../../shared/api/config.js';
 import { acoes } from '../../../../shared/ui/acoes.js';
 import { esc } from '../../../../shared/utils/texto.js';
-import { _combina, _listaEl, closeModal, idChip, toast } from '../../base.js';
+import {
+  _combina,
+  _listaEl,
+  closeModal,
+  excluirCadastro,
+  gravarCadastro,
+  idChip,
+  toast
+} from '../../base.js';
 import { G } from '../../estado.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
-  editDespachante: el => editDespachante(el.dataset.id),
+  editDespachante: el => openDespModal(el.dataset.id),
+  deleteDespachante: el => deleteDespachante(el.dataset.id),
   filtrarDespachantes: () => filtrarDespachantes(),
   openDespModal: () => openDespModal(),
   saveDespachante: () => saveDespachante()
@@ -52,7 +61,8 @@ function renderDespachantes() {
         </div>
         <div style="display:flex;align-items:center;gap:.4rem">
           ${idChip(d.id)}
-          <button class="btn-icon" data-acao="editDespachante" data-id="${esc(d.id)}">✏️</button>
+          <button class="btn btn-ghost btn-sm" data-acao="editDespachante" data-id="${esc(d.id)}">Editar</button>
+          <button class="btn btn-ghost btn-sm" style="color:#B8433A;border-color:#fecaca" data-acao="deleteDespachante" data-id="${esc(d.id)}">Excluir</button>
         </div>
       </div>`
     )
@@ -62,14 +72,17 @@ function filtrarDespachantes() {
   renderDespachantes();
 }
 
-function editDespachante(id) {
-  toast('Em breve: editar despachante', 'info');
-}
+// O que está aberto na janela: null = cadastro novo.
+let EDITANDO = null;
+const CAMPOS = { 'desp-nome': 'nome', 'desp-cpf': 'cpf_cnpj', 'desp-email': 'email', 'desp-tel': 'telefone' };
 
-function openDespModal() {
-  ['desp-nome', 'desp-cpf', 'desp-email', 'desp-tel'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
+function openDespModal(id) {
+  const atual = id ? (G.despachantes || []).find(x => x.id === id) : null;
+  EDITANDO = atual ? atual.id : null;
+  document.getElementById('desp-title').textContent = atual ? 'Editar despachante' : 'Novo despachante';
+  Object.entries(CAMPOS).forEach(([campo, coluna]) => {
+    const el = document.getElementById(campo);
+    if (el) el.value = (atual && atual[coluna]) || '';
   });
   document.getElementById('desp-err').style.display = 'none';
   document.getElementById('modal-desp-bg').classList.remove('hidden');
@@ -91,19 +104,19 @@ async function saveDespachante() {
     email: document.getElementById('desp-email').value.trim() || null,
     telefone: document.getElementById('desp-tel').value.trim() || null
   };
-  const res = await fetch(A1.tbl('despachantes'), {
-    method: 'POST',
-    headers: { ...A1.headers(), Prefer: 'return=minimal' },
-    body: JSON.stringify(body)
-  });
-  if (res.ok || res.status === 201) {
-    toast('Despachante cadastrado.', 'success');
-    closeModal('modal-desp-bg');
-    G.despLoaded = false;
-    loadDespachantes();
-  } else {
-    const err = await res.json().catch(() => ({}));
-    errEl.textContent = err.message || 'Erro ao salvar.';
+  try {
+    await gravarCadastro('despachantes', EDITANDO, body);
+  } catch (e) {
+    errEl.textContent = e.message || 'Erro ao salvar.';
     errEl.style.display = '';
+    return;
   }
+  toast(EDITANDO ? 'Despachante atualizado.' : 'Despachante cadastrado.', 'success');
+  closeModal('modal-desp-bg');
+  loadDespachantes();
+}
+
+async function deleteDespachante(id) {
+  const atual = (G.despachantes || []).find(x => x.id === id);
+  if (await excluirCadastro('despachantes', id, atual?.nome)) loadDespachantes();
 }

@@ -30,7 +30,14 @@ Registre aqui os bancos e os cartórios da operação, com os códigos oficiais 
 
 ![Novo cartório preenchido](/images/manual/configuracoes/cadastrar-bancos-e-cartorios-3.webp)
 
-> **Atenção:** confira os dados antes de salvar. O lápis da lista ainda não abre a edição e não há botão de excluir.
+## Editar ou excluir
+
+Na linha do banco ou do cartório:
+
+- **Editar:** abre os dados para corrigir. Clique em **Salvar** no fim.
+- **Excluir:** pede confirmação e apaga o cadastro.
+
+> **Atenção:** a exclusão não tem volta. Se o cadastro já estiver em uso em outros registros, o sistema recusa e avisa.
 
 ## Dúvidas comuns
 

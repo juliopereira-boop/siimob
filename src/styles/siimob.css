@@ -1249,9 +1249,8 @@ a.sb-kpi:hover {
     padding-left: 0.35rem;
     margin-left: 0;
   }
-  /* A agenda e os avisos saem do topo em tela estreita: eles estão a um toque
-     de distância dentro das telas, e aqui roubavam o espaço dos módulos, que é
-     a navegação de verdade. */
+  /* A agenda e os avisos saem do topo em tela estreita, onde roubavam o espaço
+     dos módulos, e passam para dentro do menu da conta (a1MenuPessoa). */
   .sb-cromo-dir .sb-icone {
     display: none;
   }
@@ -1430,6 +1429,12 @@ a.sb-kpi:hover {
   min-width: 0;
   flex: 1;
 }
+/* São <span>: sem display:block o corte com reticências não vale e o título
+   comprido passava por cima da hora, na linha ao lado. */
+.sb-item-t,
+.sb-item-s {
+  display: block;
+}
 .sb-item-t {
   font-size: 0.785rem;
   font-weight: 600;
@@ -1505,6 +1510,27 @@ a.sb-kpi:hover {
   color: var(--sb-tinta2);
   text-align: left;
   text-decoration: none;
+}
+.sb-menu-item[hidden] {
+  display: none;
+}
+/* Agenda e avisos: só aparecem aqui quando os ícones do topo somem. */
+@media (min-width: 901px) {
+  .sb-menu-item.sb-menu-estreito {
+    display: none;
+  }
+}
+.sb-menu-n {
+  margin-left: auto;
+  min-width: 1.2rem;
+  padding: 0 0.35rem;
+  border-radius: 99px;
+  background: var(--sb-tijolo);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.2rem;
+  text-align: center;
 }
 .sb-menu-item svg {
   width: 15px;

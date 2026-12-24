@@ -35,7 +35,7 @@ A cor ajuda a ordenar o dia: vermelho já passou do prazo.
 
 **O número é menor que a lista.** Certo. O número conta só o que venceu ou é para hoje.
 
-**Não vejo o sino no celular.** Em tela estreita ele não aparece. Use a agenda do mês, na tela Geral.
+**Não vejo o sino no celular.** Em tela estreita ele fica no menu da conta. Toque nas suas iniciais e em **Avisos**.
 
 ## Veja também
 
