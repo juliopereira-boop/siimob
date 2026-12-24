@@ -37,7 +37,7 @@ Mover os processos para outra etapa não resolve, porque o histórico deles aind
 
 ## Dúvidas comuns
 
-**Não consigo excluir nenhuma etapa da Pré-análise.** Na Pré-análise, a exclusão é sempre recusada, mesmo com a etapa vazia. Mude o nome ou leve para o fim.
+**Na Pré-análise e na Venda também funciona?** Sim. Nelas, basta que nenhum processo esteja na etapa naquele momento.
 
 **Excluí por engano.** Não há como desfazer. Crie a etapa de novo e refaça as ligações.
 
