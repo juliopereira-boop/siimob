@@ -352,7 +352,7 @@ const salvar = async p => {
   );
 
   await vista(p, 'contratos');
-  checa('vista na URL', /vista=contratos/.test(p.url()));
+  checa('vista na URL', /\/locacao\/contratos$/.test(p.url()));
   const tc = await texto(p);
   checa('contratos: ativo e rascunho listados', /Ativo/.test(tc) && /Rascunho/.test(tc));
   checa('contratos: fiador aparece', /Fábio/.test(tc));

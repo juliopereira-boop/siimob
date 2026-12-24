@@ -565,8 +565,8 @@ const vistasDoCasco = p =>
       'a sub-barra da Venda oferece Andamento, Listagem e Dashboard',
       menu.length === 3 &&
         menu[0] === 'Andamento → /thecred/comercial' &&
-        menu[1] === 'Listagem → /thecred/comercial-listagem' &&
-        menu[2] === 'Dashboard → /thecred/comercial?vista=dashboard',
+        menu[1] === 'Listagem → /thecred/comercial/listagem' &&
+        menu[2] === 'Dashboard → /thecred/comercial/dashboard',
       JSON.stringify(menu)
     );
 

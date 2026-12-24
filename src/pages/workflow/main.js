@@ -5,6 +5,7 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { criarRota } from '../../shared/ui/rota.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -23,7 +24,11 @@ acoes({
   ajudaSeloLeads: () => ajudaSeloLeads(),
   apagarTransicao: () => apagarTransicao(),
   autoLayout: () => autoLayout(),
-  changeModule: el => changeModule(el.dataset.mod ?? el.value),
+  changeModule: async el => {
+    const m = el.dataset.mod ?? el.value;
+    await changeModule(m);
+    if (MODULE === m) ROTA.ir(enderecoDoModulo(m));
+  },
   closeEditPanel: () => closeEditPanel(),
   deleteStage: () => deleteStage(),
   fecharTransicao: () => fecharTransicao(),
@@ -349,14 +354,14 @@ async function init() {
     .map(m => `<option value="${m.key}">${m.icone} ${m.label}</option>`)
     .join('');
 
-  const params = new URLSearchParams(location.search);
-  const requested = params.get('module') || 'repasse';
+  const requested = moduloDoEndereco(ROTA.inicial('module') || 'repasse');
 
   // se o módulo solicitado não está ativo, usa o primeiro disponível
   MODULE = activeKeys.has(requested)
     ? requested
     : WF_MODULES.find(m => activeKeys.has(m.key))?.key || 'repasse';
   montarBotoesDeModulo(activeKeys);
+  ROTA.trocar(enderecoDoModulo(MODULE));
 
   // se o módulo solicitado estava bloqueado, avisa
   if (requested !== MODULE) {
@@ -1270,9 +1275,15 @@ function epErro(msg) {
 }
 
 // ─── Module switch ────────────────────────────────────────────────────────────
+// /cliente/workflow/pre-analise. O endereço antigo (?module=PRE_ANALISE) vale.
+const enderecoDoModulo = m => m.toLowerCase().replace(/_/g, '-');
+const moduloDoEndereco = sub =>
+  (WF_MODULES.find(m => m.key === sub || enderecoDoModulo(m.key) === sub) || { key: sub }).key;
+const ROTA = criarRota('workflow', sub => changeModule(moduloDoEndereco(sub || 'repasse')));
+
 async function changeModule(m) {
   // A lista só traz o que o cliente tem, então não existe mais opção travada.
-  // Ainda assim, quem chega por ?module= de um módulo não liberado não passa:
+  // Ainda assim, quem chega pelo endereço de um módulo não liberado não passa:
   // o guarda de verdade é o RLS, este aqui só evita a tela vazia sem explicação.
   if (!document.querySelector(`#module-sel option[value="${m}"]`)) {
     toast('Módulo não liberado para este cliente', 'error');
@@ -1285,7 +1296,6 @@ async function changeModule(m) {
   document.getElementById('wf-module-label').textContent =
     `— ${WF_MODULES.find(x => x.key === m)?.label || m}`;
   marcarModuloAtivo();
-  history.replaceState(null, '', `?module=${m}`);
   await load();
 }
 

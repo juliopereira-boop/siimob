@@ -277,9 +277,10 @@ const G = {
 // (o histórico do processo, a permissão de criar, o espaço não separável do
 // importador do CV: cada um tinha ficado para trás em alguma cópia). Agora são
 // uma tela só, e o endereço decide a vista:
-//   /cliente/repasse   → Dashboard
-//   /cliente/andamento → quadro
-//   /cliente/listagem  → lista
+//   /cliente/repasse           → Dashboard
+//   /cliente/repasse/andamento → quadro
+//   /cliente/repasse/listagem  → lista
+// Os endereços antigos (/cliente/andamento e /cliente/listagem) continuam valendo.
 const VISTA = /\/andamento(\.html)?\/?$/.test(location.pathname)
   ? 'andamento'
   : /\/listagem(\.html)?\/?$/.test(location.pathname)
@@ -483,16 +484,16 @@ async function init() {
         ...((G.dashboardsPermitidos || []).includes('repasse')
           ? [{ rot: 'Dashboard do Repasse', href: `/${G.slug}/repasse`, ativo: true }]
           : []),
-        { rot: 'Andamento', href: `/${G.slug}/andamento` },
-        { rot: 'Listagem', href: `/${G.slug}/listagem` }
+        { rot: 'Andamento', href: `/${G.slug}/repasse/andamento` },
+        { rot: 'Listagem', href: `/${G.slug}/repasse/listagem` }
       ]
     });
   } else if (VISTA === 'dashboard') {
     const _subDashboard = [];
     if (G.permiteDashboard) _subDashboard.push({ rot: 'Dashboard', href: `/${G.slug}/repasse`, ativo: true });
     _subDashboard.push(
-      { rot: 'Andamento', href: `/${G.slug}/andamento` },
-      { rot: 'Listagem', href: `/${G.slug}/listagem` }
+      { rot: 'Andamento', href: `/${G.slug}/repasse/andamento` },
+      { rot: 'Listagem', href: `/${G.slug}/repasse/listagem` }
     );
     await a1MontarShell(document.getElementById('sb-casco'), {
       ativo: 'geral',
@@ -507,8 +508,8 @@ async function init() {
       perfil: true,
       sub: [
         { rot: 'Dashboard do Repasse', href: `/${G.slug}/repasse` },
-        { rot: 'Andamento', href: `/${G.slug}/andamento`, ativo: VISTA === 'andamento' },
-        { rot: 'Listagem', href: `/${G.slug}/listagem`, ativo: VISTA === 'listagem' }
+        { rot: 'Andamento', href: `/${G.slug}/repasse/andamento`, ativo: VISTA === 'andamento' },
+        { rot: 'Listagem', href: `/${G.slug}/repasse/listagem`, ativo: VISTA === 'listagem' }
       ]
     });
   }
@@ -519,7 +520,7 @@ async function init() {
     ['link-wf-rg', 'registro']
   ].forEach(([id, mod]) => {
     const el = document.getElementById(id);
-    if (el) el.href = `/${G.slug}/workflow?module=${mod}`;
+    if (el) el.href = `/${G.slug}/workflow/${mod}`;
   });
 
   // Item 1: esconde itens exclusivos do gestor ANTES de qualquer await (evita o "flash" p/ o usuário correspondente)
@@ -671,7 +672,8 @@ async function init() {
     const _params = new URLSearchParams(location.search);
     const _view = _params.get('view');
     if (_params.get('tab') === 'config') window.location.replace(`/${G.slug}/configuracoes`);
-    else if (_view === 'andamento' || _view === 'listagem') window.location.replace(`/${G.slug}/${_view}`);
+    else if (_view === 'andamento' || _view === 'listagem')
+      window.location.replace(`/${G.slug}/repasse/${_view}`);
     return;
   }
   renderPipeline();
@@ -1375,7 +1377,7 @@ function _populateFilterOptions() {
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 function gotoRegistro(view) {
-  window.location.href = `/${G.slug}/registro?view=${view || 'andamento'}`;
+  window.location.href = `/${G.slug}/registro${view === 'listagem' ? '/listagem' : ''}`;
 }
 
 function switchTab(tab, el) {
@@ -1956,7 +1958,7 @@ function renderDonutChart(cases, sm) {
 function renderFunilDetail(cases, sm) {
   const el = document.getElementById('funil-detail-list');
   if (!G.stages.length) {
-    el.innerHTML = `<span style="color:var(--t3);font-size:.77rem">Nenhuma etapa configurada. <a href="/${G.slug}/workflow?module=repasse" style="color:var(--violet)">Editar workflow</a></span>`;
+    el.innerHTML = `<span style="color:var(--t3);font-size:.77rem">Nenhuma etapa configurada. <a href="/${G.slug}/workflow/repasse" style="color:var(--violet)">Editar workflow</a></span>`;
     return;
   }
   const total = cases.length;
@@ -2214,7 +2216,7 @@ function renderKanban() {
   const vis = G.stages;
 
   if (!vis.length) {
-    board.innerHTML = `<div style="color:var(--t3);font-size:.8rem;padding:1rem">Nenhuma etapa configurada. <a href="/${G.slug}/workflow?module=repasse" style="color:var(--violet)">Editar workflow</a></div>`;
+    board.innerHTML = `<div style="color:var(--t3);font-size:.8rem;padding:1rem">Nenhuma etapa configurada. <a href="/${G.slug}/workflow/repasse" style="color:var(--violet)">Editar workflow</a></div>`;
     return;
   }
   const byStage = {};

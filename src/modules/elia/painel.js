@@ -1,6 +1,7 @@
 import { A1, A1_URL } from '../../shared/api/config.js';
 import { esc } from '../../shared/utils/texto.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { criarRota } from '../../shared/ui/rota.js';
 import '../../shared/ui/lgpd.js';
 import './painel.css';
 
@@ -170,7 +171,13 @@ export async function eliaMontar(panel) {
   let googleErro = 'A conexão com o Google não foi concluída.';
   if (googleCode) history.replaceState(null, '', location.pathname);
   let state;
-  let tab = google || googleCode ? 'agenda' : 'perfil';
+  // /cliente/configuracoes/elia/<aba>; o Perfil é a entrada.
+  const rota = criarRota('configuracoes/elia', sub => {
+    tab = Object.hasOwn(tabs, sub) ? sub : 'perfil';
+    render();
+  });
+  let tab = google || googleCode ? 'agenda' : Object.hasOwn(tabs, rota.atual) ? rota.atual : 'perfil';
+  rota.trocar(tab === 'perfil' ? '' : tab);
   let selectedNode = '';
   let linking = null;
   let contacts = [];
@@ -748,6 +755,7 @@ export async function eliaMontar(panel) {
     eliaMudou: el => mudou(el),
     eliaAba: rodar(async (button, { key }) => {
       tab = key;
+      rota.ir(key === 'perfil' ? '' : key);
       render();
       nav.querySelector('[aria-current="true"]').focus();
       tell('');

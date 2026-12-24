@@ -28,6 +28,8 @@ const subAtivo = p =>
   console.log('== REPASSE: cada endereço abre a sua vista ==');
   for (const [rota, vista] of [
     ['thecred/repasse', 'dashboard'],
+    ['thecred/repasse/andamento', 'andamento'],
+    ['thecred/repasse/listagem', 'listagem'],
     ['thecred/andamento', 'andamento'],
     ['thecred/listagem', 'listagem'],
     ['andamento.html', 'andamento'],
@@ -84,6 +86,7 @@ const subAtivo = p =>
   console.log('\n== REGISTRO: cada endereço abre a sua vista ==');
   for (const [rota, vista] of [
     ['thecred/registro', 'kanban'],
+    ['thecred/registro/listagem', 'lista'],
     ['thecred/registro-listagem', 'lista'],
     ['registro-listagem.html', 'lista']
   ]) {

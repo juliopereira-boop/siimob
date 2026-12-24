@@ -118,8 +118,8 @@ export const A1_MODULOS = [
     icone: 'lead',
     vistas: [
       ['Andamento', 'crm'],
-      ['Listagem', 'crm?vista=listagem'],
-      ['Dashboard', 'crm?vista=dashboard']
+      ['Listagem', 'crm/listagem'],
+      ['Dashboard', 'crm/dashboard']
     ]
   },
   {
@@ -128,8 +128,8 @@ export const A1_MODULOS = [
     icone: 'pre',
     vistas: [
       ['Andamento', 'pre-analise'],
-      ['Listagem', 'pre-analise-listagem'],
-      ['Dashboard', 'pre-analise?vista=dashboard']
+      ['Listagem', 'pre-analise/listagem'],
+      ['Dashboard', 'pre-analise/dashboard']
     ]
   },
   // A Disposição vem antes da Venda porque é na planta que a venda começa: a
@@ -140,8 +140,8 @@ export const A1_MODULOS = [
     icone: 'disposicao',
     vistas: [
       ['Mapa', 'disposicao'],
-      ['Reservas', 'disposicao?vista=reservas'],
-      ['Dashboard', 'disposicao?vista=dashboard']
+      ['Reservas', 'disposicao/reservas'],
+      ['Dashboard', 'disposicao/dashboard']
     ]
   },
   {
@@ -150,8 +150,8 @@ export const A1_MODULOS = [
     icone: 'venda',
     vistas: [
       ['Andamento', 'comercial'],
-      ['Listagem', 'comercial-listagem'],
-      ['Dashboard', 'comercial?vista=dashboard']
+      ['Listagem', 'comercial/listagem'],
+      ['Dashboard', 'comercial/dashboard']
     ]
   },
   {
@@ -159,8 +159,8 @@ export const A1_MODULOS = [
     rotulo: 'Repasse',
     icone: 'repasse',
     vistas: [
-      ['Andamento', 'andamento'],
-      ['Listagem', 'listagem']
+      ['Andamento', 'repasse/andamento'],
+      ['Listagem', 'repasse/listagem']
     ]
   },
   {
@@ -169,7 +169,7 @@ export const A1_MODULOS = [
     icone: 'registro',
     vistas: [
       ['Andamento', 'registro'],
-      ['Listagem', 'registro-listagem']
+      ['Listagem', 'registro/listagem']
     ]
   },
   // Locação é do gestor (o banco só abre as tabelas para quem não é parceiro):
@@ -181,11 +181,11 @@ export const A1_MODULOS = [
     soGestor: true,
     vistas: [
       ['Painel', 'locacao'],
-      ['Contratos', 'locacao?vista=contratos'],
-      ['Cobranças', 'locacao?vista=cobrancas'],
-      ['Repasses', 'locacao?vista=repasses'],
-      ['Imóveis', 'locacao?vista=imoveis'],
-      ['Pessoas', 'locacao?vista=pessoas']
+      ['Contratos', 'locacao/contratos'],
+      ['Cobranças', 'locacao/cobrancas'],
+      ['Repasses', 'locacao/repasses'],
+      ['Imóveis', 'locacao/imoveis'],
+      ['Pessoas', 'locacao/pessoas']
     ]
   },
   // Financeiro: o gestor vê tudo; o parceiro, só as próprias comissões (a tela
@@ -196,14 +196,14 @@ export const A1_MODULOS = [
     icone: 'financeiro',
     vistas: [
       ['Painel', 'financeiro'],
-      ['Negócios', 'financeiro?vista=negocios'],
-      ['Comissões', 'financeiro?vista=comissoes'],
-      ['Carteira', 'financeiro?vista=carteira'],
-      ['A receber', 'financeiro?vista=receber'],
-      ['A pagar', 'financeiro?vista=pagar'],
-      ['Conciliação', 'financeiro?vista=conciliacao'],
-      ['Fluxo de caixa', 'financeiro?vista=fluxo'],
-      ['DRE', 'financeiro?vista=dre']
+      ['Negócios', 'financeiro/negocios'],
+      ['Comissões', 'financeiro/comissoes'],
+      ['Carteira', 'financeiro/carteira'],
+      ['A receber', 'financeiro/receber'],
+      ['A pagar', 'financeiro/pagar'],
+      ['Conciliação', 'financeiro/conciliacao'],
+      ['Fluxo de caixa', 'financeiro/fluxo'],
+      ['DRE', 'financeiro/dre']
     ]
   }
 ];
@@ -801,7 +801,10 @@ export function a1VistaDaURL() {
   const q = new URLSearchParams(location.search).get('vista');
   if (q === 'listagem' || q === 'andamento' || q === 'dashboard') return q;
   if (new URLSearchParams(location.search).get('tab') === 'dash') return 'dashboard';
-  return /-listagem\/?$/.test(location.pathname) ? 'listagem' : 'andamento';
+  // /cliente/comercial/dashboard, /cliente/comercial/listagem e o endereço antigo
+  // da listagem (/cliente/comercial-listagem).
+  if (/\/dashboard\/?$/.test(location.pathname)) return 'dashboard';
+  return /[-/]listagem\/?$/.test(location.pathname) ? 'listagem' : 'andamento';
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -827,7 +830,7 @@ export let A1_PALETA = {
 // recortada na tela, e a paleta mostraria nomes que ele não pode ver.
 const A1_PALETA_MODULOS = {
   crm: { rotulo: 'Leads', icone: 'lead', rota: 'crm' },
-  repasse: { rotulo: 'Repasse', icone: 'repasse', rota: 'andamento' },
+  repasse: { rotulo: 'Repasse', icone: 'repasse', rota: 'repasse/andamento' },
   registro: { rotulo: 'Registro', icone: 'registro', rota: 'registro' }
 };
 
@@ -2506,7 +2509,7 @@ export async function a1AgendaDesenhar() {
               <a
                 class="sb-item"
                 data-tom="${tipoReal === 'entrevista' ? 'info' : 'atento'}"
-                href="/${a1Esc(A1.slug || '')}/andamento?abrir=${encodeURIComponent(i.id)}"
+                href="/${a1Esc(A1.slug || '')}/repasse/andamento?abrir=${encodeURIComponent(i.id)}"
               >
 
                 <span
@@ -2750,7 +2753,7 @@ export async function a1AvisosCarregar() {
               titulo: c.client_name || 'Sem nome',
               sub: 'Avaliação · ' + (c.stage_name || ''),
               quando: dias < 0 ? `venceu há ${-dias}d` : dias === 0 ? 'vence hoje' : `em ${dias}d`,
-              href: `/${A1.slug}/andamento?abrir=${encodeURIComponent(c.id)}`
+              href: `/${A1.slug}/repasse/andamento?abrir=${encodeURIComponent(c.id)}`
             };
           })
         )
@@ -2770,7 +2773,7 @@ export async function a1AvisosCarregar() {
             titulo: c.client_name || 'Sem nome',
             sub: 'Entrevista hoje' + (c.stage_name ? ' · ' + c.stage_name : ''),
             quando: String(c.agendamento_data || '').slice(11, 16),
-            href: `/${A1.slug}/andamento?abrir=${encodeURIComponent(c.id)}`
+            href: `/${A1.slug}/repasse/andamento?abrir=${encodeURIComponent(c.id)}`
           }))
         )
     );

@@ -86,9 +86,9 @@ function applyCustomLogo() {
 // Quadro e Listagem do Registro eram dois arquivos, e a Listagem tinha ficado
 // para trás: criar processo por ela perdia o telefone e os vínculos, e arquivar
 // ou salvar dizia "ok" mesmo com o banco recusando. Agora são uma tela só, e o
-// endereço decide a vista: /cliente/registro → quadro, /cliente/registro-listagem
+// endereço decide a vista: /cliente/registro → quadro, /cliente/registro/listagem
 // → lista.
-const VISTA = /\/registro-listagem(\.html)?\/?$/.test(location.pathname) ? 'lista' : 'kanban';
+const VISTA = /\/registro[-/]listagem(\.html)?\/?$/.test(location.pathname) ? 'lista' : 'kanban';
 
 async function init() {
   applyCustomLogo();
@@ -117,7 +117,7 @@ async function init() {
     vista: VISTA === 'lista' ? 'listagem' : 'andamento',
     sub: [
       { rot: 'Andamento', href: `/${G.slug}/registro`, ativo: VISTA === 'kanban' },
-      { rot: 'Listagem', href: `/${G.slug}/registro-listagem`, ativo: VISTA === 'lista' }
+      { rot: 'Listagem', href: `/${G.slug}/registro/listagem`, ativo: VISTA === 'lista' }
     ]
   });
   document.title = VISTA === 'lista' ? 'Registro — Listagem — SIIMOB' : 'Registro — SIIMOB';
@@ -128,7 +128,7 @@ async function init() {
     ['link-wf-rg', 'registro']
   ].forEach(([id, mod]) => {
     const el = document.getElementById(id);
-    if (el) el.href = `/${G.slug}/workflow?module=${mod}`;
+    if (el) el.href = `/${G.slug}/workflow/${mod}`;
   });
 
   // A vista certa aparece já aqui, antes da carga. O painel nascia visível e
@@ -1196,9 +1196,9 @@ function gotoRepasse(target) {
   } else if (target === 'config') {
     window.location.href = `/${G.slug}/configuracoes`;
   } else if (target === 'listagem') {
-    window.location.href = `/${G.slug}/listagem`;
+    window.location.href = `/${G.slug}/repasse/listagem`;
   } else {
-    window.location.href = `/${G.slug}/andamento`;
+    window.location.href = `/${G.slug}/repasse/andamento`;
   }
 }
 

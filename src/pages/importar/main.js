@@ -687,7 +687,7 @@ async function importar() {
     );
     document.getElementById('imp-antes').innerHTML =
       `<div class="aviso ${erros ? 'a-alerta' : 'a-ok'}">Importação concluída: <b>${feitos}</b> processo(s) no pipeline${erros ? `, <b>${erros}</b> com erro (veja o registro abaixo)` : ''}.
-       <a href="/${esc(G.slug)}/andamento" style="color:inherit;font-weight:700">Abrir o pipeline →</a></div>`;
+       <a href="/${esc(G.slug)}/repasse/andamento" style="color:inherit;font-weight:700">Abrir o pipeline →</a></div>`;
   } catch (e) {
     reg(`! Parou: ${esc(e.message)}`, 'er');
     btn.disabled = false;

@@ -6,7 +6,7 @@ async function iniciar() {
   const panel = document.querySelector('.elia-panel');
   const status = panel.querySelector('[data-el-status]');
   const slug = encodeURIComponent(A1.slug || '');
-  panel.querySelector('.elia-back').href = `/${slug}/configuracoes#integracoes`;
+  panel.querySelector('.elia-back').href = `/${slug}/configuracoes/integracoes`;
 
   try {
     a1RequireAuth(['owner', 'admin']);

@@ -41,7 +41,7 @@ import {
 } from './cobranca-metricas.js';
 
 /** @type {{saRest:(t:string)=>string, saHeaders:(e?:any)=>any, toast:(m:string,t?:string)=>void,
- *          chamar:(nome:string, corpo:any)=>Promise<{status:number, corpo:any}>}|null} */
+ *          chamar:(nome:string, corpo:any)=>Promise<{status:number, corpo:any}>, aoTrocarVista?:()=>void}|null} */
 let D = null;
 let LISTA = /** @type {any} */ (null);
 let FATURAS = /** @type {any[]} */ ([]);
@@ -251,12 +251,12 @@ const nomeDe = t => {
 acoes({
   cbVista: el => {
     VISTA = el.dataset.vista || 'geral';
-    desenhar();
+    trocouVista();
   },
   cbFiltro: el => {
     FILTRO = el.dataset.filtro || 'todos';
     VISTA = 'clientes';
-    desenhar();
+    trocouVista();
   },
   cbVerFaturas: el => {
     FFAT = {
@@ -265,7 +265,7 @@ acoes({
       tenant: el.dataset.tenant || ''
     };
     VISTA = 'faturas';
-    desenhar();
+    trocouVista();
   },
   cbCsv: () => baixarCsv(),
   cbPeriodo: el => {
@@ -342,6 +342,16 @@ function falhou(e) {
   const m = String((e && e.message) || e);
   // Erro do banco vem com o código na mensagem (raise exception 'x').
   D.toast(ERROS_TXT[m] || m, 'error');
+}
+
+/** A visão aberta, como aparece no endereço ('' é a Visão geral). Com texto, troca. */
+export function cobrancaVista(/** @type {string=} */ nova) {
+  if (nova !== undefined) VISTA = ['clientes', 'faturas', 'regua'].includes(nova) ? nova : 'geral';
+  return VISTA === 'geral' ? '' : VISTA;
+}
+function trocouVista() {
+  desenhar();
+  if (D && D.aoTrocarVista) D.aoTrocarVista();
 }
 
 /** Lê tudo e desenha a aba. */

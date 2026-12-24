@@ -85,11 +85,19 @@
       "destination": "/redefinir-senha.html"
     },
     {
+      "source": "/superadmin/:pasta*",
+      "destination": "/superadmin.html"
+    },
+    {
       "source": "/:slug/login",
       "destination": "/login.html"
     },
     {
       "source": "/:slug/repasse",
+      "destination": "/repasse.html"
+    },
+    {
+      "source": "/:slug/repasse/:pasta*",
       "destination": "/repasse.html"
     },
     {
@@ -113,6 +121,10 @@
       "destination": "/registro.html"
     },
     {
+      "source": "/:slug/registro/:pasta*",
+      "destination": "/registro.html"
+    },
+    {
       "source": "/:slug/registro-listagem",
       "destination": "/registro.html"
     },
@@ -125,7 +137,15 @@
       "destination": "/crm.html"
     },
     {
+      "source": "/:slug/crm/:pasta*",
+      "destination": "/crm.html"
+    },
+    {
       "source": "/:slug/atendimento",
+      "destination": "/atendimento.html"
+    },
+    {
+      "source": "/:slug/atendimento/:pasta*",
       "destination": "/atendimento.html"
     },
     {
@@ -133,11 +153,23 @@
       "destination": "/locacao.html"
     },
     {
+      "source": "/:slug/locacao/:pasta*",
+      "destination": "/locacao.html"
+    },
+    {
       "source": "/:slug/financeiro",
       "destination": "/financeiro.html"
     },
     {
+      "source": "/:slug/financeiro/:pasta*",
+      "destination": "/financeiro.html"
+    },
+    {
       "source": "/:slug/pre-analise",
+      "destination": "/pre-analise.html"
+    },
+    {
+      "source": "/:slug/pre-analise/:pasta*",
       "destination": "/pre-analise.html"
     },
     {
@@ -149,7 +181,15 @@
       "destination": "/disposicao.html"
     },
     {
+      "source": "/:slug/disposicao/:pasta*",
+      "destination": "/disposicao.html"
+    },
+    {
       "source": "/:slug/comercial",
+      "destination": "/comercial.html"
+    },
+    {
+      "source": "/:slug/comercial/:pasta*",
       "destination": "/comercial.html"
     },
     {
@@ -173,11 +213,23 @@
       "destination": "/workflow.html"
     },
     {
+      "source": "/:slug/workflow/:pasta*",
+      "destination": "/workflow.html"
+    },
+    {
+      "source": "/:slug/configuracoes/elia/:aba",
+      "destination": "/elia.html"
+    },
+    {
       "source": "/:slug/configuracoes/elia",
       "destination": "/elia.html"
     },
     {
       "source": "/:slug/configuracoes",
+      "destination": "/configuracoes.html"
+    },
+    {
+      "source": "/:slug/configuracoes/:pasta*",
       "destination": "/configuracoes.html"
     },
     {

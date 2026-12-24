@@ -23,6 +23,7 @@ import { a1RequireAuth, a1RequireModule, a1StartHeartbeat } from '../../shared/a
 import { a1MontarShell } from '../../shared/ui/modulo-shell.js';
 import '../../shared/ui/avisos.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { criarRota } from '../../shared/ui/rota.js';
 import { F } from '../../modules/financeiro/ctx.js';
 import {
   vistaCarteira,
@@ -455,7 +456,7 @@ const tabela = (
 
 // ─── Ações ───────────────────────────────────────────────────────────────────
 acoes({
-  fnVista: el => irPara(el.dataset.vista || 'painel'),
+  fnVista: el => irPara(el.dataset.vista || 'painel', true),
   fnFechar: () => fecharModal(),
   fnFecharFundo: (el, ev) => {
     if (ev.target === el) fecharModal();
@@ -562,12 +563,12 @@ acoes({
     }, 'Configurações salvas.')
 });
 
-function irPara(/** @type {string} */ v) {
+// Cada vista tem endereço: /cliente/financeiro/<vista>; o Painel é a entrada.
+const ROTA = criarRota('financeiro', sub => irPara(sub || 'painel', false));
+
+function irPara(/** @type {string} */ v, /** @type {boolean} */ gravar) {
   G.vista = VISTAS[v] ? v : 'painel';
-  const u = new URL(location.href);
-  if (G.vista === 'painel') u.searchParams.delete('vista');
-  else u.searchParams.set('vista', G.vista);
-  history.replaceState(null, '', u);
+  if (gravar) ROTA.ir(G.vista === 'painel' ? '' : G.vista);
   document
     .querySelectorAll('.sb-sub-item[data-vista]')
     .forEach(b => b.classList.toggle('ativo', /** @type {HTMLElement} */ (b).dataset.vista === G.vista));
@@ -1458,8 +1459,9 @@ async function init() {
   G.gestor = await rpc('a1_fin_iniciar', {})
     .then(() => true)
     .catch(() => false);
-  const v = new URLSearchParams(location.search).get('vista') || 'painel';
+  const v = ROTA.inicial('vista') || 'painel';
   G.vista = VISTAS[v] ? v : 'painel';
+  if (G.vista !== v) ROTA.trocar('');
   await a1MontarShell(document.getElementById('sb-casco'), {
     ativo: 'financeiro',
     sub: G.gestor

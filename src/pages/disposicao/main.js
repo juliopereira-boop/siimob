@@ -1,6 +1,6 @@
 // ─── Disposição de unidades ──────────────────────────────────────────────────
 //
-// Três vistas, a rota decide (?vista=): o MAPA (planta de cada bloco, andar por
+// Três vistas, a rota decide (/disposicao, /disposicao/reservas, /disposicao/dashboard): o MAPA (planta de cada bloco, andar por
 // andar, com a situação de cada unidade), as RESERVAS e o PAINEL do gestor.
 //
 // O que esta tela NÃO decide: se a unidade pode ser reservada. Quem decide é
@@ -20,6 +20,7 @@ import { a1MontarShell } from '../../shared/ui/modulo-shell.js';
 import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { subrota } from '../../shared/ui/rota.js';
 import {
   STATUS,
   ORDEM_STATUS,
@@ -170,7 +171,8 @@ function toast(/** @type {string} */ msg, tipo = 'ok') {
 
 // ─── Entrada ─────────────────────────────────────────────────────────────────
 function vistaDaURL() {
-  const v = new URLSearchParams(location.search).get('vista');
+  // O link antigo trazia ?vista=.
+  const v = subrota('disposicao') || new URLSearchParams(location.search).get('vista');
   return v === 'reservas' || v === 'dashboard' ? v : 'mapa';
 }
 

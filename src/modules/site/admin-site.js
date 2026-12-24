@@ -13,7 +13,7 @@ import { acoes } from '../../shared/ui/acoes.js';
 import { ICONES } from './marca.js';
 import { markdown, minutosDeLeitura, slugDe } from './markdown.js';
 
-/** @type {{url:()=>string, key:()=>string, toast:(m:string,t?:string)=>void}} */
+/** @type {{url:()=>string, key:()=>string, toast:(m:string,t?:string)=>void, aoTrocarVista?:()=>void}} */
 const SA = { url: () => '', key: () => '', toast: () => {} };
 
 /** @type {{vista:string, config:any, links:any[], posts:any[], editLink:any, editPost:any, slugManual:boolean, aba:string}} */
@@ -44,7 +44,10 @@ const REDES = [
 ];
 
 acoes({
-  stVista: el => trocarVista(el.dataset.v || 'links'),
+  stVista: el => {
+    trocarVista(el.dataset.v || 'links');
+    if (SA.aoTrocarVista) SA.aoTrocarVista();
+  },
   stSalvarTopo: () => salvarConfig(['links_titulo', 'links_frase'], 'Topo da página salvo'),
   stSalvarCanais: () => salvarCanais(),
   stNovoLink: () => abrirLink(null),
@@ -240,6 +243,12 @@ export async function siteAdminAbrir() {
   } catch (e) {
     $('st-corpo').innerHTML = `<div class="st-erro">${esc(/** @type {Error} */ (e).message)}</div>`;
   }
+}
+
+/** A tela aberta, como aparece no endereço ('' é a Página de links). Com texto, troca. */
+export function siteAdminVista(/** @type {string=} */ nova) {
+  if (nova !== undefined) trocarVista(['canais', 'blog'].includes(nova) ? nova : 'links');
+  return ST.vista === 'links' ? '' : ST.vista;
 }
 
 function trocarVista(/** @type {string} */ v) {

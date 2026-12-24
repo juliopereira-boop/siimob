@@ -106,6 +106,7 @@ function servidor(est) {
   console.log('\n-- Conhecimento --');
   await p.click('nav [data-key="base"]');
   checa('a aba troca o título', /Conhecimento/.test(await p.textContent('[data-el-title]')));
+  checa('e o endereço', p.url().endsWith('/thecred/configuracoes/elia/base'), p.url());
   await p.click('.elia-records:has([data-key="empreendimentos"]) summary');
   await p.click('[data-acao="eliaAddItem"][data-key="empreendimentos"]');
   await p.fill('[data-record="empreendimentos"] [data-field="titulo"]', 'Residencial Jardins');
@@ -302,6 +303,22 @@ function servidor(est) {
     );
     todos.push(...g.erros.filter(e => !(recusa && /400/.test(e))));
     await g.b.close();
+  }
+
+  console.log('\n-- Cada aba tem endereço --');
+  {
+    const { b, p, erros } = await abrir('thecred/configuracoes/elia/campanhas', {
+      antes: servidor({ chamadas: [] }),
+      modulos: ['crm', 'ATENDIMENTO']
+    });
+    await p.waitForSelector('nav [data-acao="eliaAba"]');
+    const titulo = () => p.textContent('[data-el-title]');
+    checa('o endereço abre a aba', /Campanhas/.test(await titulo()), await titulo());
+    await p.click('nav [data-key="fluxo"]');
+    await p.goBack();
+    checa('voltar devolve à aba anterior', /Campanhas/.test(await titulo()), await titulo());
+    todos.push(...erros);
+    await b.close();
   }
 
   process.exit(resumo(todos) ? 1 : 0);

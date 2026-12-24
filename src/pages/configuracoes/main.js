@@ -66,6 +66,8 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { criarRota } from '../../shared/ui/rota.js';
+import { enderecoDaTela, telaDoEndereco } from './enderecos.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -105,7 +107,7 @@ exporVariavel('G', () => G);
 acoes({
   abrirValidacaoCorretores: (el, ev) => {
     ev.preventDefault();
-    openCfgView('precad');
+    irParaTela('precad');
   },
   addFlag: () => addFlag(),
   addRegional: () => addRegional(),
@@ -124,7 +126,10 @@ acoes({
   cicloRemover: el => cicloRemover(el.dataset.id),
   cicloSalvar: () => cicloSalvar(),
   cicloSelecionarVisiveis: el => cicloSelecionarVisiveis(el.dataset.marcar === 'true'),
-  closeCfgView: () => closeCfgView(),
+  closeCfgView: () => {
+    closeCfgView();
+    ROTA.ir('');
+  },
   metaConectar: () => metaConectar(),
   metaCarregarStatus: () => metaCarregarStatus(),
   metaAbrirConfig: () => metaAbrirConfig(),
@@ -210,7 +215,7 @@ acoes({
   openAnalista: el => openAnalista(el.dataset.analista ? JSON.parse(el.dataset.analista) : null),
   openBancoModal: () => openBancoModal(),
   openCartorioModal: () => openCartorioModal(),
-  openCfgView: el => openCfgView(el.dataset.view),
+  openCfgView: el => irParaTela(el.dataset.view),
   openCoordenador: el => openCoordenador(el.dataset.id ?? null),
   openCorretor: el => openCorretor(el.dataset.id ?? null),
   openDespModal: () => openDespModal(),
@@ -360,6 +365,11 @@ async function init() {
     window.location.replace(`/${G.slug}/geral`);
     return;
   }
+  // Endereço de uma tela: o hub não pisca antes dela.
+  if (ROTA.atual) {
+    document.getElementById('cfg-hub').style.display = 'none';
+    document.getElementById('cfg-abrindo').hidden = false;
+  }
   document.body.classList.remove('acesso-pendente');
   // Permissões vêm do banco a cada carregamento (o localStorage guarda só o
   // retrato do login). Sem isso, mudança de permissão feita pelo gestor só
@@ -403,7 +413,7 @@ async function init() {
     ['link-wf-rg', 'registro']
   ].forEach(([id, mod]) => {
     const el = document.getElementById(id);
-    if (el) el.href = `/${G.slug}/workflow?module=${mod}`;
+    if (el) el.href = `/${G.slug}/workflow/${mod}`;
   });
 
   // Set nav hrefs
@@ -420,109 +430,117 @@ async function init() {
   // A licença do Registro acende a aba e a seção dele. Perguntar direto à RPC e
   // testar `!!ok` acendia também quando o banco respondia um ERRO: o objeto do
   // erro é "verdadeiro", e quem não comprou o módulo via a aba.
-  a1HasModule('registro')
-    .then(ok => {
-      const tem = ok === true;
-      G.hasRegistro = tem;
-      const _dtReg = document.getElementById('dt-mod-registro');
-      if (_dtReg) _dtReg.style.display = tem ? '' : 'none';
-      if (!tem) return;
-      const tabEl = document.getElementById('tab-registro-group');
-      if (tabEl) tabEl.style.display = '';
-      const cfgEl = document.getElementById('cfg-section-registro');
-      if (cfgEl) cfgEl.style.display = '';
-    })
-    .catch(() => {});
+  LICENCAS.push(
+    a1HasModule('registro')
+      .then(ok => {
+        const tem = ok === true;
+        G.hasRegistro = tem;
+        const _dtReg = document.getElementById('dt-mod-registro');
+        if (_dtReg) _dtReg.style.display = tem ? '' : 'none';
+        if (!tem) return;
+        const tabEl = document.getElementById('tab-registro-group');
+        if (tabEl) tabEl.style.display = '';
+        const cfgEl = document.getElementById('cfg-section-registro');
+        if (cfgEl) cfgEl.style.display = '';
+      })
+      .catch(() => {})
+  );
 
   // A licença do Repasse nunca precisava ser perguntada aqui — a tela toda
   // nasceu dele. Passou a precisar quando o cadastro de Analista de Crédito
   // virou dependente de módulo: sem Repasse E sem Pré-análise não existe
   // processo para o analista analisar.
-  a1HasModule('repasse')
-    .then(ok => {
-      G.temRepasse = ok;
-      analistaCartaoConferir();
-      excDefConferir();
-      if (PERFIS && PERFIS.lista.length) perfisRender();
-    })
-    .catch(() => {});
+  LICENCAS.push(
+    a1HasModule('repasse')
+      .then(ok => {
+        G.temRepasse = ok;
+        analistaCartaoConferir();
+        excDefConferir();
+        if (PERFIS && PERFIS.lista.length) perfisRender();
+      })
+      .catch(() => {})
+  );
 
   // Assinatura eletrônica, em Integrações: vale para Comercial e Locação. Só o
   // gestor conecta conta; `true` literal pelo mesmo motivo do laço abaixo.
   if (G.user.role !== 'partner')
-    Promise.all(['COMERCIAL', 'LOCACAO'].map(m => a1HasModule(m)))
-      .then(r => {
-        if (r.includes(true)) assinaturaCartaoMontar();
-      })
-      .catch(() => {});
+    LICENCAS.push(
+      Promise.all(['COMERCIAL', 'LOCACAO'].map(m => a1HasModule(m)))
+        .then(r => {
+          if (r.includes(true)) assinaturaCartaoMontar();
+        })
+        .catch(() => {})
+    );
 
   // Módulos novos: a aba só aparece com a licença liberada. O acesso real aos
   // dados continua barrado por RLS mesmo que alguém force o link na barra.
   // O `ok !== true` é literal de propósito: a1HasModule devolve null quando o
   // servidor não respondeu, e "não consegui perguntar" não pode virar "não tem".
   ['PRE_ANALISE', 'COMERCIAL', 'crm', 'registro'].forEach(mod => {
-    a1HasModule(mod)
-      .then(ok => {
-        if (mod === 'PRE_ANALISE') {
-          G.temPAResp = ok;
-          analistaCartaoConferir();
-        }
-        // O mesmo tri-estado do PRE_ANALISE, agora também para o COMERCIAL: a
-        // Exclusão definitiva precisa saber a diferença entre "não tem" e
-        // "ainda não respondeu" para não anunciar cobertura que não existe.
-        if (mod === 'COMERCIAL') G.temCOResp = ok;
-        if (mod === 'crm') G.temCRM = ok === true;
-        if (mod === 'registro') G.temRegistro = ok === true;
-        excDefConferir();
-        if (ok !== true) return;
-        // SÓ estes dois têm aba nesta tela. O laço também percorre `crm` e
-        // `registro`, que entram apenas para alimentar o catálogo de permissões
-        // — e o ternário abaixo, que só distingue PRE_ANALISE do RESTO, jogava
-        // os dois em 'comercial': cliente com licença de CRM ou Registro via a
-        // aba VENDA acesa, com link e submenu, sem ter comprado o módulo. O dado
-        // seguia protegido pelo RLS; o que vazava era a promessa. Regra do dono:
-        // sem licença o elemento não pode nem existir no DOM.
-        // Leads e Registro nao ganham ABA nesta tela — mas Leads ganha o grupo de
-        // cadastros no hub, e isso acontece ANTES do desvio abaixo. Sem esta
-        // linha o grupo nunca era montado: o laco saia fora antes de chegar em
-        // cfgModsLiberar, e o cliente licenciava Leads e nao achava nada.
-        if (mod === 'crm') {
-          cfgModsLiberar('crm');
-          // Leads dos portais (ZAP, VivaReal, OLX), em Integrações. Só o gestor.
-          if (G.user.role !== 'partner') portaisMontar();
-          return;
-        }
-        if (mod !== 'PRE_ANALISE' && mod !== 'COMERCIAL') return;
-        // O menu Andamento/Listagem e o mesmo que Repasse e Registro ja tinham.
-        // Sem ele, o modulo novo era um link plano no meio de abas com submenu:
-        // a Listagem so se alcancava entrando no Andamento primeiro.
-        const alvo = mod === 'PRE_ANALISE' ? 'pre-analise' : 'comercial';
-        const pre = mod === 'PRE_ANALISE' ? 'pa' : 'co';
-        const base = `/${G.slug}/${alvo}`;
-        const grupo = document.getElementById('grupo-' + alvo);
-        const liga = (id, href) => {
-          const e = document.getElementById(id);
-          if (e) e.href = href;
-        };
-        liga('link-' + alvo, base);
-        liga(`link-${pre}-andamento`, base);
-        liga(`link-${pre}-listagem`, `${base}-listagem`);
-        if (grupo) grupo.style.display = '';
-        // A licença é fato do cliente, não do papel de quem está olhando. Estas
-        // duas dizem quais permissões o catálogo oferece nos cadastros de gente;
-        // ficavam dentro de cfgModsLiberar(), que devolve cedo para parceiro — e
-        // aí um correspondente-gerente editava um corretor sem enxergar as
-        // permissões dos módulos que o cliente comprou.
-        if (mod === 'PRE_ANALISE') G.temPA = true;
-        if (mod === 'COMERCIAL') G.temCO = true;
-        // CRM e Registro não ganham abas nesta tela, mas precisam alimentar o
-        // catálogo de permissões: assim só aparecem nos perfis se licenciados.
-        if (mod === 'crm') G.temCRM = true;
-        if (mod === 'registro') G.temRegistro = true;
-        if (PERFIS && PERFIS.lista.length) perfisRender();
-        cfgModsLiberar(mod);
-      })
-      .catch(() => {});
+    LICENCAS.push(
+      a1HasModule(mod)
+        .then(ok => {
+          if (mod === 'PRE_ANALISE') {
+            G.temPAResp = ok;
+            analistaCartaoConferir();
+          }
+          // O mesmo tri-estado do PRE_ANALISE, agora também para o COMERCIAL: a
+          // Exclusão definitiva precisa saber a diferença entre "não tem" e
+          // "ainda não respondeu" para não anunciar cobertura que não existe.
+          if (mod === 'COMERCIAL') G.temCOResp = ok;
+          if (mod === 'crm') G.temCRM = ok === true;
+          if (mod === 'registro') G.temRegistro = ok === true;
+          excDefConferir();
+          if (ok !== true) return;
+          // SÓ estes dois têm aba nesta tela. O laço também percorre `crm` e
+          // `registro`, que entram apenas para alimentar o catálogo de permissões
+          // — e o ternário abaixo, que só distingue PRE_ANALISE do RESTO, jogava
+          // os dois em 'comercial': cliente com licença de CRM ou Registro via a
+          // aba VENDA acesa, com link e submenu, sem ter comprado o módulo. O dado
+          // seguia protegido pelo RLS; o que vazava era a promessa. Regra do dono:
+          // sem licença o elemento não pode nem existir no DOM.
+          // Leads e Registro nao ganham ABA nesta tela — mas Leads ganha o grupo de
+          // cadastros no hub, e isso acontece ANTES do desvio abaixo. Sem esta
+          // linha o grupo nunca era montado: o laco saia fora antes de chegar em
+          // cfgModsLiberar, e o cliente licenciava Leads e nao achava nada.
+          if (mod === 'crm') {
+            cfgModsLiberar('crm');
+            // Leads dos portais (ZAP, VivaReal, OLX), em Integrações. Só o gestor.
+            if (G.user.role !== 'partner') portaisMontar();
+            return;
+          }
+          if (mod !== 'PRE_ANALISE' && mod !== 'COMERCIAL') return;
+          // O menu Andamento/Listagem e o mesmo que Repasse e Registro ja tinham.
+          // Sem ele, o modulo novo era um link plano no meio de abas com submenu:
+          // a Listagem so se alcancava entrando no Andamento primeiro.
+          const alvo = mod === 'PRE_ANALISE' ? 'pre-analise' : 'comercial';
+          const pre = mod === 'PRE_ANALISE' ? 'pa' : 'co';
+          const base = `/${G.slug}/${alvo}`;
+          const grupo = document.getElementById('grupo-' + alvo);
+          const liga = (id, href) => {
+            const e = document.getElementById(id);
+            if (e) e.href = href;
+          };
+          liga('link-' + alvo, base);
+          liga(`link-${pre}-andamento`, base);
+          liga(`link-${pre}-listagem`, `${base}-listagem`);
+          if (grupo) grupo.style.display = '';
+          // A licença é fato do cliente, não do papel de quem está olhando. Estas
+          // duas dizem quais permissões o catálogo oferece nos cadastros de gente;
+          // ficavam dentro de cfgModsLiberar(), que devolve cedo para parceiro — e
+          // aí um correspondente-gerente editava um corretor sem enxergar as
+          // permissões dos módulos que o cliente comprou.
+          if (mod === 'PRE_ANALISE') G.temPA = true;
+          if (mod === 'COMERCIAL') G.temCO = true;
+          // CRM e Registro não ganham abas nesta tela, mas precisam alimentar o
+          // catálogo de permissões: assim só aparecem nos perfis se licenciados.
+          if (mod === 'crm') G.temCRM = true;
+          if (mod === 'registro') G.temRegistro = true;
+          if (PERFIS && PERFIS.lista.length) perfisRender();
+          cfgModsLiberar(mod);
+        })
+        .catch(() => {})
+    );
   });
 
   // Disposição de unidades: o grupo de cadastros (fichas, mapa de preço,
@@ -531,47 +549,53 @@ async function init() {
   // tela nem entra no Registro de integrações. Quem barra de verdade é o RLS
   // (a1_disp_pode('disp_configurar')).
   // Financeiro: a permissão gerir_financeiro entra no catálogo com a licença.
-  a1HasModule('financeiro')
-    .then(ok => {
-      G.temFin = ok === true;
-      if (G.temFin && PERFIS && PERFIS.lista.length) perfisRender();
-    })
-    .catch(() => {});
+  LICENCAS.push(
+    a1HasModule('financeiro')
+      .then(ok => {
+        G.temFin = ok === true;
+        if (G.temFin && PERFIS && PERFIS.lista.length) perfisRender();
+      })
+      .catch(() => {})
+  );
 
-  a1HasModule('DISPOSICAO')
-    .then(ok => {
-      // A licença é do cliente: as permissões da Disposição entram no catálogo
-      // dos perfis e dos cadastros de gente para qualquer gestor, mesmo quem
-      // não configura a Disposição. Sem isto ninguém conseguiria liberar a
-      // reserva para um corretor.
-      G.temDisp = ok === true;
-      if (G.temDisp && PERFIS && PERFIS.lista.length) perfisRender();
-      if (ok === true && hasPerm('disp_configurar')) cfgDispLiberar();
-    })
-    .catch(() => {});
+  LICENCAS.push(
+    a1HasModule('DISPOSICAO')
+      .then(ok => {
+        // A licença é do cliente: as permissões da Disposição entram no catálogo
+        // dos perfis e dos cadastros de gente para qualquer gestor, mesmo quem
+        // não configura a Disposição. Sem isto ninguém conseguiria liberar a
+        // reserva para um corretor.
+        G.temDisp = ok === true;
+        if (G.temDisp && PERFIS && PERFIS.lista.length) perfisRender();
+        if (ok === true && hasPerm('disp_configurar')) cfgDispLiberar();
+      })
+      .catch(() => {})
+  );
 
   // Central de atendimento: a roleta de distribuição é do gestor e só existe
   // com a licença (sem ela, nem o cartão nem a sub-tela entram no DOM). Quem
   // barra de verdade é a1_roleta_salvar e a política de a1_lead_roleta.
   if (G.user.role !== 'partner')
-    a1HasModule('ATENDIMENTO')
-      .then(ok => {
-        if (ok !== true) return;
-        roletaMontarConfig({ cartao: cfgModsCartao, vista: cfgModsVista, toast });
-        // OpenAI e WhatsApp fazem parte do pacote da Central.
-        conectoresMontar();
-        if (G.user.role === 'owner' || G.user.role === 'admin') {
-          const eliaLink = /** @type {HTMLAnchorElement} */ (document.getElementById('cfg-elia-link'));
-          eliaLink.href = `/${encodeURIComponent(G.slug)}/configuracoes/elia`;
-          eliaLink.hidden = false;
-          const agenda = new URLSearchParams(location.search).get('elia_google');
-          if (agenda === 'conectado' || agenda === 'erro') {
-            location.replace(eliaLink.href + '?elia_google=' + agenda);
+    LICENCAS.push(
+      a1HasModule('ATENDIMENTO')
+        .then(ok => {
+          if (ok !== true) return;
+          roletaMontarConfig({ cartao: cfgModsCartao, vista: cfgModsVista, toast });
+          // OpenAI e WhatsApp fazem parte do pacote da Central.
+          conectoresMontar();
+          if (G.user.role === 'owner' || G.user.role === 'admin') {
+            const eliaLink = /** @type {HTMLAnchorElement} */ (document.getElementById('cfg-elia-link'));
+            eliaLink.href = `/${encodeURIComponent(G.slug)}/configuracoes/elia`;
+            eliaLink.hidden = false;
+            const agenda = new URLSearchParams(location.search).get('elia_google');
+            if (agenda === 'conectado' || agenda === 'erro') {
+              location.replace(eliaLink.href + '?elia_google=' + agenda);
+            }
           }
-        }
-        conectoresCarregar();
-      })
-      .catch(() => {});
+          conectoresCarregar();
+        })
+        .catch(() => {})
+    );
 
   // Load stages (needed for regionais sub-view)
   // A coluna chama-se module_key. Com "module" o PostgREST devolvia um objeto
@@ -600,10 +624,13 @@ async function init() {
   loadFlags();
   a1StartHeartbeat('configuracoes');
   pintarSeloDoHub();
-  if (location.hash === '#integracoes') {
-    history.replaceState(null, '', location.pathname + location.search);
-    openCfgView('integracoes');
-  }
+  // Link antigo, de antes de cada tela ter endereço.
+  if (location.hash === '#integracoes') ROTA.trocar('integracoes');
+  // As telas dos módulos só existem depois da licença confirmada: quem recarrega
+  // em Leads › Origens espera a resposta, em vez de cair no começo.
+  const pedida = telaDoEndereco(ROTA.atual);
+  if (pedida && !document.getElementById('cfg-view-' + pedida)) await Promise.allSettled(LICENCAS);
+  abrirDoEndereco(ROTA.atual);
 }
 
 // ── Config hub / sub-view navigation ──────────────────────────────────────────
@@ -674,19 +701,46 @@ function analistaTemModulo() {
   return !(G.temRepasse === false && G.temPAResp === false);
 }
 
+// Cada tela tem o seu endereço (enderecos.js). Aqui mora a ponte: abrir pelo
+// cartão grava o endereço; recarregar, voltar ou abrir um link abre a tela.
+const ROTA = criarRota('configuracoes', sub => abrirDoEndereco(sub));
+// As perguntas de licença que ainda podem montar cartão e tela.
+const LICENCAS = [];
+
+function irParaTela(view) {
+  if (openCfgView(view)) ROTA.ir(enderecoDaTela(view));
+}
+
+function abrirDoEndereco(sub) {
+  document.getElementById('cfg-abrindo').hidden = true;
+  const view = telaDoEndereco(sub);
+  if (!view) {
+    closeCfgView();
+    return;
+  }
+  // O endereço abre o que o hub oferece, e nada além: cartão que não existe ou
+  // foi escondido para esta pessoa não vira tela só porque alguém digitou.
+  const card = [...document.querySelectorAll('#cfg-hub [data-view]')].find(c => c.dataset.view === view);
+  if (card && card.style.display !== 'none' && openCfgView(view)) return;
+  closeCfgView();
+  ROTA.trocar('');
+  toast('Esta tela não está disponível para o seu acesso.', 'info');
+}
+
+/** Mostra a tela. Devolve false quando ela não pode ser aberta. */
 function openCfgView(view) {
   // A busca do hub some com o cartão, mas o link direto continuaria abrindo a
   // tela. Quem fecha essa porta é aqui.
   if (view === 'analistas' && !analistaTemModulo()) {
     toast('O cadastro de analistas exige o módulo de Repasse ou de Pré-análise.', 'info');
-    return;
+    return false;
   }
   // Mesma porta para a Área de risco: a sub-tela só é montada para gestor, e
   // sem ela o roteador esconderia o hub e mostraria uma tela em branco — a
   // pessoa ficaria presa sem nem o botão de voltar.
   if (view === 'excdef' && !document.getElementById('cfg-view-excdef')) {
     toast('A exclusão definitiva é uma área de gestor.', 'info');
-    return;
+    return false;
   }
   document.getElementById('cfg-hub').style.display = 'none';
   CFG_VIEWS.forEach(v => {
@@ -738,6 +792,9 @@ function openCfgView(view) {
   // Área de risco. Só existe no DOM para gestor e com pelo menos um módulo
   // licenciado; chegar aqui já significa as duas coisas.
   if (view === 'excdef') excDefAbrir();
+  const titulo = document.querySelector(`#cfg-view-${view} .cfg-view-title`);
+  document.title = `${titulo ? titulo.textContent.trim() : 'Configurações'} — SIIMOB`;
+  return true;
 }
 
 function closeCfgView() {
@@ -746,6 +803,7 @@ function closeCfgView() {
     if (el) el.style.display = 'none';
   });
   document.getElementById('cfg-hub').style.display = '';
+  document.title = 'Configurações — SIIMOB';
 }
 
 // ── Configurações Gerais ────────────────────────────────────────────────────
@@ -4424,7 +4482,8 @@ function cfgModsCartao(def) {
   el.className = 'cfg-hub-card';
   el.id = def.id;
   el.setAttribute('data-modulo', def.modulo);
-  el.addEventListener('click', () => openCfgView(def.view));
+  el.dataset.view = def.view;
+  el.addEventListener('click', () => irParaTela(def.view));
   el.innerHTML = `<div class="cfg-hub-icon" style="background:${def.fundo}">${def.icone}</div>
                   <div class="cfg-card-label">${esc(def.rotulo)}</div>`;
   grade.appendChild(el);
@@ -4843,7 +4902,7 @@ function permsColetar(classe, idsel) {
 function cfgDispLiberar() {
   if (CFG_MOD_LIB.DISPOSICAO !== false) return;
   CFG_MOD_LIB.DISPOSICAO = true;
-  dispMontarConfig({ cartao: cfgModsCartao, vista: cfgModsVista, toast, abrirVista: openCfgView });
+  dispMontarConfig({ cartao: cfgModsCartao, vista: cfgModsVista, toast, abrirVista: irParaTela });
 }
 
 function cfgModsLiberar(mod) {
@@ -5325,7 +5384,8 @@ function excDefMontar() {
   card.className = 'cfg-hub-card';
   card.id = 'cfg-card-excdef';
   card.style.borderColor = '#FCA5A5';
-  card.addEventListener('click', () => openCfgView('excdef'));
+  card.dataset.view = 'excdef';
+  card.addEventListener('click', () => irParaTela('excdef'));
   card.innerHTML = `<div class="cfg-hub-icon" style="background:#FEE2E2">${EXC_ICONE}</div>
                     <div class="cfg-card-label">Exclusão definitiva</div>`;
   document.getElementById('cfg-cards-perigo').appendChild(card);

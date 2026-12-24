@@ -11,7 +11,7 @@ async function concluir() {
   history.replaceState(null, '', location.pathname);
   const message = document.getElementById('message');
   const back = document.getElementById('back');
-  if (A1.slug && /^[a-z0-9-]+$/.test(A1.slug)) back.href = `/${A1.slug}/configuracoes#integracoes`;
+  if (A1.slug && /^[a-z0-9-]+$/.test(A1.slug)) back.href = `/${A1.slug}/configuracoes/integracoes`;
   if (negou) {
     message.textContent = 'A autorização foi cancelada na DocuSign. Você pode tentar de novo em Integrações.';
     return;

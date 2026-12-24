@@ -10,6 +10,7 @@ import '../../shared/ui/avisos.js';
 import '../../shared/ui/cobranca-aviso.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { criarRota } from '../../shared/ui/rota.js';
 import { emLotes } from '../../shared/ui/quadro-em-lotes.js';
 import { seloCanalDoLead } from '../../shared/ui/canal-origem.js';
 
@@ -59,7 +60,10 @@ acoes({
   dStart: (el, ev) => dStart(ev, el),
   exportarLeads: () => exportarLeads(),
   fillPipeStages: () => fillPipeStages('n-pipe', 'n-stage'),
-  mostrarVista: el => switchTab(el.dataset.vista),
+  mostrarVista: el => {
+    switchTab(el.dataset.vista);
+    ROTA.ir(VISTA_ENDERECO[el.dataset.vista] || '');
+  },
   moveStage: el => moveStage(el.dataset.pk, Number(el.dataset.idx), Number(el.dataset.dir)),
   onPipeChange: () => onPipeChange(),
   openLead: el => openLead(el.dataset.id),
@@ -181,7 +185,7 @@ async function init() {
   // casco, o botao voltar do navegador e um link colado no WhatsApp abrem todos
   // a mesma tela. Era o que faltava para Leads ter as tres vistas de verdade.
   const _v =
-    { listagem: 'lista', dashboard: 'dash' }[new URLSearchParams(location.search).get('vista')] ||
+    { listagem: 'lista', dashboard: 'dash' }[ROTA.inicial('vista')] ||
     (new URLSearchParams(location.search).get('tab') === 'dash' ? 'dash' : 'funil');
   const temCentral = (await a1HasModule('ATENDIMENTO').catch(() => null)) === true;
   G.temCentral = temCentral;
@@ -2976,6 +2980,10 @@ async function deleteStage(id) {
 }
 
 // ─── Tabs / helpers ────────────────────────────────────────────────────────────
+// /cliente/crm (quadro), /cliente/crm/listagem e /cliente/crm/dashboard.
+const VISTA_ENDERECO = { funil: '', lista: 'listagem', dash: 'dashboard' };
+const ROTA = criarRota('crm', sub => switchTab({ listagem: 'lista', dashboard: 'dash' }[sub] || 'funil'));
+
 function switchTab(tab, el) {
   // A barra saiu daqui: quem marca a aba ativa agora e o casco, que sabe
   // desenhar a sub-barra de qualquer modulo. `el` continua na assinatura

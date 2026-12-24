@@ -30,6 +30,7 @@ import { a1RequireAuth, a1RequireModule, a1StartHeartbeat } from '../../shared/a
 import { a1MontarShell } from '../../shared/ui/modulo-shell.js';
 import '../../shared/ui/avisos.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { criarRota } from '../../shared/ui/rota.js';
 import { canalDoLead, seloCanal } from '../../shared/ui/canal-origem.js';
 import { chipPrazo, envelhecerChips, lerPrazos, situacaoPrazo } from '../../modules/leads/prazo.js';
 
@@ -60,6 +61,8 @@ const G = {
   prazos: /** @type {import('../../modules/leads/prazo.js').Prazo[]} */ ([])
 };
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+// /cliente/atendimento/<conversa>
+const ROTA = criarRota('atendimento', () => {});
 
 acoes({
   atModo: el => {
@@ -70,6 +73,7 @@ acoes({
     const atual = conversaAberta();
     if (atual && Boolean(atual.elia_ativa) !== (G.modo === 'elia')) {
       G.aberta = null;
+      ROTA.trocar('');
       $('at-conversa').hidden = true;
       $('at-lead').hidden = true;
       $('at-vazio').hidden = false;
@@ -89,6 +93,7 @@ acoes({
   atVoltar: () => {
     if (G.qualDirty) return aviso('Salve ou cancele os dados de qualificação antes de sair.', 'erro');
     G.aberta = null;
+    ROTA.trocar('');
     document.body.classList.remove('at-com-conversa');
     desenharLista();
   },
@@ -420,6 +425,9 @@ async function abrirConversa(id) {
   if (G.qualDirty && G.aberta !== id)
     return aviso('Salve ou cancele os dados de qualificação antes de trocar de conversa.', 'erro');
   G.aberta = id;
+  // Recarregar volta para a mesma conversa. Não entra no histórico: o botão
+  // voltar sai da Central, em vez de percorrer cada conversa aberta no dia.
+  ROTA.trocar(id);
   G.desqualificando = false;
   G.qualDirty = false;
   document.body.classList.remove('at-painel-aberto');
@@ -1203,6 +1211,7 @@ async function atualizar(tudo = true) {
   // deixa o corretor escrevendo para um lead que não é mais dele.
   if (anterior && !atual) {
     G.aberta = null;
+    ROTA.trocar('');
     G.qualDirty = false;
     $('at-conversa').hidden = true;
     $('at-lead').hidden = true;
@@ -1279,8 +1288,8 @@ async function init() {
     sub: [
       { rot: 'Central de atendimento', href: `/${slug}/atendimento`, ativo: true },
       { rot: 'Andamento', href: `/${slug}/crm` },
-      { rot: 'Listagem', href: `/${slug}/crm?vista=listagem` },
-      { rot: 'Dashboard', href: `/${slug}/crm?vista=dashboard` }
+      { rot: 'Listagem', href: `/${slug}/crm/listagem` },
+      { rot: 'Dashboard', href: `/${slug}/crm/dashboard` }
     ]
   });
   a1StartHeartbeat('atendimento');
@@ -1292,11 +1301,11 @@ async function init() {
     atualizarPrazos()
   ]);
   desenharLista();
-  const pedido = new URLSearchParams(location.search).get('conversa');
+  const pedido = ROTA.inicial('conversa');
   if (pedido && G.conversas.some(c => c.id === pedido)) {
     G.modo = G.conversas.find(c => c.id === pedido).elia_ativa ? 'elia' : 'humano';
     abrirConversa(pedido);
-  }
+  } else if (pedido) ROTA.trocar('');
   setInterval(() => tique(), AO_VIVO_MS);
   setInterval(() => {
     if (document.hidden || !G.prazos.length) return;

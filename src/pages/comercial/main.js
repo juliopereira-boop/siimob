@@ -1496,7 +1496,7 @@ function dosRepasse() {
       <p style="font-size:.82rem;line-height:1.5;color:var(--t2)">O vínculo é único: um comercial gera
       um cartão e só um. Clicar de novo devolve o mesmo — não cria um segundo, mesmo com dois cliques
       simultâneos ou duas abas abertas.</p>
-      <div style="margin-top:1rem"><a class="btn btn-primary btn-sm" href="/${esc(G.slug)}/andamento">Abrir o Repasse ↗</a></div>`;
+      <div style="margin-top:1rem"><a class="btn btn-primary btn-sm" href="/${esc(G.slug)}/repasse/andamento">Abrir o Repasse ↗</a></div>`;
   }
   const assinado = G.atualContratos.some(c => c.status === 'ASSINADO');
   return `<div class="aviso i">Ainda não existe cartão de Repasse para este negócio.</div>

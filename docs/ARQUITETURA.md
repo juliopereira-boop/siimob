@@ -35,6 +35,30 @@ que vem depois ganha nos empates. Nas telas com o cabeçalho comum, o `siimob.cs
 CSS da tela. Era o efeito real de antes da reestruturação: o cabeçalho injetava uma segunda cópia
 do `siimob.css` no fim do `<head>`. Um arquivo só por tela também impede o build de reordenar.
 
+### Cada tela com o seu endereço
+
+Regra do dono (24/12/2026): **tela que ocupa a página tem endereço próprio**, e recarregar nele abre a
+mesma tela. O endereço é `/:slug/<módulo>/<tela>`, em minúsculas e com hífen:
+
+| Endereço | Tela |
+| --- | --- |
+| `/:slug/configuracoes/integracoes` | Integrações |
+| `/:slug/configuracoes/usuarios/corretores` | Corretores (a pasta é o grupo do hub) |
+| `/:slug/repasse/andamento`, `/:slug/repasse/listagem` | As vistas do Repasse |
+| `/:slug/financeiro/dre`, `/:slug/locacao/contratos` | As vistas do módulo |
+| `/:slug/workflow/pre-analise` | O editor naquele módulo |
+| `/:slug/atendimento/<conversa>` | A conversa aberta na Central |
+| `/superadmin/financeiro/faturas` | Uma tela dentro da aba |
+
+- **Quem cuida é `src/shared/ui/rota.js`**: `criarRota(modulo, aoMudar)` devolve `ir` (entra no
+  histórico), `trocar` (corrige sem histórico) e `inicial(parametro)`, que aceita o link antigo
+  (`?vista=`, `?module=`) e o corrige. O botão voltar chama `aoMudar`.
+- **Configurações** traduz tela para endereço em `src/pages/configuracoes/enderecos.js`. O endereço só abre
+  o que o hub oferece àquela pessoa: sem licença ou permissão, volta ao começo e diz por quê.
+- **Janela e painel lateral não têm endereço**: abrem por cima da tela, e recarregar os fecha.
+- **Módulo novo** entra em `vercel.json` **e** em `public/_redirects` com `/:slug/<módulo>` e
+  `/:slug/<módulo>/:pasta*`. O `t-enderecos` compara os dois.
+
 ### Compartilhado
 
 | Pasta                | Conteúdo                                                                    |
@@ -118,10 +142,11 @@ nomes de cliente.
 
 ### Uma tela, várias vistas
 
-`src/pages/repasse` atende `/cliente/repasse` (Dashboard), `/cliente/andamento` (quadro) e
-`/cliente/listagem` (lista); `src/pages/registro` atende `/cliente/registro` (quadro) e
-`/cliente/registro-listagem` (lista). As rotas de `vercel.json` levam todos esses endereços (e os
-antigos `/andamento.html`, `/listagem.html`, `/registro-listagem.html`) para a mesma página, e a
+`src/pages/repasse` atende `/cliente/repasse` (Dashboard), `/cliente/repasse/andamento` (quadro) e
+`/cliente/repasse/listagem` (lista); `src/pages/registro` atende `/cliente/registro` (quadro) e
+`/cliente/registro/listagem` (lista). As rotas de `vercel.json` levam todos esses endereços (e os
+antigos `/cliente/andamento`, `/cliente/listagem`, `/cliente/registro-listagem` e os `.html`) para a
+mesma página, e a
 constante `VISTA` no topo do `main.js` lê o caminho e decide o que aparece. Uma correção vale para
 todas as vistas de uma vez.
 

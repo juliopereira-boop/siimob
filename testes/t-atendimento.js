@@ -244,9 +244,12 @@ function rotas(est) {
     );
 
     await p.click('.at-item[data-id="at1"]');
+    checa('a conversa tem endereço', p.url().endsWith('/thecred/atendimento/at1'), p.url());
+    await p.reload({ waitUntil: 'load' });
+    await p.waitForSelector('#at-conversa:not([hidden])', { timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(400);
     checa(
-      'abrir mostra a mensagem do sistema com as respostas',
+      'recarregar volta para a mesma conversa. Abrir mostra a mensagem do sistema com as respostas',
       /Renda: R\$ 5 mil/.test(await p.textContent('#at-msgs'))
     );
     const lead = await p.textContent('#at-lead');

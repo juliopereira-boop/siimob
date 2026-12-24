@@ -18,7 +18,8 @@ import { esc } from '../../shared/utils/texto.js';
 import { hojeISO } from '../../shared/utils/datas.js';
 import { expor, exporVariavel } from '../../shared/utils/expor.js';
 import { acoes } from '../../shared/ui/acoes.js';
-import { siteAdminAbrir, siteAdminMontar } from '../../modules/site/admin-site.js';
+import { criarRota } from '../../shared/ui/rota.js';
+import { siteAdminAbrir, siteAdminMontar, siteAdminVista } from '../../modules/site/admin-site.js';
 import {
   precosCarregar,
   precosConfigurar,
@@ -28,6 +29,7 @@ import {
 import {
   cobrancaCarregar,
   cobrancaConfigurar,
+  cobrancaVista,
   cobrancaPrazos,
   seloPrazo
 } from '../../modules/sa/cobranca-asaas.js';
@@ -144,7 +146,10 @@ acoes({
   setUserLimit: el => setUserLimit(el.dataset.tenantId, el.value),
   subirArquivoAviso: el => subirArquivoAviso(el, el.dataset.qual),
   suspendTenant: el => suspendTenant(el.dataset.tenantId),
-  switchSaTab: el => switchSaTab(el.dataset.name, el),
+  switchSaTab: el => {
+    switchSaTab(el.dataset.name, el);
+    ROTA.ir(enderecoDaAba());
+  },
   tirarArquivoAviso: el => tirarArquivoAviso(el.dataset.qual),
   toggleCustomLimit: () => toggleCustomLimit(),
   toggleUser: el => toggleUser(el.dataset.userId, el.dataset.current === 'true'),
@@ -330,6 +335,7 @@ function abrirPainel(/** @type {'sessao'|'chave'} */ modo) {
   const badge = document.getElementById('sa-modo-badge');
   if (badge) badge.textContent = modo === 'sessao' ? 'Autenticador' : 'Service Role ativo';
   applyCustomLogo();
+  if (ROTA.atual) abrirAbaDoEndereco(ROTA.atual);
 }
 
 async function saAuth() {
@@ -597,7 +603,30 @@ async function acessoPintar() {
 }
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
+// /superadmin/<aba>, e /superadmin/financeiro/faturas ou /superadmin/site/blog
+// nas abas que têm telas dentro. Clientes é a entrada.
+const ROTA = criarRota('superadmin', sub => abrirAbaDoEndereco(sub));
+let SA_ABA = 'clientes';
+
+function enderecoDaAba() {
+  if (SA_ABA === 'clientes') return '';
+  if (SA_ABA === 'assinaturas') return ['financeiro', cobrancaVista()].filter(Boolean).join('/');
+  if (SA_ABA === 'site') return ['site', siteAdminVista()].filter(Boolean).join('/');
+  return SA_ABA;
+}
+
+function abrirAbaDoEndereco(/** @type {string} */ sub) {
+  const [pasta, tela = ''] = sub.split('/');
+  const nome = pasta === 'financeiro' ? 'assinaturas' : pasta || 'clientes';
+  const aba = [...document.querySelectorAll('.sa-tab')].find(t => t.dataset.name === nome);
+  if (nome === 'assinaturas') cobrancaVista(tela);
+  switchSaTab(aba ? nome : 'clientes', aba || document.querySelector('.sa-tab'));
+  if (nome === 'site') siteAdminVista(tela);
+  ROTA.trocar(enderecoDaAba());
+}
+
 function switchSaTab(name, el) {
+  SA_ABA = name;
   document.querySelectorAll('.sa-tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   [
@@ -630,7 +659,12 @@ function switchSaTab(name, el) {
   if (name === 'avisos') loadAvisos();
   if (name === 'site') {
     // A aba vive em src/modules/site/admin-site.js e usa o acesso desta tela.
-    siteAdminMontar({ url: () => SA_URL, key: () => SA_KEY, toast });
+    siteAdminMontar({
+      url: () => SA_URL,
+      key: () => SA_KEY,
+      toast,
+      aoTrocarVista: () => ROTA.ir(enderecoDaAba())
+    });
     siteAdminAbrir();
   }
   if (name === 'indica') loadIndicacoes();
@@ -2064,7 +2098,13 @@ async function loadPlans() {
 
 // Superadmin › Planos (tabela de preços). Salvar um plano relê a1_plans para o
 // cadastro de cliente já oferecer o valor novo.
-cobrancaConfigurar({ saRest, saHeaders, toast, chamar: chamarFuncao });
+cobrancaConfigurar({
+  saRest,
+  saHeaders,
+  toast,
+  chamar: chamarFuncao,
+  aoTrocarVista: () => ROTA.ir(enderecoDaAba())
+});
 
 precosConfigurar({
   saRest,

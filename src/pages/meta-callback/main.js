@@ -9,7 +9,7 @@ async function concluir() {
   const message = document.getElementById('message');
   const back = document.getElementById('back');
   const slug = A1.slug;
-  if (slug && /^[a-z0-9-]+$/.test(slug)) back.href = `/${slug}/configuracoes#integracoes`;
+  if (slug && /^[a-z0-9-]+$/.test(slug)) back.href = `/${slug}/configuracoes/integracoes`;
   if (denied) {
     message.textContent = 'A autorização foi cancelada. Você pode tentar novamente nas configurações.';
     return;
@@ -27,7 +27,7 @@ async function concluir() {
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok || result.ok !== true || !/^[a-z0-9-]+$/.test(result.slug)) throw new Error('failed');
-    back.href = `/${result.slug}/configuracoes#integracoes`;
+    back.href = `/${result.slug}/configuracoes/integracoes`;
     message.textContent =
       'Conta autorizada. As páginas e o recebimento de leads serão configurados nas próximas etapas.';
   } catch {

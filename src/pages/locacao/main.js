@@ -11,7 +11,7 @@
 //     gravam direto. Dinheiro passa por função: gerar cobranças, baixar,
 //     estornar, cancelar, pagar repasse, ativar e encerrar contrato.
 //   - Vistas na sub-barra: Painel, Contratos, Cobranças, Repasses, Imóveis,
-//     Pessoas e Vistorias (?vista=...). Tudo que vem do banco passa por esc();
+//     Pessoas e Vistorias (/locacao/<vista>). Tudo que vem do banco passa por esc();
 //     CPF, telefone e e-mail ficam foscos pela proteção LGPD do casco.
 //   - Fase 2 (database/migrations/2026-11-26_locacao_fase2.sql): ID automático
 //     (CT-0001, IM-0001), documento do contrato a partir de modelo
@@ -24,6 +24,7 @@ import { a1RequireAuth, a1RequireModule, a1StartHeartbeat } from '../../shared/a
 import { a1MontarShell } from '../../shared/ui/modulo-shell.js';
 import '../../shared/ui/avisos.js';
 import { acoes } from '../../shared/ui/acoes.js';
+import { criarRota } from '../../shared/ui/rota.js';
 import {
   ganchos,
   TIPO_IMOVEL,
@@ -92,7 +93,7 @@ const INDICE_NOME = /** @type {Record<string,string>} */ ({
 
 // ─── Ações ───────────────────────────────────────────────────────────────────
 acoes({
-  lcVista: el => irPara(el.dataset.vista || 'painel'),
+  lcVista: el => irPara(el.dataset.vista || 'painel', true),
   lcFechar: () => fecharModal(),
   lcFecharFundo: (el, ev) => {
     if (ev.target === el) fecharModal();
@@ -167,12 +168,12 @@ acoes({
   lcPagarRepasse: el => formPagarRepasse(el.dataset.id || '')
 });
 
-function irPara(/** @type {string} */ v) {
+// Cada vista tem endereço: /cliente/locacao/<vista>; o Painel é a entrada.
+const ROTA = criarRota('locacao', sub => irPara(sub || 'painel', false));
+
+function irPara(/** @type {string} */ v, /** @type {boolean} */ gravar) {
   G.vista = VISTAS[v] ? v : 'painel';
-  const u = new URL(location.href);
-  if (G.vista === 'painel') u.searchParams.delete('vista');
-  else u.searchParams.set('vista', G.vista);
-  history.replaceState(null, '', u);
+  if (gravar) ROTA.ir(G.vista === 'painel' ? '' : G.vista);
   document
     .querySelectorAll('.sb-sub-item[data-vista]')
     .forEach(b => b.classList.toggle('ativo', /** @type {HTMLElement} */ (b).dataset.vista === G.vista));
@@ -1148,8 +1149,9 @@ async function init() {
   } catch {
     return;
   }
-  const v = new URLSearchParams(location.search).get('vista') || 'painel';
+  const v = ROTA.inicial('vista') || 'painel';
   G.vista = VISTAS[v] ? v : 'painel';
+  if (G.vista !== v) ROTA.trocar('');
   await a1MontarShell(document.getElementById('sb-casco'), {
     ativo: 'LOCACAO',
     sub: Object.entries(VISTAS).map(([k, [rot]]) => ({

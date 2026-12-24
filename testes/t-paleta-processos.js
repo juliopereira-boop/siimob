@@ -103,7 +103,7 @@ async function buscar(p, txt) {
     const pedro = r.find(x => /Pedro Lima/.test(x.t));
     checa(
       'processo do Repasse abre no Andamento',
-      pedro && pedro.h === '/thecred/andamento?abrir=c2',
+      pedro && pedro.h === '/thecred/repasse/andamento?abrir=c2',
       JSON.stringify(r)
     );
     r = await buscar(p, 'joana');

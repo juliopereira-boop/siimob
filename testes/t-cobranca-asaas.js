@@ -789,5 +789,42 @@ async function abrirFicha(p, t) {
     await b.close();
   }
 
+  console.log('\n== Cada aba do superadmin tem endereço ==');
+  {
+    const { b, p, erros } = await abrirSuper();
+    const caminho = () => new URL(p.url()).pathname;
+    const visivel = id => p.evaluate(i => document.getElementById(i).getClientRects().length > 0, id);
+    checa('Financeiro em /superadmin/financeiro', caminho() === '/superadmin/financeiro', caminho());
+    await p.click('.cb-vista[data-vista="faturas"]');
+    checa('Faturas é uma tela dentro dele', caminho() === '/superadmin/financeiro/faturas', caminho());
+    await p.reload({ waitUntil: 'load' });
+    await p.waitForSelector('.cb-vista.on[data-vista="faturas"]', { timeout: 5000 }).catch(() => {});
+    checa(
+      'recarregar fica em Faturas',
+      (await visivel('satab-assinaturas')) &&
+        !(await visivel('satab-clientes')) &&
+        (await p.$$('.cb-vista.on[data-vista="faturas"]')).length === 1 &&
+        caminho() === '/superadmin/financeiro/faturas'
+    );
+    await p.click('.sa-tab[data-name="site"]');
+    await p.click('.st-seg [data-v="blog"]');
+    checa('o Blog em /superadmin/site/blog', caminho() === '/superadmin/site/blog', caminho());
+    await p.goBack();
+    await p.goBack();
+    await p.waitForTimeout(300);
+    checa('voltar anda pelas telas', await visivel('satab-assinaturas'), caminho());
+    await p.click('.sa-tab[data-name="clientes"]');
+    checa('Clientes é a entrada', caminho() === '/superadmin', caminho());
+    const url = new URL('/superadmin/nao-existe', p.url()).href;
+    await p.goto(url, { waitUntil: 'load' });
+    await p.waitForTimeout(500);
+    checa(
+      'aba que não existe cai em Clientes',
+      (await visivel('satab-clientes')) && caminho() === '/superadmin'
+    );
+    todos.push(...erros);
+    await b.close();
+  }
+
   process.exit(resumo(todos) ? 1 : 0);
 })();
