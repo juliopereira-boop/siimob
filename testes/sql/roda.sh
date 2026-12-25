@@ -298,6 +298,17 @@ done
 psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
      -P pager=off -f testes/sql/prova-assinatura.sql
 
+# Link do comprador. O andaime não modela planos: a tabela vazia basta. Duas vezes.
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 -c "
+  create table if not exists a1_plan_modules (plan_key text, module_key text);
+  alter table a1_tenants add column if not exists plan_key text, add column if not exists status text;"
+for i in 1 2; do
+  psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
+       -f database/migrations/2026-12-30_link_do_comprador.sql
+done
+psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -v ON_ERROR_STOP=1 \
+     -P pager=off -f testes/sql/prova-link-comprador.sql
+
 # Senha do parceiro fora da API (roda DEPOIS da tela nova, por isso é outro arquivo).
 for i in 1 2; do
   psql -h 127.0.0.1 -p "$PORTA" -U postgres -d "$BANCO" -q -v ON_ERROR_STOP=1 \
