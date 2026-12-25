@@ -16,6 +16,7 @@ import { getCad } from './cadastros.js';
 import { crmEscolha, crmOpcoes, crmRefs, opcoesDeFinalidade } from './novo-lead.js';
 import { leadScore, leadTemp, moveLead, quandoVisita, renderFunil, taskState } from './quadro.js';
 import { pedirNoSelo } from './selo-da-etapa.js';
+import { campoDeTags, tagsMarcadas } from './tags.js';
 import { refreshTaskBadge } from './tarefas.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
@@ -40,11 +41,11 @@ acoes({
   switchLeadTab: el => switchLeadTab(el.dataset.t, el),
   unarchiveLead: () => unarchiveLead(),
   usarMensagemPadrao: el => usarMensagemPadrao(el.value),
-  waLead: () => waLead(),
-  waTo: el => waTo(el.dataset.phone, el.dataset.id),
+  waLead: () => falarPeloWhatsApp(G.editingData),
+  waTo: el => falarPeloWhatsApp(leadDoBotao(el)),
   waToSemAbrir: (el, ev) => {
     ev.stopPropagation();
-    waTo(el.dataset.phone, el.dataset.id);
+    falarPeloWhatsApp(leadDoBotao(el));
   }
 });
 
@@ -80,9 +81,11 @@ function waTo(phone, id, texto = '') {
 async function contatoFeito(id) {
   if (G.prazos[id]) aplicarPrazos(await lerPrazos());
 }
-function waLead() {
-  const l = G.editingData || {};
-  const id = G.editingId;
+const leadDoBotao = (/** @type {HTMLElement} */ el) => G.leads.find(x => String(x.id) === el.dataset.id);
+// O botão do cartão, da listagem, das tarefas e da ficha: o mesmo caminho nos quatro.
+function falarPeloWhatsApp(l) {
+  if (!l) return;
+  const id = l.id;
   // Sem telefone ou sem mensagem cadastrada, é o caminho de sempre: direto.
   if (!(l.client_phone || '').replace(/\D/g, '') || !mensagensDeWhatsApp(getCad('modelos_msg')).length) {
     waTo(l.client_phone, id);
@@ -219,6 +222,7 @@ function renderLeadDados() {
         <select id="e-imob" ${souCorretor() ? 'disabled title="Vem do seu cadastro. Quem altera é o gestor."' : ''}>${crmOpcoes(G.imobiliarias, refs.imobiliaria_id, l.real_estate_name || '', '— sem imobiliária —')}</select></div>
       <div class="fg full"><label>Interesse (empreendimento/imóvel)</label><input id="e-interest" value="${esc(l.development || '')}"></div>
       <div class="fg"><label>Valor do negócio (R$)</label><input id="e-value" type="number" step="0.01" value="${esc(l.contract_value || '')}"></div>
+      ${campoDeTags('e-tags', l)}
       <div class="fg full"><label>Observações</label><textarea id="e-obs" rows="3">${esc(l.observations || '')}</textarea></div>
     </div>`;
 }
@@ -411,9 +415,11 @@ export async function saveLead() {
     imob.id = refsAtuais.imobiliaria_id || G.minhaImobiliariaId || null;
     imob.name = G.editingData.real_estate_name || G.minhaImobiliaria || '';
   }
+  const tags = tagsMarcadas('e-tags');
   const payload = {
     ...(G.editingData.payload || {}),
-    crm_refs: { ...refsAtuais, origem_id: origem.id, corretor_id: corretor.id, imobiliaria_id: imob.id }
+    crm_refs: { ...refsAtuais, origem_id: origem.id, corretor_id: corretor.id, imobiliaria_id: imob.id },
+    ...(tags ? { tags } : {})
   };
   const patch = {
     client_name: val('e-name'),

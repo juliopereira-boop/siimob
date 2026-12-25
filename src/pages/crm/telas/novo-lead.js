@@ -10,6 +10,7 @@ import { G } from '../estado.js';
 import { pipeKeys, pipeLabel, pipeStages } from '../funis.js';
 import { cadAtivos, getCad } from './cadastros.js';
 import { renderFunil } from './quadro.js';
+import { campoDeTags, tagsMarcadas } from './tags.js';
 
 // Alcançáveis pela suíte de testes e por sondas typeof. Ver src/shared/utils/expor.js.
 expor({
@@ -91,6 +92,7 @@ export function opcoesDeFinalidade(atual) {
 }
 function crmPreencherNovo() {
   document.getElementById('n-finalidade').innerHTML = opcoesDeFinalidade('');
+  document.getElementById('n-tags-lugar').innerHTML = campoDeTags('n-tags', null);
   const origem = document.getElementById('n-source');
   const corretor = document.getElementById('n-broker');
   const imob = document.getElementById('n-imob');
@@ -227,6 +229,7 @@ async function createLead() {
     imob.id = G.minhaImobiliariaId || null;
     imob.name = G.minhaImobiliaria || '';
   }
+  const tags = tagsMarcadas('n-tags');
   const body = {
     tenant_id: G.user.tenant_id,
     module_key: 'crm',
@@ -246,7 +249,8 @@ async function createLead() {
     is_new: true,
     payload: {
       qual: qualFromForm('n-'),
-      crm_refs: { origem_id: origem.id, corretor_id: corretor.id, imobiliaria_id: imob.id }
+      crm_refs: { origem_id: origem.id, corretor_id: corretor.id, imobiliaria_id: imob.id },
+      ...(tags && tags.length ? { tags } : {})
     }
   };
   const res = await fetch(A1.rest('a1_cases'), {

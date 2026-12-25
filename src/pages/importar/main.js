@@ -38,6 +38,12 @@ acoes({
   },
   escolheu: el => escolheu(el.files[0]),
   importar: () => importar(),
+  importarComAviso: el => {
+    G.comAviso = el.checked;
+    resumoImport();
+    // A caixa foi redesenhada: devolve o foco a quem está no teclado.
+    document.getElementById('imp-com-aviso').focus();
+  },
   mapearColuna: el => {
     G.mapa[el.dataset.chave] = el.value;
   }
@@ -52,7 +58,9 @@ const G = {
   etapas: [],
   deEtapa: {},
   /** @type {any[]|null} */
-  processos: null
+  processos: null,
+  // As linhas em dúvida entram, com aviso; a pessoa pode deixá-las de fora.
+  comAviso: true
 };
 
 // ── Comparação de nomes ──────────────────────────────────────────────────────
@@ -141,6 +149,7 @@ async function escolheu(arquivo) {
     if (linhas.length < 2)
       throw new Error('A planilha tem menos de duas linhas — sem cabeçalho e dados não dá para importar.');
     G.cabecalho = linhas[0];
+    G.comAviso = true;
     // O número da linha vem do arquivo: é por ele que a pessoa confere o que
     // ficou de fora, e linha em branco no meio não pode deslocar a conta.
     G.numero = new Map(linhas.map((l, i) => [l, l.numeroDaLinha || i + 1]));
@@ -493,16 +502,17 @@ function resumoImport() {
   const caixa = document.getElementById('imp-resumo');
   const btn = document.getElementById('btn-importar');
   const lista = document.getElementById('imp-repetidos');
+  const avisos = document.getElementById('imp-avisos');
   if (!G.processos) {
     btn.disabled = true;
-    lista.innerHTML = '';
+    lista.innerHTML = avisos.innerHTML = '';
     caixa.innerHTML =
       'Não consegui ler os processos que já existem, e sem isso a importação poderia repetir clientes. Clique em <b>Conferir a base</b> de novo.';
     return;
   }
   btn.disabled = false;
   const linhas = G.linhas.filter(entra);
-  const { novas, repetidas } = separar(linhas, G.processos);
+  const { novas, repetidas, duvidosas } = separar(linhas, G.processos);
   const fora = G.linhas.length - linhas.length;
   caixa.innerHTML =
     `Vou criar <b>${novas.length}</b> processo(s) no pipeline` +
@@ -510,8 +520,19 @@ function resumoImport() {
     `, mais os cadastros que faltarem.` +
     (repetidas.length
       ? ` <b>${repetidas.length}</b> linha(s) já existem e serão puladas, sem mexer no que está gravado.`
-      : ' Nenhum deles existe ainda.');
-  lista.innerHTML = tabelaRepetidas(repetidas);
+      : duvidosas.length
+        ? ''
+        : ' Nenhum deles existe ainda.');
+  lista.innerHTML = tabelaDeLinhas(`Ver linhas puladas (${repetidas.length})`, repetidas);
+  avisos.innerHTML = duvidosas.length
+    ? `<div class="aviso a-alerta"><b>${duvidosas.length}</b> linha(s) têm o CPF de um processo que já existe, mas falta empreendimento ou unidade para saber se é outra compra. ${
+        G.comAviso
+          ? 'Elas <b>vão entrar</b> como processos novos. Confira a lista: se for a mesma compra, o cliente fica repetido.'
+          : 'Elas <b>vão ficar de fora</b>.'
+      }
+      <label style="display:flex;align-items:center;gap:.45rem;margin-top:.55rem;font-weight:700;cursor:pointer"><input type="checkbox" id="imp-com-aviso" data-acao-change="importarComAviso"${G.comAviso ? ' checked' : ''}> Importar também estas linhas</label></div>` +
+      tabelaDeLinhas(`Ver linhas com aviso (${duvidosas.length})`, duvidosas, true)
+    : '';
 }
 
 // ── O que já existe ──────────────────────────────────────────────────────────
@@ -539,8 +560,11 @@ function cpfDe(v) {
 
 // Separa as linhas entre novas e repetidas. É o mesmo processo quando batem CPF,
 // empreendimento e unidade; sem CPF de um dos lados, o nome entra no lugar dele.
-// Com CPF igual, campo em branco não prova que é outra unidade: a base importada
-// antes desta conferência entrou sem empreendimento nem unidade.
+//
+// Com o CPF igual e empreendimento ou unidade em branco num dos lados, não dá
+// para saber: pode ser o mesmo processo pela metade ou a segunda compra do
+// cliente. A linha entra e vai para `duvidosas`, com o motivo. Decisão do dono:
+// pular calado escondia venda, e processo repetido se vê e se arquiva.
 function separar(linhas, processos) {
   const dados = processos.map(p => ({
     p,
@@ -557,7 +581,6 @@ function separar(linhas, processos) {
     juntar(porNome, x.nome, x);
   }
   const vistas = new Map();
-  const usados = new Set();
   const itens = linhas.map(l => {
     const cpf = cpfDe(val(l, 'cpf')),
       nome = norm(val(l, 'cliente')),
@@ -571,37 +594,38 @@ function separar(linhas, processos) {
     const achado =
       (cpf && (porCpf.get(cpf) || []).find(igual)) ||
       (porNome.get(nome) || []).find(x => igual(x) && !(cpf && x.cpf));
-    if (achado) usados.add(achado);
-    return { l, cpf, emp, uni, achado };
+    if (achado)
+      return { l, motivo: achado.p.archived ? 'já existe no Repasse, arquivado' : 'já existe no Repasse' };
+    const parecido =
+      cpf &&
+      (porCpf.get(cpf) || []).find(x => !(emp && x.emp && emp !== x.emp) && !(uni && x.uni && uni !== x.uni));
+    return { l, duvida: parecido ? duvida(parecido, emp, uni) : '' };
   });
-  for (const i of itens) {
-    if (i.motivo || i.achado || !i.cpf) continue;
-    i.achado = (porCpf.get(i.cpf) || []).find(x => {
-      if ((i.emp && x.emp && i.emp !== x.emp) || (i.uni && x.uni && i.uni !== x.uni)) return false;
-      // O processo em branco vale por uma linha só: o mesmo cliente com duas
-      // unidades na planilha não pode sumir atrás de um único processo antigo.
-      const emBranco = (i.emp && !x.emp) || (i.uni && !x.uni);
-      if (emBranco && usados.has(x)) return false;
-      usados.add(x);
-      return true;
-    });
-  }
-  const novas = [],
-    repetidas = [];
-  for (const i of itens) {
-    if (i.achado) i.motivo = i.achado.p.archived ? 'já existe no Repasse, arquivado' : 'já existe no Repasse';
-    if (i.motivo) repetidas.push(i);
-    else novas.push(i.l);
-  }
-  return { novas, repetidas };
+  const duvidosas = itens.filter(i => i.duvida).map(i => ({ l: i.l, motivo: i.duvida }));
+  const novas = itens.filter(i => !i.motivo && (G.comAviso || !i.duvida)).map(i => i.l);
+  return { novas, repetidas: itens.filter(i => i.motivo), duvidosas };
+}
+// O que falta, e de que lado, para a pessoa saber onde completar.
+function duvida(x, emp, uni) {
+  const falta = (a, b) =>
+    [!a.emp && b.emp && 'empreendimento', !a.uni && b.uni && 'unidade'].filter(Boolean).join(' e ');
+  const linha = { emp, uni };
+  const partes = [
+    [falta(linha, x), 'na planilha'],
+    [falta(x, linha), 'no processo']
+  ]
+    .filter(([f]) => f)
+    .map(([f, onde]) => `falta ${f} ${onde}`);
+  const qual = [x.p.development, x.p.unit].filter(Boolean).join(' · ') || 'sem empreendimento e unidade';
+  return `CPF já tem processo${x.p.archived ? ' arquivado' : ''} (${qual}): ${partes.join('; ')}`;
 }
 
-function tabelaRepetidas(repetidas) {
-  if (!repetidas.length) return '';
-  return `<details style="margin-bottom:.85rem"><summary style="cursor:pointer;font-size:.82rem;font-weight:700">Ver linhas puladas (${repetidas.length})</summary>
+function tabelaDeLinhas(titulo, linhas, aberta = false) {
+  if (!linhas.length) return '';
+  return `<details${aberta ? ' open' : ''} style="margin-bottom:.85rem"><summary style="cursor:pointer;font-size:.82rem;font-weight:700">${esc(titulo)}</summary>
     <div class="rolagem" style="margin-top:.5rem;max-height:320px;overflow:auto"><table>
       <thead><tr><th style="width:60px">Linha</th><th>Cliente</th><th>CPF</th><th>Unidade</th><th>Motivo</th></tr></thead>
-      <tbody>${repetidas
+      <tbody>${linhas
         .map(
           ({ l, motivo }) => `<tr><td class="mono">${esc(G.numero.get(l))}</td>
         <td><b>${esc(val(l, 'cliente'))}</b></td><td>${esc(fmtCpf(val(l, 'cpf')))}</td>
@@ -665,10 +689,18 @@ async function importar() {
     G.processos = await lerProcessos();
     if (!G.processos)
       throw new Error('não consegui ler os processos que já existem. Nada foi gravado. Tente de novo.');
-    const { novas: aCriar, repetidas } = separar(G.linhas.filter(entra), G.processos);
+    const { novas: aCriar, repetidas, duvidosas } = separar(G.linhas.filter(entra), G.processos);
+    const avisoDaLinha = new Map(duvidosas.map(({ l, motivo }) => [l, motivo]));
     repetidas.forEach(({ l, motivo }) =>
       reg(`= linha ${esc(G.numero.get(l))}, ${esc(val(l, 'cliente'))}: ${esc(motivo)}`, 'av')
     );
+    if (!G.comAviso)
+      duvidosas.forEach(({ l, motivo }) =>
+        reg(
+          `= linha ${esc(G.numero.get(l))}, ${esc(val(l, 'cliente'))}, deixada de fora: ${esc(motivo)}`,
+          'av'
+        )
+      );
 
     // ── cadastros que faltam ─────────────────────────────────────────────────
     passo('Criando os cadastros que faltavam...', 5);
@@ -806,7 +838,11 @@ async function importar() {
       try {
         await criar('a1_cases', corpo);
         feitos++;
-        reg(`+ ${esc(corpo.client_name)} → ${esc(corpo.stage_name || '')}`, 'ok');
+        const aviso = avisoDaLinha.get(l);
+        reg(
+          `+ ${esc(corpo.client_name)} → ${esc(corpo.stage_name || '')}${aviso ? `. Confira: ${esc(aviso)}` : ''}`,
+          aviso ? 'av' : 'ok'
+        );
       } catch (e) {
         erros++;
         reg(`! ${esc(corpo.client_name)}: ${esc(e.message)}`, 'er');
@@ -826,7 +862,16 @@ async function importar() {
     document.getElementById('imp-fim').innerHTML =
       `<div class="aviso ${erros ? 'a-alerta' : 'a-ok'}">Importação concluída: <b>${feitos}</b> processo(s) novo(s) no pipeline${repetidas.length ? `, <b>${repetidas.length}</b> já existia(m) e foram pulado(s)` : ''}${erros ? `, <b>${erros}</b> com erro (veja o registro abaixo)` : ''}.
        <a href="/${esc(G.slug)}/repasse/andamento" style="color:inherit;font-weight:700">Abrir o pipeline →</a></div>` +
-      tabelaRepetidas(repetidas);
+      (duvidosas.length
+        ? tabelaDeLinhas(
+            G.comAviso
+              ? `Entraram com aviso, confira se não repetem (${duvidosas.length})`
+              : `Ficaram de fora por escolha (${duvidosas.length})`,
+            duvidosas,
+            G.comAviso
+          )
+        : '') +
+      tabelaDeLinhas(`Ver linhas puladas (${repetidas.length})`, repetidas);
   } catch (e) {
     passo('Parou.', 0);
     reg(`! Parou: ${esc(e.message)}`, 'er');

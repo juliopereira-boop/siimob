@@ -63,6 +63,18 @@ palco('leads', async ({ abrir, foto: tirar, calmo, sql }) => {
     folga: 8,
     marcas: [cartao(p, 'Caio Figueira').locator('.wa')]
   });
+  await cartao(p, 'Caio Figueira').locator('.wa').click();
+  await p.selectOption('#wa-modelo', { label: 'Primeiro contato' });
+  await foto(p, 'falar-pelo-whatsapp-3', {
+    de: '#modal-selo .modal',
+    folga: 26,
+    marcas: [
+      { em: '#wa-modelo', n: 1 },
+      { em: '#wa-texto', n: 2 },
+      { em: '#ms-ok', n: 3 }
+    ]
+  });
+  await p.locator('#modal-selo .modal-close').click();
 
   // Buscar e filtrar
   await p.fill('#lead-search', 'farol');
@@ -78,6 +90,12 @@ palco('leads', async ({ abrir, foto: tirar, calmo, sql }) => {
   await calmo(p, 500);
   await foto(p, 'buscar-e-filtrar-leads-2', { marcas: ['#lead-src-filter'] });
   await p.selectOption('#lead-src-filter', '');
+  await p.selectOption('#lead-tag-filter', 'Primeiro imóvel');
+  await calmo(p, 500);
+  await foto(p, 'buscar-e-filtrar-leads-3', {
+    marcas: ['#lead-tag-filter', cartao(p, 'Elisa Rangel').locator('.chip.tag').first()]
+  });
+  await p.selectOption('#lead-tag-filter', '');
 
   // Cadastrar
   await p.click('[data-acao=openNewLead]');

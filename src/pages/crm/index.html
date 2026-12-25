@@ -32,6 +32,7 @@
       <select id="ll-temp" data-acao-change="renderLista">
         <option value="">Qualquer temperatura</option><option value="Quente">Quente</option>
         <option value="Morno">Morno</option><option value="Frio">Frio</option></select>
+      <select id="ll-tag" data-acao-change="renderLista" style="display:none"><option value="">Todas as tags</option></select>
       <div style="flex:1"></div>
       <button class="btn btn-ghost btn-sm" id="ll-arquivados" data-acao="toggleArquivados" title="Ver leads arquivados">Arquivados</button>
       <button class="btn btn-ghost btn-sm" data-acao="exportarLeads">Exportar CSV</button>
@@ -44,6 +45,7 @@
       <select id="pipe-sel" class="pipe-sel" data-acao-change="onPipeChange"></select>
       <input type="search" id="lead-search" placeholder="Buscar lead, telefone..." data-espera data-acao-input="renderFunil">
       <select id="lead-src-filter" data-acao-change="renderFunil"><option value="">Todas as origens</option></select>
+      <select id="lead-tag-filter" data-acao-change="renderFunil" style="display:none"><option value="">Todas as tags</option></select>
       <div style="flex:1"></div>
       <span id="lead-count" style="font-size:.72rem;color:var(--t3)"></span>
     </div>
@@ -95,6 +97,7 @@
         <div class="fg"><label>Valor do negócio (R$)</label><input id="n-value" type="number" step="0.01"></div>
         <div class="fg"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="n-fgts"> Possui FGTS</label></div>
         <div class="fg"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="n-permuta"> Tem imóvel p/ permuta</label></div>
+        <div id="n-tags-lugar" style="display:contents"></div>
         <div class="fg full"><label>Observações</label><textarea id="n-obs" rows="2"></textarea></div>
       </div>
       </div><!-- /n-extra -->

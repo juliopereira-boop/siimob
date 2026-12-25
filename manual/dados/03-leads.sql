@@ -117,3 +117,12 @@ insert into a1_agenda (tenant_id, dono, tipo, titulo, descricao, data, hora_inic
   (demo.t(), demo.id('u-helena'), 'tarefa', 'Pedir o comprovante de renda', 'Lead: Beatriz Amorim', current_date + 3, null, demo.id('lead-Beatriz Amorim'), 'Helena Duarte'),
   (demo.t(), demo.p('Camila Rocha'), 'tarefa', 'Mandar as plantas', 'Lead: Caio Figueira', current_date + 1, null, demo.id('lead-Caio Figueira'), 'Camila Rocha');
 select demo.entrar('');
+
+-- Tags, como a ficha grava (id e nome do cadastro).
+update a1_cases c set payload = c.payload || jsonb_build_object('tags', t.tags)
+from (select v.n, jsonb_agg(jsonb_build_object('id', x->>'id', 'name', x->>'name') order by x->>'id') as tags
+      from (values ('Caio Figueira','{t2}'::text[]), ('Júlia Sampaio','{t1}'), ('Elisa Rangel','{t1,t3}'), ('Fábio Quintela','{t2}'), ('Gustavo Leal','{t1}')) v(n, ids)
+      join a1_config g on g.tenant_id = demo.t() and g.key = 'crm_cad_tags'
+      cross join lateral jsonb_array_elements(g.value::jsonb) x
+      where x->>'id' = any(v.ids) group by v.n) t
+where c.id = demo.id('lead-'||t.n);

@@ -3,9 +3,9 @@ titulo: Buscar e filtrar leads
 resumo: Ache um lead pelo nome, telefone ou imóvel e veja no quadro só o que interessa.
 grupo: Quadro de leads
 ordem: 20
-busca: procurar lead, achar cliente, pesquisar telefone, filtro de origem
+busca: procurar lead, achar cliente, pesquisar telefone, filtro de origem, filtro de tag, etiqueta
 ---
-Com muitos leads no quadro, use a busca para achar uma pessoa e o filtro para ver só os leads de uma origem.
+Com muitos leads no quadro, use a busca para achar uma pessoa e os filtros para ver só os leads de uma origem ou de uma tag.
 
 > **Quem pode:** todos que acessam **Leads**. A busca só encontra os leads que você já pode ver.
 
@@ -26,9 +26,15 @@ A busca procura no nome, no telefone, no e-mail, no imóvel de interesse e no ba
 
 ![Quadro mostrando só os leads do Instagram](/images/manual/leads/buscar-e-filtrar-leads-2.webp)
 
-A busca e o filtro valem juntos. Para voltar a ver tudo, apague o texto e escolha **Todas as origens**.
+## Filtrar por tag
 
-> **Atenção:** a soma em **Valor** e a quantidade de cada coluna também seguem o filtro. Confira se ele está limpo antes de ler os números.
+Escolha a tag na lista **Todas as tags**. Ela aparece quando a empresa tem [tags cadastradas](/manual/configuracoes/cadastrar-tags-de-lead).
+
+![Quadro mostrando só os leads com a tag Primeiro imóvel](/images/manual/leads/buscar-e-filtrar-leads-3.webp)
+
+A busca e os filtros valem juntos. Para voltar a ver tudo, apague o texto e escolha **Todas as origens** e **Todas as tags**.
+
+> **Atenção:** a soma em **Valor** e a quantidade de cada coluna também seguem os filtros. Confira se eles estão limpos antes de ler os números.
 
 ## Buscar de qualquer tela
 

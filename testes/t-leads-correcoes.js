@@ -453,8 +453,7 @@ const tostou = p => p.textContent('#toast-wrap');
     checa('as 14 listas têm explicação', Object.keys(explica).length === 14, Object.keys(explica).join());
     checa(
       'só as que nada lê dizem que são registro',
-      semUso.sort().join() ===
-        'cat_corretor,equipes,garantias,incorporadoras,pdv,portais,segmentos,sindicos,tags',
+      semUso.sort().join() === 'cat_corretor,equipes,garantias,incorporadoras,pdv,portais,segmentos,sindicos',
       semUso.join()
     );
     checa(

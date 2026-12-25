@@ -37,7 +37,7 @@ export function renderTarefas() {
       <td><b>${esc(l.client_name || '')}</b>${l.client_phone ? `<div style="font-size:.7rem;color:var(--t3)">${esc(l.client_phone)}</div>` : ''}</td>
       <td>${esc(t.desc || '—')}</td>
       <td>${esc(l.broker_name || '—')}</td>
-      <td style="text-align:right;white-space:nowrap">${(l.client_phone || '').replace(/\\D/g, '') ? `<button class="wa" aria-label="Abrir conversa no WhatsApp" title="WhatsApp" data-acao="waTo" data-phone="${esc((l.client_phone || '').replace(/\\D/g, ''))}" data-id="${esc(l.id)}">${a1Svg('whatsapp', 15)}</button> ` : ''}<button class="mini-btn" data-acao="openLead" data-id="${esc(l.id)}">Abrir</button></td>
+      <td style="text-align:right;white-space:nowrap">${(l.client_phone || '').replace(/\D/g, '') ? `<button class="wa" aria-label="Abrir conversa no WhatsApp" title="WhatsApp" data-acao="waTo" data-id="${esc(l.id)}">${a1Svg('whatsapp', 15)}</button> ` : ''}<button class="mini-btn" data-acao="openLead" data-id="${esc(l.id)}">Abrir</button></td>
     </tr>`
     )
     .join('')}</tbody></table></div>`;

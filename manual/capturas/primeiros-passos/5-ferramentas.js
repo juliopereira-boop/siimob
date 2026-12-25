@@ -45,7 +45,9 @@ palco('primeiros-passos', async ({ abrir, foto, calmo, sql }) => {
       `03/11/2026;Ingrid Lopes;São Luís;Capital;Imóvel na planta;Camila Rocha;Renata Moura;Yasmin Portela;${cpf(701)};0001 - Centro;Documentação`,
       `05/11/2026;Marcelo Pinho;São Luís;Capital;Imóvel novo;Diego Farias;Renata Moura;Ulisses Caldas;${cpf(702)};0001 - Centro;Documentação`,
       `12/11/2026;Ingrid Lopes;São José de Ribamar;Interior;Imóvel na planta;Valéria Simões;Paulo Siqueira;Wagner Prates;${cpf(703)};0003 - Cohama;Análise do banco`,
-      `18/11/2026;Marcelo Pinho;São Luís;Capital;Imóvel usado;Larissa Mendes;Paulo Siqueira;Quitéria Maia;${cpf(704)};0002 - Renascença;Aguardando banco`
+      `18/11/2026;Marcelo Pinho;São Luís;Capital;Imóvel usado;Larissa Mendes;Paulo Siqueira;Quitéria Maia;${cpf(704)};0002 - Renascença;Aguardando banco`,
+      // Já está no Repasse; sem a coluna da unidade, a linha entra com aviso.
+      `20/11/2026;Ingrid Lopes;São Luís;Capital;Imóvel na planta;Camila Rocha;Renata Moura;Paula Seabra;${sql(`select client_cpf from a1_cases where client_name = 'Paula Seabra' and module_key = 'repasse'`)};0001 - Centro;Documentação`
     ].join('\r\n')
   );
   p = await abrir('configuracoes', { tela: { width: 1480, height: 900 } });
@@ -75,7 +77,7 @@ palco('primeiros-passos', async ({ abrir, foto, calmo, sql }) => {
   });
   await p.click('[data-acao=conferir]');
   await p.waitForSelector('#p-importar:not(.hidden)');
-  await p.setViewportSize({ width: 1180, height: 2900 });
+  await p.setViewportSize({ width: 1180, height: 3300 });
   await calmo(p, 700);
   await foto(p, 'importar-uma-planilha-3', {
     de: ['#conf-corpo > div:nth-child(5)', '#conf-corpo > div:nth-child(7)'],
@@ -87,7 +89,8 @@ palco('primeiros-passos', async ({ abrir, foto, calmo, sql }) => {
     folga: 10,
     marcas: [
       { em: '#tb-etapas', n: 1 },
-      { em: '#btn-importar', n: 2 }
+      { em: '#imp-avisos', n: 2 },
+      { em: '#btn-importar', n: 3 }
     ]
   });
   await p.click('#btn-importar');

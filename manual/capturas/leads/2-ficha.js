@@ -53,6 +53,19 @@ palco('leads', async ({ abrir, foto: tirar, calmo, sql }) => {
   await p.click(salvar);
   await calmo(p, 600);
 
+  // Tags
+  p = await ficha('Caio Figueira');
+  await p.locator('#e-tags .tag-op', { hasText: 'Urgente' }).click();
+  await p.locator('#e-tags').evaluate(e => e.scrollIntoView({ block: 'center' }));
+  await foto(
+    p,
+    'atualizar-a-ficha-do-lead-3',
+    J([
+      { em: '#e-tags', n: 1 },
+      { em: salvar, n: 2 }
+    ])
+  );
+
   // Qualificação
   p = await ficha('Elisa Rangel');
   await aba(p, 'qual');

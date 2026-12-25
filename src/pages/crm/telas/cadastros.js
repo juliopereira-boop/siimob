@@ -442,7 +442,7 @@ export function getCad(k) {
 // As listas de Configurações › Leads que a tela oferece, lidas de uma vez só ao
 // abrir. Lista que falta ou que não deu para ler fica vazia, e vazia quer dizer
 // "como sempre foi": nenhum campo novo aparece.
-const LISTAS_DA_TELA = ['finalidades', 'modelos_msg', 'tipos_visita'];
+const LISTAS_DA_TELA = ['finalidades', 'modelos_msg', 'tags', 'tipos_visita'];
 export async function carregarListas() {
   const linhas = await fetch(
     `${A1.rest('a1_config')}?key=in.(${LISTAS_DA_TELA.map(cadConfigKey).join(',')})&select=key,value`,

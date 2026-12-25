@@ -1,6 +1,6 @@
 ---
 titulo: Usar a listagem de leads
-resumo: Veja os leads em tabela, com filtros por etapa, origem, corretor e temperatura.
+resumo: Veja os leads em tabela, com filtros por etapa, origem, corretor, temperatura e tag.
 grupo: Acompanhamento
 ordem: 210
 busca: tabela de leads, lista, ordenar, filtrar por corretor, relatório de leads, arquivados
@@ -13,11 +13,11 @@ A **Listagem** mostra os leads de todos os funis em uma tabela. É a melhor tela
 
 1. Em **Leads**, clique em **Listagem**.
 2. Use a busca por nome, telefone ou e-mail (1).
-3. Escolha a etapa (2), a origem (3), o corretor (4) e a temperatura (5).
+3. Escolha a etapa (2), a origem (3), o corretor (4), a temperatura (5) e a tag (6).
 
-![Filtros da listagem: busca (1), etapa (2), origem (3), corretor (4) e temperatura (5)](/images/manual/leads/usar-a-listagem-de-leads-1.webp)
+![Filtros da listagem: busca (1), etapa (2), origem (3), corretor (4), temperatura (5) e tag (6)](/images/manual/leads/usar-a-listagem-de-leads-1.webp)
 
-Os filtros valem juntos. O total encontrado aparece à direita e não conta os leads arquivados.
+O filtro de tag aparece quando a empresa tem [tags cadastradas](/manual/configuracoes/cadastrar-tags-de-lead). Os filtros valem juntos. O total encontrado aparece à direita e não conta os leads arquivados.
 
 ## Ordenar
 

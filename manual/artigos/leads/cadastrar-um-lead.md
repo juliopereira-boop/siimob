@@ -23,7 +23,7 @@ Cadastre à mão o cliente que não veio de um anúncio conectado: quem ligou, p
 1. Antes de salvar, clique em **+ Adicionar informações complementares** (3).
 2. Escolha a **Origem / Campanha** (1) e o **Corretor responsável** (2).
 3. Confira o funil em **Pipeline** e a **Etapa inicial**.
-4. Preencha o que já sabe da procura: **Finalidade**, **Tipologia**, **Dormitórios**, **Vagas**, bairro, faixa de preço, **Valor do negócio**, FGTS e imóvel para permuta.
+4. Preencha o que já sabe da procura: **Finalidade**, **Tipologia**, **Dormitórios**, **Vagas**, bairro, faixa de preço, **Valor do negócio**, FGTS, imóvel para permuta e as **Tags**, se a empresa usa.
 5. Clique em **Criar lead**.
 
 ![Informações complementares com a origem (1) e o corretor responsável (2)](/images/manual/leads/cadastrar-um-lead-2.webp)

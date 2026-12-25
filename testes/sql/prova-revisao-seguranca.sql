@@ -79,7 +79,7 @@ select checa('Ela não troca o nome para o do Bruno', tenta($$select a1_atualiza
   tenta($$select a1_atualizar_meu_perfil('Bruno', null, null, null)$$));
 select checa('E segue sem ver o processo do Bruno', (select count(*) from a1_cases where id = 'ca000000-0000-0000-0000-0000000000b1') = 0);
 select checa('Telefone e e-mail ela muda', tenta($$select a1_atualizar_meu_perfil('Ana', 'ana@x.com', '98999990000', null)$$) is null);
-select checa('Senha curta é recusada', tenta($$select a1_atualizar_meu_perfil('Ana', null, null, '12345')$$) like '%senha_muito_curta%');
+select checa('Senha curta é recusada', tenta($$select a1_atualizar_meu_perfil('Ana', null, null, '1234567')$$) like '%senha_muito_curta%');
 reset role;
 insert into a1_sessions (token, tenant_id, user_id, role)
   select 'tk-ana-celular', tenant_id, user_id, role from a1_sessions where token = 'tk-ana';
@@ -196,6 +196,9 @@ do $$ begin for i in 1..6 loop perform tenta($q$insert into a1_leads (name, emai
 select checa('Robô no mesmo endereço é barrado', tenta($$insert into a1_leads (name, email, source) values ('Robô', 'r@x.com', 'landing')$$) = 'muitos_envios');
 select set_config('request.headers', '{"cf-connecting-ip":"9.9.9.8"}', false);
 select checa('E os outros seguem mandando', tenta($$insert into a1_leads (name, email, source) values ('João', 'j@x.com', 'contato')$$) is null);
+select checa('Pré-cadastro com senha de sete é recusado, e nada é gravado',
+  a1_precad_enviar('tk-precad', 'Corretor Novo', '529.982.247-25', null, null, '1234567') ->> 'error' = 'senha_curta'
+  and not exists (select 1 from a1_partners where cpf = '52998224725'));
 select checa('Pré-cadastro aceito', (a1_precad_enviar('tk-precad', 'Corretor Novo', '529.982.247-25', null, null, 'segredo1') ->> 'ok') = 'true');
 reset role;
 select checa('Pré-cadastro nasce com bcrypt e a senha confere', (select password_hash like '$2%' and a1_senha_ok('segredo1', password_hash)

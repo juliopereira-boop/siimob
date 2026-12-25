@@ -87,7 +87,7 @@ export const LEADS_CAD = [
     key: 'modelos_msg',
     rotulo: 'Mensagens padrão',
     desc: 'Modelos de WhatsApp e e-mail.',
-    uso: 'As de WhatsApp aparecem no botão WhatsApp da ficha do lead e na caixa de mensagem da Central de atendimento. As de e-mail ainda são só um registro.',
+    uso: 'As de WhatsApp aparecem nos botões de WhatsApp de Leads e na caixa de mensagem da Central de atendimento. As de e-mail ainda são só um registro.',
     campos: [
       { k: 'name', r: 'Título', req: true },
       { k: 'canal', r: 'Canal', tipo: 'select', ops: ['WhatsApp', 'E-mail'] },
@@ -98,6 +98,7 @@ export const LEADS_CAD = [
     key: 'tags',
     rotulo: 'Tags de lead',
     desc: 'Etiquetas para agrupar leads.',
+    uso: 'Aparece na ficha do lead, no cadastro de lead novo, no cartão e nos filtros de Leads.',
     campos: [
       { k: 'name', r: 'Nome', req: true },
       { k: 'color', r: 'Cor', tipo: 'color' }

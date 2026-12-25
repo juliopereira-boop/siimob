@@ -13,6 +13,7 @@ import { novosAoVivo, podeSemearFunil } from '../dados.js';
 import { G } from '../estado.js';
 import { PROP_STAGE_RE, SELO_ROTULO, leadPipe, pipeStages, stageMap } from '../funis.js';
 import { pedirMotivoPerda, pedirVisita } from './selo-da-etapa.js';
+import { chipsDeTags, temTag } from './tags.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -51,10 +52,12 @@ export function leadTemp(s) {
 function filteredLeads() {
   const q = (document.getElementById('lead-search').value || '').toLowerCase();
   const src = document.getElementById('lead-src-filter').value || '';
+  const tag = /** @type {HTMLSelectElement} */ (document.getElementById('lead-tag-filter')).value;
   return G.leads.filter(l => {
     if (l.payload && l.payload.archived) return false;
     if (leadPipe(l) !== G.pipe) return false;
     if (src && (l.partner_name || '') !== src) return false;
+    if (!temTag(l, tag)) return false;
     if (q) {
       const hay =
         `${l.client_name || ''} ${l.client_phone || ''} ${l.client_email || ''} ${l.development || ''} ${(l.payload && l.payload.qual && l.payload.qual.bairro) || ''}`.toLowerCase();
@@ -153,10 +156,11 @@ function leadCard(l) {
       ${l.contract_value ? `<span class="chip val">${fmtBRL(l.contract_value)}</span>` : ''}
       ${ts ? `<span class="chip task ${ts.over ? 'over' : ''}" title="${esc(ts.desc)}">⏰ ${ts.over ? 'atrasada' : fmtDate(ts.date)}</span>` : ''}
       ${chipVisita(l)}
+      ${chipsDeTags(l)}
     </div>
     <div class="lead-foot"><span class="date">${fmtDate(l.created_at)}</span>
       <div style="display:flex;gap:.3rem">
-        ${phone ? `<button class="wa" aria-label="Abrir conversa no WhatsApp" title="WhatsApp" data-acao="waToSemAbrir" data-phone="${esc(phone)}" data-id="${esc(l.id)}">${a1Svg('whatsapp', 15)}</button>` : ''}
+        ${phone ? `<button class="wa" aria-label="Abrir conversa no WhatsApp" title="WhatsApp" data-acao="waToSemAbrir" data-id="${esc(l.id)}">${a1Svg('whatsapp', 15)}</button>` : ''}
         <button class="mini-btn">Gerenciar</button>
       </div>
     </div></div>`;

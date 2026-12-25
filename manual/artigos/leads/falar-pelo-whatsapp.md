@@ -16,7 +16,7 @@ O botão verde abre a conversa com o lead no seu WhatsApp, sem precisar copiar o
 
 ![Botão do WhatsApp no cartão do lead](/images/manual/leads/falar-pelo-whatsapp-1.webp)
 
-O WhatsApp abre em outra aba, já na conversa. O mesmo botão existe em cada linha da **Listagem**.
+O mesmo botão existe em cada linha da **Listagem**.
 
 ## Abrir pela ficha
 
@@ -24,12 +24,16 @@ Na ficha do lead, clique em **WhatsApp**, no rodapé.
 
 ![Botão WhatsApp no rodapé da ficha](/images/manual/leads/falar-pelo-whatsapp-2.webp)
 
-Se a empresa cadastrou [mensagens padrão](/manual/configuracoes/cadastrar-mensagens-padrao) de WhatsApp, abre antes uma janela:
+## Escolher a mensagem
 
-1. Escolha uma em **Mensagem padrão** ou escreva em **Mensagem**. Você pode mudar o texto.
-2. Clique em **Abrir WhatsApp**.
+Se a empresa cadastrou [mensagens padrão](/manual/configuracoes/cadastrar-mensagens-padrao) de WhatsApp, abre antes uma janela, no cartão, na listagem ou na ficha:
 
-A conversa abre com o texto pronto. Falta só enviar.
+1. Escolha uma em **Mensagem padrão** (1). Ou escreva a sua em **Mensagem** (2). Você pode mudar o texto.
+2. Clique em **Abrir WhatsApp** (3).
+
+![Mensagem padrão (1), o texto que vai na conversa (2) e o botão Abrir WhatsApp (3)](/images/manual/leads/falar-pelo-whatsapp-3.webp)
+
+A conversa abre em outra aba com o texto pronto. Falta só enviar. Sem mensagem cadastrada, a conversa abre direto.
 
 ## O que acontece depois
 

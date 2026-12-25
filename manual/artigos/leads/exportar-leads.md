@@ -17,7 +17,7 @@ Exporte quando precisar trabalhar a lista fora do sistema ou montar um relatóri
 
 ![Filtro de corretor (1) e o botão Exportar CSV (2)](/images/manual/leads/exportar-leads-1.webp)
 
-O arquivo baixa na hora, com a data no nome. Ele traz só o que passou pelos filtros. Para levar tudo, limpe os filtros antes.
+O arquivo baixa na hora, com a data no nome. Ele traz só o que passou pelos filtros. As tags do lead vão na última coluna. Para levar tudo, limpe os filtros antes.
 
 ## Abrir a planilha
 

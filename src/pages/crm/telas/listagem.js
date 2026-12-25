@@ -10,6 +10,7 @@ import { fmtBRL, fmtDate, toast } from '../base.js';
 import { G } from '../estado.js';
 import { stageMap } from '../funis.js';
 import { leadScore, leadTemp, taskState } from './quadro.js';
+import { chipsDeTags, encherFiltroDeTags, tagsDoLead, temTag } from './tags.js';
 
 // O que cada data-acao desta tela faz. Ver src/shared/ui/acoes.js.
 acoes({
@@ -60,6 +61,7 @@ export function popularFiltrosLista() {
   enche('ll-etapa', [...new Set(G.stages.map(s => s.name).filter(Boolean))]);
   enche('ll-origem', [...new Set(leads.map(l => l.partner_name).filter(Boolean))].sort());
   enche('ll-corretor', [...new Set(leads.map(l => l.broker_name).filter(Boolean))].sort());
+  encherFiltroDeTags('ll-tag');
 }
 
 function leadsDaLista() {
@@ -68,6 +70,7 @@ function leadsDaLista() {
   const or = document.getElementById('ll-origem')?.value || '';
   const co = document.getElementById('ll-corretor')?.value || '';
   const tp = document.getElementById('ll-temp')?.value || '';
+  const tag = /** @type {HTMLSelectElement|null} */ (document.getElementById('ll-tag'))?.value || '';
   const sm = stageMap();
   return G.leads.filter(l => {
     if (!daVista(l)) return false;
@@ -75,6 +78,7 @@ function leadsDaLista() {
     if (or && (l.partner_name || '') !== or) return false;
     if (co && (l.broker_name || '') !== co) return false;
     if (tp && leadTemp(leadScore(l)).k !== tp) return false;
+    if (!temTag(l, tag)) return false;
     if (q) {
       const alvo = [l.client_name, l.client_phone, l.client_email, l.development]
         .filter(Boolean)
@@ -163,11 +167,12 @@ export function renderLista() {
           tp = leadTemp(sc);
         const ts = taskState(l);
         const fone = (l.client_phone || '').replace(/\D/g, '');
+        const tags = chipsDeTags(l);
         return `<tr style="cursor:pointer" data-acao="openLead" data-id="${esc(l.id)}">
         <td><b style="display:inline-flex;align-items:center;gap:.35rem">${seloCanalDoLead(l, 16)}${esc(l.client_name || 'Sem nome')}</b>
           <div style="font-size:.69rem;color:var(--t3)">${
             [l.client_phone, l.client_email].filter(Boolean).map(esc).join(' · ') || '—'
-          }</div></td>
+          }</div>${tags ? `<div class="lead-chips">${tags}</div>` : ''}</td>
         <td><span class="chip" style="background:${cor(st.color, '#6B827D')}22;color:${cor(st.color, '#6B827D')}">${esc(st.name || '—')}</span>
           ${ts ? `<div style="font-size:.66rem;color:${ts.over ? 'var(--red)' : 'var(--t3)'}">⏰ ${ts.over ? 'tarefa atrasada' : fmtDate(ts.date)}</div>` : ''}</td>
         <td><span class="temp" style="background:${tp.c}">${tp.k} ${sc}</span></td>
@@ -176,7 +181,7 @@ export function renderLista() {
         <td style="white-space:nowrap;color:var(--t3)">${fmtDate(l.created_at)}</td>
         <td style="white-space:nowrap;text-align:right">${
           fone
-            ? `<button class="wa" aria-label="Abrir conversa no WhatsApp" title="WhatsApp" data-acao="waToSemAbrir" data-phone="${esc(fone)}" data-id="${esc(l.id)}">${a1Svg('whatsapp', 15)}</button> `
+            ? `<button class="wa" aria-label="Abrir conversa no WhatsApp" title="WhatsApp" data-acao="waToSemAbrir" data-id="${esc(l.id)}">${a1Svg('whatsapp', 15)}</button> `
             : ''
         }
           <button class="mini-btn">Abrir</button></td>
@@ -205,7 +210,8 @@ function exportarLeads() {
     'Valor',
     'Origem',
     'Corretor',
-    'Entrou em'
+    'Entrou em',
+    'Tags'
   ];
   const corpo = linhas.map(l => {
     const sc = leadScore(l);
@@ -219,7 +225,10 @@ function exportarLeads() {
       l.contract_value || '',
       l.partner_name,
       l.broker_name,
-      fmtDate(l.created_at)
+      fmtDate(l.created_at),
+      tagsDoLead(l)
+        .map(t => t.name)
+        .join(', ')
     ]
       .map(campoCsv)
       .join(';');

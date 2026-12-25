@@ -13,6 +13,7 @@ import { carregarListas, getCad, loadCad } from './telas/cadastros.js';
 import { DASH, renderDash } from './telas/dashboard.js';
 import { renderLista } from './telas/listagem.js';
 import { dragId, estaVisivel, renderFunil } from './telas/quadro.js';
+import { encherFiltroDeTags } from './telas/tags.js';
 import { refreshTaskBadge } from './telas/tarefas.js';
 
 // ─── Ao vivo: lead novo aparece sem recarregar a página ──────────────────────
@@ -301,6 +302,7 @@ export function populateFilters() {
     f.innerHTML =
       '<option value="">Todas as origens</option>' +
       sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  encherFiltroDeTags('lead-tag-filter');
   const ds = document.getElementById('dl-sources');
   if (ds) ds.innerHTML = sources.map(s => `<option value="${esc(s)}">`).join('');
   const brokers = [

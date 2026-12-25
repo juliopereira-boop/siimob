@@ -26,7 +26,8 @@ palco('leads', async ({ abrir, foto: tirar, calmo, sql }) => {
       { em: '#ll-etapa', n: 2 },
       { em: '#ll-origem', n: 3 },
       { em: '#ll-corretor', n: 4 },
-      { em: '#ll-temp', n: 5 }
+      { em: '#ll-temp', n: 5 },
+      { em: '#ll-tag', n: 6 }
     ]
   });
   await p.click('#tab-lista th:has-text("Valor")');

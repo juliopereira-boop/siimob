@@ -346,6 +346,14 @@ let leituraFalha = false;
       development: 'Jardim Ipê',
       unit: '7',
       archived: false
+    },
+    {
+      id: 'e',
+      client_name: 'Meio a Meio',
+      client_cpf: '77788899941',
+      development: 'Jardim Ipê',
+      unit: '',
+      archived: false
     }
   ];
   await conferirArquivo(
@@ -358,7 +366,9 @@ let leituraFalha = false;
       'JOSE SEM CPF;;Jardim Ipe;8;PENDENTE',
       'NOVA PESSOA;55566677755;Jardim Ipe;9;PENDENTE',
       'NOVA PESSOA;555.666.777-55;JARDIM IPÊ;9;PENDENTE',
-      `${HOSTIL.replace(/"/g, "'")};44455566680;JARDIM IPE;101;PENDENTE`
+      `${HOSTIL.replace(/"/g, "'")};44455566680;JARDIM IPE;101;PENDENTE`,
+      'MARIA ANTIGA;44455566680;JARDIM IPE;;PENDENTE',
+      'MEIO A MEIO;77788899941;;33;PENDENTE'
     )
   );
   const mapa8 = await p.evaluate(() => window.G.mapa);
@@ -375,11 +385,41 @@ let leituraFalha = false;
     l8.some(x => /MARIA ANTIGA.*101.*já existe no Repasse/.test(x)),
     l8.join('/')
   );
+  // Com o CPF igual e o processo sem empreendimento nem unidade, não dá para
+  // saber se é a mesma compra: as duas linhas entram, e a prévia avisa.
+  const av8 = await p
+    .locator('#imp-avisos tbody tr')
+    .evaluateAll(t => t.map(x => x.textContent.replace(/\s+/g, ' ')));
   ok(
-    'mostra que o repetido está arquivado',
-    l8.some(x => /ARQUIVADA.*5.*arquivado/.test(x)),
-    l8.join('/')
+    'a linha em dúvida vai para o aviso, com o que falta e onde',
+    av8.length === 4 &&
+      /^ ?4 ?ARQUIVADA.*5.*CPF já tem processo arquivado \(sem empreendimento e unidade\): falta empreendimento e unidade no processo/.test(
+        av8[0]
+      ) &&
+      /^ ?5 ?ARQUIVADA.*6/.test(av8[1]),
+    av8.join('/')
   );
+  ok(
+    'falta na planilha também avisa, e mostra qual é o processo',
+    /MARIA ANTIGA.*CPF já tem processo \(Jardim Ipê · 101\): falta unidade na planilha/.test(av8[2]),
+    av8[2]
+  );
+  ok(
+    'os dois lados pela metade: diz o que falta em cada um',
+    /MEIO A MEIO.*falta empreendimento na planilha; falta unidade no processo/.test(av8[3]),
+    av8[3]
+  );
+  ok('e a lista de puladas não tem nenhuma delas', !l8.some(x => /ARQUIVADA|MEIO/.test(x)), l8.join('/'));
+  const resumo8 = () => texto('#imp-resumo');
+  const conta8 = async () => Number((await resumo8()).match(/criar (\d+) processo/)[1]);
+  ok('a conta de novos inclui as linhas com aviso', (await conta8()) === 7, await resumo8());
+  await p.uncheck('#imp-com-aviso');
+  ok(
+    'desmarcando, elas saem da conta e o aviso diz isso',
+    (await conta8()) === 3 && /vão ficar de fora/.test(await texto('#imp-avisos')),
+    await resumo8()
+  );
+  await p.check('#imp-com-aviso');
   ok(
     'sem CPF, reconhece por nome e unidade',
     l8.some(x => /JOSE SEM CPF.*7.*já existe/.test(x)),
@@ -398,12 +438,51 @@ let leituraFalha = false;
   ok(
     'outra unidade do mesmo cliente entra; repetido não',
     JSON.stringify(novos) ===
-      JSON.stringify(['MARIA ANTIGA 102', 'ARQUIVADA 6', 'JOSE SEM CPF 8', 'NOVA PESSOA 9']),
+      JSON.stringify([
+        'MARIA ANTIGA 102',
+        'ARQUIVADA 5',
+        'ARQUIVADA 6',
+        'JOSE SEM CPF 8',
+        'NOVA PESSOA 9',
+        'MARIA ANTIGA null',
+        'MEIO A MEIO 33'
+      ]),
     novos.join(' | ')
+  );
+  const fim8 = await texto('#imp-fim');
+  ok(
+    'o fim repete a lista do que entrou com aviso',
+    /7 processo\(s\) novo/.test(fim8) && /Entraram com aviso, confira se não repetem \(4\)/.test(fim8),
+    fim8
+  );
+  ok(
+    'e o registro marca a linha',
+    /ARQUIVADA → PENDENTE\. Confira: CPF já tem processo/.test(await texto('#reg'))
   );
   ok(
     'empreendimento da planilha vai para o processo',
-    casosCriados().at(-1).corpo.development === 'Jardim Ipe'
+    casosCriados().find(c => c.corpo.client_name === 'NOVA PESSOA').corpo.development === 'Jardim Ipe'
+  );
+
+  console.log('\n== 8b. DEIXAR AS LINHAS COM AVISO DE FORA ==');
+  processos = [
+    { id: 'f', client_name: 'Dúvida', client_cpf: '77788899941', development: '', archived: false }
+  ];
+  await conferirArquivo(
+    csv('DUVIDA;77788899941;Jardim Ipe;1;PENDENTE', 'CERTA;55566677755;Jardim Ipe;2;PENDENTE')
+  );
+  ok('planilha nova volta com a opção marcada', await p.isChecked('#imp-com-aviso'));
+  await p.uncheck('#imp-com-aviso');
+  antes = casosCriados().length;
+  await importarTudo();
+  const so = casosCriados()
+    .slice(antes)
+    .map(c => c.corpo.client_name);
+  ok('só entra a que não tem dúvida', so.join() === 'CERTA', so.join());
+  ok(
+    'e o fim diz que a outra ficou de fora por escolha',
+    /Ficaram de fora por escolha \(1\)/.test(await texto('#imp-fim')) &&
+      /DUVIDA, deixada de fora/.test(await texto('#reg'))
   );
 
   console.log('\n== 9. SEM CONSEGUIR LER O QUE EXISTE, NÃO IMPORTA ==');

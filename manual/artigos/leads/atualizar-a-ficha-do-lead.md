@@ -3,7 +3,7 @@ titulo: Atualizar a ficha do lead
 resumo: Abra a ficha, conheça as abas e corrija contato, interesse, valor e observações.
 grupo: Ficha do lead
 ordem: 80
-busca: editar lead, mudar telefone, abrir lead, gerenciar, dados do cliente
+busca: editar lead, mudar telefone, abrir lead, gerenciar, dados do cliente, tag, etiqueta
 ---
 A ficha reúne tudo sobre o lead: contato, qualificação, proposta, tarefa e histórico. Mantenha os dados em dia para outra pessoa conseguir continuar o atendimento.
 
@@ -32,7 +32,18 @@ No alto ficam o funil com a pontuação (1) e a etapa atual (2). Abaixo, as abas
 
 > **Atenção:** **Salvar** grava a aba que está aberta. Salve antes de trocar de aba ou de fechar a ficha.
 
+## Marcar tags
+
+1. Na aba **Dados**, clique nas **Tags** que combinam com o lead (1). Clique de novo para tirar.
+2. Clique em **Salvar** (2).
+
+![Tags do lead (1) e o botão Salvar (2)](/images/manual/leads/atualizar-a-ficha-do-lead-3.webp)
+
+As tags aparecem no cartão e na listagem, e servem de filtro. O gestor [cadastra as opções](/manual/configuracoes/cadastrar-tags-de-lead).
+
 ## Dúvidas comuns
+
+**Não vejo o campo Tags.** A empresa ainda não cadastrou nenhuma.
 
 **O telefone e o e-mail estão embaçados.** É a proteção de dados do cliente. Passe o mouse em cima ou clique no campo para ler.
 

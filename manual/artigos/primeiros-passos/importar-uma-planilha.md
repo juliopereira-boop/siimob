@@ -32,21 +32,23 @@ Uma linha por processo e a primeira linha com os nomes das colunas. O sistema re
 
 6. Escolha a etapa em que cada situação da planilha entra (1). Para deixar linhas de fora, escolha **Não importar estas linhas**.
 7. Leia quantos processos são novos e quantos já existem. Em **Ver linhas puladas** estão a linha da planilha, o cliente e o motivo.
-8. Clique em **Importar agora** (2).
+8. Se aparecer o quadro de aviso (2), confira a lista. São clientes que já têm processo e podem ficar repetidos. Desmarque **Importar também estas linhas** para deixá-las de fora.
+9. Clique em **Importar agora** (3).
 
-![Situação da planilha ligada à etapa do SIIMOB (1) e o botão Importar agora (2)](/images/manual/primeiros-passos/importar-uma-planilha-4.webp)
+![Situação ligada à etapa (1), linhas com aviso (2) e o botão Importar agora (3)](/images/manual/primeiros-passos/importar-uma-planilha-4.webp)
 
-9. Espere a mensagem **Importação concluída** e clique em **Abrir o pipeline**.
+10. Espere a mensagem **Importação concluída** e clique em **Abrir o pipeline**.
 
-![Fim da importação, com o total de processos criados e o link para abrir o quadro](/images/manual/primeiros-passos/importar-uma-planilha-5.webp)
+![Fim da importação, com o total de processos criados, o link para abrir o quadro e as linhas que entraram com aviso](/images/manual/primeiros-passos/importar-uma-planilha-5.webp)
 
-> **Dica:** teste antes com duas ou três linhas. Depois importe a planilha inteira: as que já entraram são puladas.
+> **Dica:** teste antes com duas ou três linhas. Depois importe a planilha inteira: as que já entraram são puladas, se a planilha tiver CPF, empreendimento e unidade.
 
 ## Se o processo já existe
 
-O sistema reconhece quem já está no Repasse e pula a linha. Nada do que está gravado é alterado.
+O sistema reconhece quem já está no Repasse e pula a linha. Quando falta dado para ter certeza, a linha entra com aviso. Nada do que está gravado é alterado.
 
-- **Com CPF:** é o mesmo processo quando batem o CPF, o empreendimento e a unidade. Se um dos lados está sem empreendimento ou unidade, vale o CPF.
+- **Com CPF:** é o mesmo processo quando batem o CPF, o empreendimento e a unidade. A linha é pulada.
+- **Com CPF, mas sem empreendimento ou unidade de um dos lados:** a linha entra com aviso. Pode ser o mesmo processo pela metade ou a segunda compra do cliente. O aviso diz o que falta e onde.
 - **Sem CPF:** precisam bater o nome, o empreendimento e a unidade.
 - **Arquivados** também contam como já existentes.
 - **Linha repetida na própria planilha** entra uma vez só.
@@ -64,6 +66,8 @@ O mesmo cliente com outra unidade entra como processo novo. Para isso, a planilh
 **Uma situação apareceu como "sem etapa igual".** A planilha usa um nome que o seu fluxo não tem. Escolha a etapa mais próxima.
 
 **Uma linha foi pulada e não devia.** Confira o CPF e a unidade dela na planilha. Se for outra unidade do mesmo cliente, preencha a coluna da unidade e importe de novo.
+
+**Uma linha entrou com aviso e era o mesmo processo.** Abra os dois, fique com o mais completo e [arquive o outro](/manual/repasse/arquivar-e-desarquivar). A lista das linhas com aviso aparece de novo no fim da importação.
 
 **Importei errado. Dá para desfazer?** Não há botão de desfazer. Arquive ou exclua os processos pela Listagem do Repasse.
 
