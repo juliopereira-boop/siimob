@@ -38,7 +38,10 @@ Vieram do dono, repetidas, e valem acima de qualquer conveniência técnica:
    funcionalidade precisa ser catalogada e ter um manual"* (24/12/2026). O texto
    fica em `manual/artigos/<assunto>/`, as imagens saem do robô de capturas (base
    fictícia, nunca a de cliente) e as regras estão em `manual/LEIA-ME.md`. Prova:
-   `t-manual-pacote`.
+   `t-manual-pacote`. **Vai na mesma entrega do código**, sem esperar pedido
+   (reforçado pelo dono em 25/12/2026): artigo novo com imagens, os artigos
+   existentes que a mudança desatualiza e o pacote gerado de novo. Publicou na
+   `main`, importa o manual no mesmo pedido de autorização.
 
 Antes de qualquer alteração que chegue a produção, a pergunta é: *se isto
 estiver errado, quem é o cliente que descobre, e como?*
