@@ -37,6 +37,7 @@
 /manual/:categoria                     /manual.html               200
 /manual/:categoria/:artigo             /manual.html               200
 /login                                 /entrar.html               200
+/acompanhar                            /acompanhar.html           200
 /redefinir-senha                       /redefinir-senha.html      200
 /superadmin/*                          /superadmin.html           200
 /:slug/login                           /login.html                200

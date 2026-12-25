@@ -34,7 +34,7 @@ As permissões dizem o que a pessoa faz em cada módulo. Você marca em um perfi
 
 - **Ver processos:** a marca mais básica do Repasse. Sozinha, a pessoa só acompanha.
 - **Criar processos:** só funciona para analista, correspondente e gestor.
-- **Editar processos** e **Mover de etapa:** alterar dados e mudar a etapa no Repasse.
+- **Editar processos** e **Mover de etapa:** alterar dados, gerar o link do comprador e mudar a etapa no Repasse.
 - **Compartilhar carteira com colegas:** para o correspondente. Os colegas da mesma empresa veem os processos dele.
 - **Ver a disposição de unidades:** abre o mapa. Sem ela, o módulo não abre.
 - **Reservar unidade** e **Ver as reservas de todos:** sem a segunda, a pessoa vê só as que fez.

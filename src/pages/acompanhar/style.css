@@ -1,0 +1,179 @@
+/* Página do comprador. As cores e os campos são os do login (/login); aqui a
+   empresa é a dona da página, e o que se lê primeiro é a fase. Feita para o
+   celular: quase todo mundo chega pelo WhatsApp. */
+html,
+body {
+  height: auto;
+}
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  /* Nome de empresa, fase ou documento sem espaço não alarga a página. */
+  overflow-wrap: anywhere;
+}
+.ac-topo {
+  background: var(--escuro);
+  color: #fff;
+  padding: 1.1rem 1.25rem;
+}
+.ac-topo p {
+  max-width: 34rem;
+  min-height: 1.4rem;
+  margin: 0 auto;
+  font: 700 1.1rem/1.3 var(--display);
+}
+.ac {
+  flex: 1;
+  width: 100%;
+  max-width: 36.5rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 2rem;
+}
+.ac-cartao {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+  padding: 1.6rem 1.4rem;
+}
+.ac-cartao .en-sub {
+  font-size: 1rem;
+}
+#ac-recado .en-sub {
+  margin-bottom: 0;
+}
+.ac-cpf input {
+  font-size: 1.6rem;
+  letter-spacing: 0.35em;
+  text-align: center;
+}
+.ac-ola {
+  font: 800 1.9rem/1.15 var(--display);
+  letter-spacing: -0.02em;
+  outline: 0;
+}
+.ac-imovel {
+  margin-top: 0.35rem;
+  color: var(--tinta2);
+}
+.ac-falta,
+.ac-bilhete,
+.ac-aviso {
+  margin-top: 1.4rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 14px;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  line-height: 1.5;
+}
+.ac-falta {
+  background: #fdf3e2;
+  border-color: #f0d3a0;
+}
+.ac h2 {
+  font: 700 1.05rem/1.35 var(--display);
+}
+.ac-falta ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+.ac-falta li + li {
+  margin-top: 0.25rem;
+}
+.ac-bilhete p {
+  margin-top: 0.3rem;
+  white-space: pre-line;
+}
+.ac-aviso p {
+  margin-top: 0.3rem;
+  color: var(--tinta2);
+}
+
+/* A linha das fases. A cor nunca é o único sinal: a feita leva o visto, e a
+   atual é a única com texto. */
+.ac-fases {
+  list-style: none;
+  margin: 1.8rem 0 0;
+  padding: 0;
+}
+.ac-fases li {
+  position: relative;
+  padding: 0 0 1.5rem 2.6rem;
+}
+.ac-fases li::before {
+  content: '';
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 2px solid var(--linha-forte);
+  background: var(--papel);
+}
+.ac-fases li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc(0.75rem - 1px);
+  top: 1.75rem;
+  bottom: 0.25rem;
+  width: 2px;
+  background: var(--linha-forte);
+}
+.ac-fases .feita::before {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  font: 700 0.85rem/1 var(--ui);
+  color: #fff;
+  background: var(--mar);
+  border-color: var(--mar);
+}
+.ac-fases .feita:not(:last-child)::after {
+  background: var(--mar);
+}
+.ac-fases .atual::before {
+  border: 7px solid var(--mar);
+}
+.ac-fases .feita h2 {
+  color: var(--tinta2);
+}
+.ac-fases .depois h2 {
+  color: var(--tinta2);
+  font-weight: 600;
+}
+.ac-fases .atual h2 {
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+.ac-fases .atual p {
+  margin-top: 0.4rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.ac-fases .atual .ac-desde {
+  font-size: 0.88rem;
+  color: var(--tinta2);
+}
+.ac-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ac-zap {
+  text-decoration: none;
+  background: var(--petroleo);
+  box-shadow: none;
+}
+/* À esquerda: o canto direito é do selo Kortex. */
+.ac-pe {
+  width: 100%;
+  max-width: 36.5rem;
+  margin: 0 auto;
+  padding: 1.2rem 1.25rem;
+  font-size: 0.8rem;
+  color: var(--tinta2);
+}

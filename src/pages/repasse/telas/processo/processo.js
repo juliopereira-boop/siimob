@@ -28,6 +28,7 @@ import { renderList } from '../listagem.js';
 import { docsObrigatoriosFaltando, renderKanban } from '../quadro.js';
 import { renderModalDocs } from './documentos.js';
 import { completarProcesso } from './fluxo.js';
+import { linkCompradorAba, renderModalLink } from './link-do-comprador.js';
 import { renderModalValores, saveValores } from './valores.js';
 import {
   _agenciaNames,
@@ -129,6 +130,7 @@ export async function openCard(id) {
   document.getElementById('mc-stage-sel').innerHTML = G.stages
     .map(s => `<option value="${s.id}" ${s.id === c.stage_id ? 'selected' : ''}>${esc(s.name)}</option>`)
     .join('');
+  linkCompradorAba(c);
   document.querySelectorAll('#modal-card-bg .modal-tab').forEach(t => t.classList.remove('active'));
   document.querySelector('#modal-card-bg .modal-tab[data-mtab="det"]').classList.add('active');
   if (!G.empresasLoaded) {
@@ -163,6 +165,7 @@ function switchModalTab(tab, el) {
   else if (tab === 'evts') renderModalEvts();
   else if (tab === 'valores') renderModalValores();
   else if (tab === 'docs') renderModalDocs();
+  else if (tab === 'link') renderModalLink();
 }
 
 function renderModalDet() {

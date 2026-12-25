@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acompanhe o seu processo</title>
+<meta name="description" content="Veja em que fase está o seu processo e o que falta entregar.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#07312C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/src/pages/entrar/style.css">
+<link rel="stylesheet" href="/src/pages/acompanhar/style.css">
+</head>
+<body>
+<header class="ac-topo"><p id="ac-empresa"></p></header>
+<main class="ac">
+  <section id="ac-carregando"><p class="en-sub">Abrindo…</p></section>
+
+  <section id="ac-entrar" class="ac-cartao" hidden>
+    <h1 class="en-titulo">Acompanhe o seu processo</h1>
+    <p class="en-sub">Para sabermos que é você, digite os 4 últimos números do seu CPF.</p>
+    <form data-acao-submit="acAbrir" novalidate>
+      <label class="en-rotulo" for="ac-cpf">4 últimos números do CPF</label>
+      <div class="en-campo ac-cpf"><input id="ac-cpf" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-describedby="ac-erro" required></div>
+      <div class="en-erro" id="ac-erro" role="alert" hidden></div>
+      <button class="en-btn" type="submit" id="ac-btn">Ver meu processo</button>
+    </form>
+  </section>
+
+  <section id="ac-processo" hidden></section>
+
+  <section id="ac-recado" class="ac-cartao" hidden>
+    <h1 class="en-titulo" id="ac-recado-titulo"></h1>
+    <p class="en-sub" id="ac-recado-texto"></p>
+  </section>
+</main>
+<footer class="ac-pe"><a href="/privacidade">Privacidade</a></footer>
+<script type="module" src="/src/pages/acompanhar/main.js"></script>
+<script src="/kortex.js"></script>
+</body>
+</html>

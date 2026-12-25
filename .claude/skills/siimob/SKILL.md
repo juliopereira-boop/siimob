@@ -103,6 +103,7 @@ navegador → PostgREST (chave anon + x-session-token) → RLS → dados
 | `src/modules/disposicao` | `dados.js` (leituras, escritas, formatação, tradução de erros) e `config-disposicao.js` (Unidades, Mapa de preço, Parâmetros de pagamento e Regras, montados em Configurações só com a licença). |
 | `src/pages/index` | O site, em `siimob.com` (`/conheca` responde 301 para a raiz). Isolado, sem casco; o formulário grava em `a1_leads`. |
 | `src/pages/entrar` | Login universal em `/login` (empresa, perfil, CPF/senha). O `/empresa/login` (`src/pages/login`) continua valendo; os dois usam `src/shared/auth/paineis.js`. |
+| `src/pages/acompanhar` | A página do comprador em `/acompanhar#<token>`, sem sessão: pede os 4 últimos números do CPF e mostra a fase, as pendências e o recado (`a1_comprador_ver`). Nome interno de etapa, valor e observação nunca saem por ali: só o texto de Configurações › Repasse › Link do comprador. |
 | `src/pages/configuracoes` | O hub de configurações. **Tudo que configura o sistema mora aqui.** |
 | `src/pages/workflow` | Editor de esteira em quadro, com um botão por módulo licenciado. |
 | `src/pages/superadmin` | Painel do dono: clientes, planos, licenças de módulo, monitor de acessos, "Acessar como". |

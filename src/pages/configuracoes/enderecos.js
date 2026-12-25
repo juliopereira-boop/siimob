@@ -37,6 +37,7 @@ const ENDERECOS = {
   agencias: 'repasse/agencias',
   bancos: 'repasse/bancos',
   cartorios: 'repasse/cartorios',
+  'link-comprador': 'repasse/link-do-comprador',
   // Leads (as listas `lead-*` são tratadas abaixo)
   roleta: 'leads/roleta',
   // Integrações

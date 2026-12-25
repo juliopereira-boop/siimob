@@ -2319,3 +2319,161 @@ body.acesso-pendente {
   font-weight: 700;
   color: #0b7568;
 }
+
+/* ─── Repasse › Link do comprador ─────────────────────────────────────────── */
+.lc {
+  display: grid;
+  gap: 1rem;
+  max-width: 760px;
+}
+.lc-painel {
+  padding: 1.1rem;
+}
+.lc h3 {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.lc-ajuda,
+.lc-resumo {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--t2);
+  margin: 0.25rem 0 0.9rem;
+  max-width: 62ch;
+}
+.lc-resumo {
+  margin: 0.8rem 0 0;
+}
+.lc-sugestao {
+  font-size: 0.78rem;
+  margin: 0 0 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: #fdf3e2;
+  color: #7a4c06;
+}
+.lc-nada {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--t3);
+}
+.lc-liga {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.lc-liga input {
+  margin-top: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.lc-liga small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--t2);
+}
+.lc-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.lc-campo label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.76rem;
+  color: var(--t2);
+}
+.lc input:not([type='checkbox']),
+.lc select,
+.lc textarea {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: inherit;
+}
+.lc-campo input {
+  width: 17rem;
+  max-width: 100%;
+}
+.lc-fase {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--border);
+}
+.lc-num {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: 0.2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: #e6f4f1;
+  color: #0b5049;
+}
+.lc-fase-campos {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.lc-fase-campos input {
+  font-weight: 600;
+}
+.lc-fase-campos textarea {
+  resize: vertical;
+}
+.lc-fase-acoes {
+  display: flex;
+  gap: 0.3rem;
+}
+.lc-etapa {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.lc-etapa label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lc-etapa select {
+  flex: none;
+  width: 14rem;
+  max-width: 50%;
+}
+.lc-rodape {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+#lc-aviso {
+  font-size: 0.8rem;
+  color: var(--red);
+}
+@media (max-width: 640px) {
+  .lc-fase {
+    flex-wrap: wrap;
+  }
+  .lc-fase-acoes {
+    width: 100%;
+    padding-left: 2.35rem;
+  }
+}

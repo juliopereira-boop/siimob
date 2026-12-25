@@ -80,6 +80,7 @@ const { abrir, checa, resumo } = require('./comum');
     'Agências',
     'Bancos',
     'Cartórios',
+    'Link do comprador',
     // Integrações
     'Integrações',
     // Ferramentas e suporte
@@ -145,7 +146,8 @@ const { abrir, checa, resumo } = require('./comum');
     'correspondentes',
     'despachantes',
     'bancos',
-    'cartorios'
+    'cartorios',
+    'link-comprador'
   ];
   let ruins = [];
   for (const v of VIEWS) {

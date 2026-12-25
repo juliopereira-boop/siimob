@@ -41,6 +41,7 @@ Os tipos e a obrigatoriedade são definidos pelo gestor nas Configurações, em 
 
 ## Veja também
 
+- [Enviar o link do comprador](/manual/repasse/enviar-o-link-do-comprador)
 - [Mover o processo de etapa](/manual/repasse/mover-de-etapa)
 - [Consultar o histórico e comentar](/manual/repasse/consultar-o-historico)
 - [Definir os tipos de documento](/manual/configuracoes/definir-tipos-de-documento)

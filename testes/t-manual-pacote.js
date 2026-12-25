@@ -56,6 +56,7 @@ const TELAS = {
   agencias: 'configuracoes/cadastrar-convenios-modalidades-e-agencias',
   bancos: 'configuracoes/cadastrar-bancos-e-cartorios',
   cartorios: 'configuracoes/cadastrar-bancos-e-cartorios',
+  'link-comprador': 'configuracoes/configurar-o-link-do-comprador',
   roleta: 'atendimento/configurar-a-roleta',
   integracoes: 'integracoes/conhecer-as-integracoes',
   integra: 'integracoes/consultar-o-registro-de-integracoes',

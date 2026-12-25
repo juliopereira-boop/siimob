@@ -205,6 +205,12 @@
             </div>
             <div class="cfg-card-label">Cartórios</div>
           </div>
+        <div class="cfg-hub-card" data-acao="openCfgView" data-view="link-comprador">
+            <div class="cfg-hub-icon" style="background:#e6f4f1">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E8C7F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            </div>
+            <div class="cfg-card-label">Link do comprador</div>
+          </div>
       </div>
     </div>
 
@@ -899,6 +905,15 @@
       </div>
       <div id="cartorios-list"><div style="color:var(--t3);font-size:.78rem;text-align:center;padding:2rem">Carregando...</div></div>
     </div>
+  </div>
+
+  <!-- ─── Sub-view: Link do comprador ─── -->
+  <div id="cfg-view-link-comprador" style="display:none">
+    <div class="cfg-view-hdr">
+      <button class="cfg-back-btn" data-acao="closeCfgView">← Configurações</button>
+      <div class="cfg-view-title">Link do comprador</div>
+    </div>
+    <div id="lc-corpo" class="lc"></div>
   </div>
 
   <!-- Telas de configuração dos módulos novos (Pré-análise e Venda).

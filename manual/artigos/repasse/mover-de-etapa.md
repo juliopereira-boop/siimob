@@ -56,6 +56,7 @@ A mudança aparece no **Histórico** da ficha com a data. O contador de dias na 
 
 ## Veja também
 
+- [Enviar o link do comprador](/manual/repasse/enviar-o-link-do-comprador)
 - [Anexar documentos ao processo](/manual/repasse/anexar-documentos)
 - [Consultar o histórico e comentar](/manual/repasse/consultar-o-historico)
 - [Ligar uma etapa à outra](/manual/workflow/ligar-etapas)

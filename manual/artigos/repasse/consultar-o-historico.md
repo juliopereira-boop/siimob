@@ -17,7 +17,7 @@ A ficha guarda a vida do processo. Use o **Histórico** para responder "quem fez
 
 ![Aba Histórico com etapas, documentos, comentários e autores](/images/manual/repasse/consultar-o-historico-1.webp)
 
-Aparecem a criação do processo, a entrada e a saída de cada etapa, os documentos anexados, as edições e os comentários. O mais recente fica em cima.
+Aparecem a criação do processo, a entrada e a saída de cada etapa, os documentos anexados, as edições, os comentários e os links gerados para o comprador. O mais recente fica em cima.
 
 ## Deixar um comentário
 
@@ -37,7 +37,7 @@ A mensagem **Comentário adicionado** confirma, e o comentário entra no topo da
 
 **Observação e comentário são a mesma coisa?** Não. A observação fica na aba **Dados**, é uma só e aparece no balão do cartão. Os comentários se acumulam, cada um com autor e data.
 
-**O cliente vê os comentários?** Não. Eles são da equipe que acessa o processo no SIIMOB.
+**O cliente vê os comentários?** Não. Eles são da equipe que acessa o processo no SIIMOB. No [link do comprador](/manual/repasse/enviar-o-link-do-comprador) ele lê só a fase, as pendências e o recado.
 
 ## Veja também
 

@@ -27,6 +27,7 @@ import { loadRegionaisCfg } from './telas/parceiros/regionais.js';
 import { cicloCarregar } from './telas/pre-analise/ciclo-de-distribuicao.js';
 import { loadBancos } from './telas/repasse/bancos.js';
 import { loadCartorios } from './telas/repasse/cartorios.js';
+import { linkCompradorAbrir } from './telas/repasse/link-do-comprador.js';
 import { loadSimples } from './telas/repasse/listas-simples.js';
 import { loadAnalistas } from './telas/usuarios/analistas.js';
 import { loadCoordenadores } from './telas/usuarios/coordenadores.js';
@@ -88,6 +89,7 @@ export const CFG_VIEWS = [
   'despachantes',
   'bancos',
   'cartorios',
+  'link-comprador',
   'integracoes'
 ];
 
@@ -208,6 +210,7 @@ function openCfgView(view) {
   if (view === 'despachantes') loadDespachantes();
   if (view === 'bancos') loadBancos();
   if (view === 'cartorios') loadCartorios();
+  if (view === 'link-comprador') linkCompradorAbrir();
   if (view === 'integracoes') {
     metaCarregarStatus();
     conectoresCarregar();

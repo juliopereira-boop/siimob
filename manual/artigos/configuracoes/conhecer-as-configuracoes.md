@@ -29,7 +29,7 @@ Para voltar aos cartões, clique no botão **Configurações** ou **Voltar**, no
 - **Workflow e etapas:** desenho das etapas, documentos, checklist, comissão, ciclo de distribuição e regras da pré-análise.
 - **Usuários e acesso:** perfis, gestores, analistas, corretores, coordenadores, correspondentes e segurança.
 - **Empreendimentos e parceiros:** empreendimentos, regionais, imobiliárias e despachantes.
-- **Cadastros do repasse:** convênios, modalidades, agências, bancos e cartórios.
+- **Cadastros do repasse:** convênios, modalidades, agências, bancos, cartórios e o link do comprador.
 - **Leads:** origens, motivos de perda, mensagens, tags e outras listas do funil.
 - **Disposição de unidades:** fichas das unidades, preços, parâmetros de pagamento e regras da reserva.
 - **Integrações:** WhatsApp, Meta, portais, inteligência artificial e assinatura.

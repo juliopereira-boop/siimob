@@ -42,7 +42,7 @@ O mesmo acontece quando a tarja diz que nesta etapa o seu acesso é só de leitu
 
 - **Ver processos**: abrir o módulo.
 - **Criar processos**: usar **+ Novo Repasse**.
-- **Editar processos**: alterar dados, valores e documentos.
+- **Editar processos**: alterar dados, valores e documentos, e gerar o [link do comprador](/manual/repasse/enviar-o-link-do-comprador).
 - **Mover de etapa**: avançar e voltar processos.
 - **Ver dashboard de Repasse**: abrir os indicadores.
 

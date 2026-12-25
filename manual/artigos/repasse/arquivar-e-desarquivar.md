@@ -43,6 +43,8 @@ A mensagem **Desarquivado. Voltou para o quadro.** confirma, e o processo volta 
 
 **O processo arquivado conta no Dashboard?** Não. Só os ativos entram nos números.
 
+**O link do comprador continua abrindo?** Não. Enquanto o processo está arquivado, a página diz que o acompanhamento terminou. Se você desarquivar, ele volta a abrir.
+
 ## Veja também
 
 - [Usar a listagem do Repasse](/manual/repasse/usar-a-listagem)
